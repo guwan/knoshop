@@ -88,6 +88,14 @@ do_install() {
   run tar -xzf "$tmp/$archive" -C "$INSTALL_DIR"
   run chown -R "$SERVICE_USER:$SERVICE_USER" "$INSTALL_DIR" "$DATA_DIR" "$LOG_DIR"
 
+  local token=""
+  if [ "$DRY_RUN" -eq 0 ]; then
+    token="$(openssl rand -hex 24 2>/dev/null || tr -dc 'a-f0-9' </dev/urandom | head -c 48)"
+    printf '%s\n' "$token" > "$DATA_DIR/first-run.token"
+    chown "$SERVICE_USER:$SERVICE_USER" "$DATA_DIR/first-run.token"
+    chmod 600 "$DATA_DIR/first-run.token"
+  fi
+
   log "writing systemd unit ($UNIT_FILE)"
   if [ "$DRY_RUN" -eq 0 ]; then
     cat > "$UNIT_FILE" <<EOF
@@ -100,6 +108,8 @@ Wants=network-online.target
 Type=simple
 User=$SERVICE_USER
 Group=$SERVICE_USER
+WorkingDirectory=$DATA_DIR
+Environment=KSHOP_DATA_DIR=$DATA_DIR
 ExecStart=$INSTALL_DIR/knoshop serve --host 0.0.0.0 --port $PORT
 Restart=on-failure
 RestartSec=3
@@ -117,6 +127,9 @@ EOF
   run systemctl restart knoshop
 
   log "knoshop installed; open http://<this-host>:$PORT"
+  if [ -n "$token" ]; then
+    log "one-time initialization token: $token"
+  fi
 }
 
 if [ "$UNINSTALL" -eq 1 ]; then
