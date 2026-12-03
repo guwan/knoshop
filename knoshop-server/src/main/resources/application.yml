@@ -1,0 +1,51 @@
+spring:
+  application:
+    name: knoshop-server
+  datasource:
+    url: ${KSHOP_DB_URL:jdbc:postgresql://localhost:5432/knoshop}
+    username: ${KSHOP_DB_USER:knoshop}
+    password: ${KSHOP_DB_PASSWORD:knoshop}
+  jpa:
+    hibernate:
+      ddl-auto: validate
+    open-in-view: false
+    properties:
+      hibernate.format_sql: false
+  flyway:
+    enabled: true
+  cache:
+    cache-names: resolve
+  jackson:
+    default-property-inclusion: non_null
+
+server:
+  port: 8081
+
+management:
+  endpoints:
+    web:
+      exposure:
+        include: health,info,metrics
+  endpoint:
+    health:
+      show-details: never
+
+springdoc:
+  swagger-ui:
+    path: /swagger-ui.html
+
+knoshop:
+  api-key: ${KSHOP_API_KEY:dev-api-key}
+  admin:
+    bootstrap-username: ${KSHOP_ADMIN_USER:admin}
+    bootstrap-password: ${KSHOP_ADMIN_PASSWORD:admin12345}
+    jwt-secret: ${KSHOP_JWT_SECRET:ZGV2LW9ubHkta25zaG9wLXNlY3JldC1rZXktMzItYnl0ZXMhIQ==}
+    access-minutes: 30
+    refresh-days: 7
+  resolve:
+    cache-ttl-minutes: 5
+    fallback-enabled: true
+
+logging:
+  level:
+    dev.knoshop: INFO

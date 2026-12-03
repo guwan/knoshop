@@ -1,0 +1,20 @@
+code: standard
+name: 标准 Web 服务包
+description: nginx + node + npm + java + git
+os:
+  family: [ubuntu, debian]
+  minVersion: "22.04"
+items:
+  - key: nginx
+    required: true
+  - key: node
+    required: true
+  - key: npm
+    required: true
+  - key: java
+    required: true
+  - key: git
+    required: true
+script:
+  install: install.sh
+  verify: verify.sh

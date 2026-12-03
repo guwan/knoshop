@@ -1,0 +1,32 @@
+node_modules/
+dist/
+build/
+*.log
+.DS_Store
+.env
+.env.local
+
+# knoshop 构建期拷贝的 Web 产物
+knoshop/assets/web/
+
+# 本地 Gradle 缓存
+.gradle-home/
+
+# Rush
+common/temp/
+common/scripts/.installed*
+common/config/rush/.npmrc
+
+# Java / Gradle
+.gradle/
+knoshop-server/build/
+knoshop-server/bin/
+knoshop-server/.gradle/
+knoshop-server/out/
+
+# 本地运行数据
+.data/
+data/
+*.db
+*.db-shm
+*.db-wal

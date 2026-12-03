@@ -1,0 +1,212 @@
+/** 四侧共享的 DTO、枚举与错误码。禁止在此引入任何运行时依赖。 */
+
+export const KSHOP_ERROR_CODES = {
+  UNAUTHORIZED: 'KSH-4010',
+  FORBIDDEN: 'KSH-4030',
+  NOT_FOUND: 'KSH-4040',
+  CONFLICT: 'KSH-4090',
+  VALIDATION: 'KSH-4220',
+  RATE_LIMITED: 'KSH-4290',
+  TARGET_UNREACHABLE: 'KSH-3201',
+  HOST_KEY_CHANGED: 'KSH-3202',
+  UNSUPPORTED_OS: 'KSH-4404',
+  SCRIPT_CHECKSUM: 'KSH-4512',
+  JOB_LOCKED: 'KSH-5201',
+  CATALOG_UNAVAILABLE: 'KSH-5301'
+} as const;
+
+export type KshopErrorCode = (typeof KSHOP_ERROR_CODES)[keyof typeof KSHOP_ERROR_CODES];
+
+export interface ApiErrorBody {
+  code: KshopErrorCode | string;
+  message: string;
+  details?: Record<string, unknown>;
+  traceId?: string;
+}
+
+export type OsFamily = 'ubuntu' | 'debian' | 'rhel' | 'centos' | 'alpine';
+export type Arch = 'x86_64' | 'arm64' | 'any';
+export type InstallMethod = 'apt' | 'yum' | 'apk' | 'tarball' | 'binary' | 'bundled';
+export type MatchMode = 'exact' | 'fallback-version' | 'fallback-arch' | 'unsupported';
+
+export interface OsFingerprint {
+  family: string;
+  version: string;
+  arch: string;
+}
+
+export interface ResolvedItem {
+  key: string;
+  version: string;
+  method: InstallMethod;
+  source: string;
+  package?: string;
+  vendor?: string;
+  alternatives: string[];
+  notes?: string;
+}
+
+export interface ResolvedScript {
+  repo: string;
+  ref: string;
+  path: string;
+  sha256: string;
+}
+
+export interface ResolveRequest {
+  osFamily: string;
+  osVersion: string;
+  arch: string;
+  packCode: string;
+  overrides?: Record<string, string>;
+}
+
+export interface ResolveResponse {
+  traceId: string;
+  os: OsFingerprint & { matched: MatchMode; fromVersion?: string };
+  pack: { code: string; name: string; description?: string };
+  items: ResolvedItem[];
+  script: ResolvedScript;
+  cached?: boolean;
+}
+
+export type JobStatus = 'queued' | 'running' | 'succeeded' | 'failed' | 'cancelled';
+export type StepStatus = 'pending' | 'running' | 'succeeded' | 'skipped' | 'failed';
+
+export interface JobStep {
+  id: string;
+  jobId: string;
+  seq: number;
+  key: string;
+  label: string;
+  status: StepStatus;
+  startedAt?: string;
+  finishedAt?: string;
+}
+
+export interface JobInfo {
+  id: string;
+  serverId: string;
+  packCode: string;
+  status: JobStatus;
+  params: Record<string, unknown>;
+  exitCode?: number;
+  error?: string;
+  createdBy: string;
+  createdAt: string;
+  startedAt?: string;
+  finishedAt?: string;
+  steps: JobStep[];
+}
+
+export interface CreateJobRequest {
+  serverId: string;
+  packCode: string;
+  overrides?: Record<string, string>;
+}
+
+export interface LogEvent {
+  seq: number;
+  stream: 'stdout' | 'stderr';
+  line: string;
+  ts: string;
+  level?: 'info' | 'warn' | 'error';
+}
+
+export interface StateEvent {
+  status: JobStatus;
+  step?: string;
+  label?: string;
+}
+
+export type ServerKind = 'local' | 'ssh';
+export type AuthType = 'none' | 'password' | 'privateKey';
+
+export interface ServerInfo {
+  id: string;
+  name: string;
+  kind: ServerKind;
+  host: string;
+  port: number;
+  username: string;
+  authType: AuthType;
+  sudoMode: 'none' | 'nopasswd' | 'password';
+  hostKeyFp?: string;
+  status: 'unknown' | 'online' | 'offline';
+  lastCheckedAt?: string;
+  fingerprint?: OsFingerprint;
+  tags: string[];
+  createdAt: string;
+}
+
+export interface CreateServerRequest {
+  name: string;
+  kind: ServerKind;
+  host?: string;
+  port?: number;
+  username?: string;
+  authType?: AuthType;
+  secret?: string;
+  sudoMode?: ServerInfo['sudoMode'];
+  hostKeyFp?: string;
+  tags?: string[];
+}
+
+export interface TestServerResult {
+  ok: boolean;
+  latencyMs: number;
+  fingerprint?: OsFingerprint;
+  hostKeyFp?: string;
+  sudoAvailable: boolean;
+  error?: string;
+}
+
+export interface PackSummary {
+  code: string;
+  name: string;
+  description?: string;
+  items: ResolvedItem[];
+  unresolved?: boolean;
+}
+
+export interface PackDetail extends PackSummary {
+  script: ResolvedScript;
+  os: ResolveResponse['os'];
+}
+
+export interface SetupStatus {
+  initialized: boolean;
+}
+
+export interface InitRequest {
+  username: string;
+  password: string;
+  token?: string;
+}
+
+export interface LoginRequest {
+  username: string;
+  password: string;
+  remember?: boolean;
+}
+
+export interface CurrentUser {
+  id: string;
+  username: string;
+  role: string;
+  createdAt: string;
+}
+
+export interface SystemInfo extends OsFingerprint {
+  hostname: string;
+  knoshopVersion: string;
+  port: number;
+  uptimeSeconds: number;
+}
+
+export interface AppSettings {
+  server: { host: string; port: number; publicUrl: string };
+  catalog: { baseUrl: string; timeoutMs: number; cacheTtlSeconds: number; offlineFallback: boolean };
+  scripts: { baseUrl: string; ref: string; verifySha256: boolean };
+  security: { sessionTtlHours: number; loginRateLimit: string; allowRemoteWithoutTls: boolean };
+}
