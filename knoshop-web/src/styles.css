@@ -1,4 +1,0 @@
-* { box-sizing: border-box; }
-html, body, #root { height: 100%; margin: 0; }
-body { font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", "PingFang SC", "Microsoft YaHei", sans-serif; }
-.ant-pro-layout .ant-layout-content { min-height: calc(100vh - 112px) !important; }
