@@ -1,1 +1,24 @@
-bmFtZTogY2kKCm9uOgogIHB1bGxfcmVxdWVzdDoKICBwdXNoOgogICAgYnJhbmNoZXM6IFttYWluXQoKcGVybWlzc2lvbnM6CiAgY29udGVudHM6IHJlYWQKCmpvYnM6CiAgYnVpbGQ6CiAgICBuYW1lOiBCdWlsZCBhbmQgdGVzdAogICAgcnVucy1vbjogdWJ1bnR1LWxhdGVzdAogICAgc3RlcHM6CiAgICAgIC0gdXNlczogYWN0aW9ucy9jaGVja291dEB2NAogICAgICAtIHVzZXM6IGR0b2xuYXkvcnVzdC10b29sY2hhaW5Ac3RhYmxlCiAgICAgICAgd2l0aDoKICAgICAgICAgIGNvbXBvbmVudHM6IGNsaXBweSwgcnVzdGZtdAogICAgICAtIHVzZXM6IFN3YXRpbmVtL3J1c3QtY2FjaGVAdjIKICAgICAgLSBydW46IGNhcmdvIGZtdCAtLWNoZWNrCiAgICAgIC0gcnVuOiBjYXJnbyBjbGlwcHkKICAgICAgLSBydW46IGNhcmdvIGJ1aWxkIC0tcmVsZWFzZQogICAgICAtIHJ1bjogY2FyZ28gdGVzdAo=
+name: ci
+
+on:
+  pull_request:
+  push:
+    branches: [main]
+
+permissions:
+  contents: read
+
+jobs:
+  build:
+    name: Build and test
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: dtolnay/rust-toolchain@stable
+        with:
+          components: clippy, rustfmt
+      - uses: Swatinem/rust-cache@v2
+      - run: cargo fmt --check
+      - run: cargo clippy
+      - run: cargo build --release
+      - run: cargo test

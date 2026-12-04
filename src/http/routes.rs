@@ -1,1 +1,633 @@
-Ly8hIFJFU1Qg6Lev55Sx5a6e546w77yI5omL5YaMIMKnOC4yIGtub3Nob3Ag56uv54K577yJ44CCCgp1c2UgY3JhdGU6OmNvbmZpZzo6QXBwQ29uZmlnOwp1c2UgY3JhdGU6OmNvbnRyYWN0czo6ewogICAgQ3JlYXRlSm9iUmVxdWVzdCwgQ3JlYXRlU2VydmVyUmVxdWVzdCwgQ3VycmVudFVzZXIsIEpvYkluZm8sIExvZ0V2ZW50LCBPc0ZpbmdlcnByaW50LAogICAgUGFja0RldGFpbCwgUGFja1N1bW1hcnksIFNlcnZlckluZm8sIFNldHVwU3RhdHVzLCBTeXN0ZW1JbmZvLCBUZXN0U2VydmVyUmVzdWx0LAp9Owp1c2UgY3JhdGU6OmNvcmU6OmpvYjo6bG9jYWxfZmluZ2VycHJpbnQ7CnVzZSBjcmF0ZTo6Y29yZTo6c3NoOwp1c2UgY3JhdGU6OmVycm9yOjp7QXBwRXJyb3IsIEFwcFJlc3VsdH07CnVzZSBjcmF0ZTo6aHR0cDo6e2dldF9jb29raWUsIHNlc3Npb25fY29va2llfTsKdXNlIGNyYXRlOjpzZWN1cml0eTo6ewogICAgY29uc3RhbnRfdGltZV9lcXVhbCwgaGFzaF9wYXNzd29yZCwgbmV3X3Rva2VuLCB0b2tlbl9oYXNoLCB2YWxpZGF0ZV9wYXNzd29yZCwgdmVyaWZ5X3Bhc3N3b3JkLAp9Owp1c2UgY3JhdGU6OnN0YXRlOjpBcHBTdGF0ZTsKdXNlIGF4dW06OmV4dHJhY3Q6OntDb25uZWN0SW5mbywgUGF0aCwgUXVlcnksIFN0YXRlfTsKdXNlIGF4dW06Omh0dHA6OntIZWFkZXJNYXAsIFN0YXR1c0NvZGV9Owp1c2UgYXh1bTo6cmVzcG9uc2U6OntJbnRvUmVzcG9uc2UsIFJlc3BvbnNlfTsKdXNlIGF4dW06OntFeHRlbnNpb24sIEpzb259Owp1c2Ugc2VyZGU6OkRlc2VyaWFsaXplOwp1c2Ugc3RkOjpjb2xsZWN0aW9uczo6SGFzaE1hcDsKdXNlIHN0ZDo6bmV0OjpTb2NrZXRBZGRyOwoKZm4gcmVxdWlyZV91c2VyKHVzZXI6ICZPcHRpb248Q3VycmVudFVzZXI+KSAtPiBBcHBSZXN1bHQ8Q3VycmVudFVzZXI+IHsKICAgIHVzZXIuY2xvbmUoKQogICAgICAgIC5va19vcl9lbHNlKHx8IEFwcEVycm9yOjp1bmF1dGhvcml6ZWQoImF1dGhlbnRpY2F0aW9uIHJlcXVpcmVkIikpCn0KCmZuIGNyZWF0ZV9zZXNzaW9uKAogICAgc3RhdGU6ICZBcHBTdGF0ZSwKICAgIHVzZXJfaWQ6ICZzdHIsCiAgICBpcDogJnN0ciwKICAgIHVhOiAmc3RyLAopIC0+IEFwcFJlc3VsdDwoU3RyaW5nLCBTdHJpbmcpPiB7CiAgICBsZXQgY29uZmlnID0gc3RhdGUuY29uZmlnKCk7CiAgICBsZXQgc2Vzc2lvbl90b2tlbiA9IG5ld190b2tlbigpOwogICAgbGV0IGNzcmYgPSBuZXdfdG9rZW4oKTsKICAgIGxldCBleHBpcmVzX2F0ID0KICAgICAgICBjaHJvbm86OlV0Yzo6bm93KCkgKyBjaHJvbm86OkR1cmF0aW9uOjpob3Vycyhjb25maWcuc2VjdXJpdHkuc2Vzc2lvbl90dGxfaG91cnMgYXMgaTY0KTsKICAgIHN0YXRlLnN0b3JlLmluc2VydF9zZXNzaW9uKAogICAgICAgICZ1dWlkOjpVdWlkOjpub3dfdjcoKS50b19zdHJpbmcoKSwKICAgICAgICB1c2VyX2lkLAogICAgICAgICZ0b2tlbl9oYXNoKCZzZXNzaW9uX3Rva2VuKSwKICAgICAgICAmZXhwaXJlc19hdC50b19yZmMzMzM5KCksCiAgICAgICAgaXAsCiAgICAgICAgdWEsCiAgICApPzsKICAgIE9rKChzZXNzaW9uX3Rva2VuLCBjc3JmKSkKfQoKZm4gY29va2llc19yZXNwb25zZSgKICAgIHN0YXRlOiAmQXBwU3RhdGUsCiAgICBzZXNzaW9uX3Rva2VuOiAmc3RyLAogICAgY3NyZjogJnN0ciwKICAgIGJvZHk6IGltcGwgc2VyZGU6OlNlcmlhbGl6ZSwKKSAtPiBSZXNwb25zZSB7CiAgICBsZXQgY29uZmlnID0gc3RhdGUuY29uZmlnKCk7CiAgICBsZXQgbWF4X2FnZSA9IChjb25maWcuc2VjdXJpdHkuc2Vzc2lvbl90dGxfaG91cnMgKiAzNjAwKSBhcyBpNjQ7CiAgICBsZXQgc2VjdXJlID0gIWNvbmZpZy5kZXY7CiAgICBsZXQgbXV0IHJlc3BvbnNlID0gSnNvbihib2R5KS5pbnRvX3Jlc3BvbnNlKCk7CiAgICBsZXQgaGVhZGVycyA9IHJlc3BvbnNlLmhlYWRlcnNfbXV0KCk7CiAgICBoZWFkZXJzLmFwcGVuZCgKICAgICAgICBheHVtOjpodHRwOjpoZWFkZXI6OlNFVF9DT09LSUUsCiAgICAgICAgc2Vzc2lvbl9jb29raWUoImtub3Nob3Bfc2Vzc2lvbiIsIHNlc3Npb25fdG9rZW4sIG1heF9hZ2UsIHRydWUsIHNlY3VyZSkKICAgICAgICAgICAgLnBhcnNlKCkKICAgICAgICAgICAgLnVud3JhcCgpLAogICAgKTsKICAgIGhlYWRlcnMuYXBwZW5kKAogICAgICAgIGF4dW06Omh0dHA6OmhlYWRlcjo6U0VUX0NPT0tJRSwKICAgICAgICBzZXNzaW9uX2Nvb2tpZSgia25vc2hvcF9jc3JmIiwgY3NyZiwgbWF4X2FnZSwgZmFsc2UsIHNlY3VyZSkKICAgICAgICAgICAgLnBhcnNlKCkKICAgICAgICAgICAgLnVud3JhcCgpLAogICAgKTsKICAgIHJlc3BvbnNlCn0KCi8vIC0tLS0tLS0tLS0gc2V0dXAgLS0tLS0tLS0tLQoKcHViIGFzeW5jIGZuIHNldHVwX3N0YXR1cyhTdGF0ZShzdGF0ZSk6IFN0YXRlPEFwcFN0YXRlPikgLT4gSnNvbjxTZXR1cFN0YXR1cz4gewogICAgSnNvbihTZXR1cFN0YXR1cyB7CiAgICAgICAgaW5pdGlhbGl6ZWQ6IHN0YXRlLnN0b3JlLnVzZXJfY291bnQoKS51bndyYXBfb3IoMCkgPiAwLAogICAgfSkKfQoKI1tkZXJpdmUoRGVzZXJpYWxpemUpXQojW3NlcmRlKHJlbmFtZV9hbGwgPSAiY2FtZWxDYXNlIildCnB1YiBzdHJ1Y3QgSW5pdEJvZHkgewogICAgcHViIHVzZXJuYW1lOiBTdHJpbmcsCiAgICBwdWIgcGFzc3dvcmQ6IFN0cmluZywKICAgIHB1YiB0b2tlbjogT3B0aW9uPFN0cmluZz4sCn0KCnB1YiBhc3luYyBmbiBzZXR1cF9pbml0KAogICAgU3RhdGUoc3RhdGUpOiBTdGF0ZTxBcHBTdGF0ZT4sCiAgICBDb25uZWN0SW5mbyhhZGRyKTogQ29ubmVjdEluZm88U29ja2V0QWRkcj4sCiAgICBoZWFkZXJzOiBIZWFkZXJNYXAsCiAgICBKc29uKGJvZHkpOiBKc29uPEluaXRCb2R5PiwKKSAtPiBBcHBSZXN1bHQ8UmVzcG9uc2U+IHsKICAgIGlmIHN0YXRlLnN0b3JlLnVzZXJfY291bnQoKT8gPiAwIHsKICAgICAgICByZXR1cm4gRXJyKEFwcEVycm9yOjpmb3JiaWRkZW4oImFscmVhZHkgaW5pdGlhbGl6ZWQiKSk7CiAgICB9CiAgICBpZiBib2R5LnVzZXJuYW1lLmxlbigpIDwgMyB8fCBib2R5LnVzZXJuYW1lLmxlbigpID4gNjQgewogICAgICAgIHJldHVybiBFcnIoQXBwRXJyb3I6OnZhbGlkYXRpb24oInVzZXJuYW1lIG11c3QgYmUgMy4uPTY0IGNoYXJzIikpOwogICAgfQogICAgdmFsaWRhdGVfcGFzc3dvcmQoJmJvZHkucGFzc3dvcmQpPzsKICAgIGxldCBjb25maWcgPSBzdGF0ZS5jb25maWcoKTsKICAgIGxldCB0b2tlbl9maWxlID0gY29uZmlnLnN0b3JhZ2UuZGF0YV9kaXIuam9pbigiZmlyc3QtcnVuLnRva2VuIik7CiAgICBpZiB0b2tlbl9maWxlLmV4aXN0cygpIHsKICAgICAgICBsZXQgZXhwZWN0ZWQgPSBzdGQ6OmZzOjpyZWFkX3RvX3N0cmluZygmdG9rZW5fZmlsZSk/LnRyaW0oKS50b19zdHJpbmcoKTsKICAgICAgICBsZXQgcHJvdmlkZWQgPSBib2R5LnRva2VuLmNsb25lKCkudW53cmFwX29yX2RlZmF1bHQoKTsKICAgICAgICBpZiAhY29uc3RhbnRfdGltZV9lcXVhbCgmcHJvdmlkZWQsICZleHBlY3RlZCkgewogICAgICAgICAgICByZXR1cm4gRXJyKEFwcEVycm9yOjpmb3JiaWRkZW4oImludmFsaWQgb25lLXRpbWUgaW5pdGlhbGl6YXRpb24gdG9rZW4iKSk7CiAgICAgICAgfQogICAgfQoKICAgIGxldCBpZCA9IHV1aWQ6OlV1aWQ6Om5vd192NygpLnRvX3N0cmluZygpOwogICAgbGV0IGNyZWF0ZWRfYXQgPSBjcmF0ZTo6c3RvcmU6Om5vd19pc28oKTsKICAgIGxldCBoYXNoID0gaGFzaF9wYXNzd29yZCgmYm9keS5wYXNzd29yZCk/OwogICAgc3RhdGUKICAgICAgICAuc3RvcmUKICAgICAgICAuaW5zZXJ0X3VzZXIoJmlkLCAmYm9keS51c2VybmFtZSwgJmhhc2gsICZjcmVhdGVkX2F0KT87CiAgICBpZiB0b2tlbl9maWxlLmV4aXN0cygpIHsKICAgICAgICBsZXQgXyA9IHN0ZDo6ZnM6OnJlbW92ZV9maWxlKCZ0b2tlbl9maWxlKTsKICAgIH0KICAgIGxldCAoc2Vzc2lvbl90b2tlbiwgY3NyZikgPQogICAgICAgIGNyZWF0ZV9zZXNzaW9uKCZzdGF0ZSwgJmlkLCAmYWRkci5pcCgpLnRvX3N0cmluZygpLCAmdXNlcl9hZ2VudCgmaGVhZGVycykpPzsKICAgIHN0YXRlCiAgICAgICAgLnN0b3JlCiAgICAgICAgLmF1ZGl0KCZib2R5LnVzZXJuYW1lLCAic2V0dXAtaW5pdCIsICJ1c2VyIiwgTm9uZSk/OwogICAgT2soY29va2llc19yZXNwb25zZSgKICAgICAgICAmc3RhdGUsCiAgICAgICAgJnNlc3Npb25fdG9rZW4sCiAgICAgICAgJmNzcmYsCiAgICAgICAgJkN1cnJlbnRVc2VyIHsKICAgICAgICAgICAgaWQsCiAgICAgICAgICAgIHVzZXJuYW1lOiBib2R5LnVzZXJuYW1lLAogICAgICAgICAgICByb2xlOiAiYWRtaW4iLmludG8oKSwKICAgICAgICAgICAgY3JlYXRlZF9hdCwKICAgICAgICB9LAogICAgKSkKfQoKZm4gdXNlcl9hZ2VudChoZWFkZXJzOiAmSGVhZGVyTWFwKSAtPiBTdHJpbmcgewogICAgaGVhZGVycwogICAgICAgIC5nZXQoYXh1bTo6aHR0cDo6aGVhZGVyOjpVU0VSX0FHRU5UKQogICAgICAgIC5hbmRfdGhlbih8dnwgdi50b19zdHIoKS5vaygpKQogICAgICAgIC51bndyYXBfb3IoIiIpCiAgICAgICAgLnRvX3N0cmluZygpCn0KCi8vIC0tLS0tLS0tLS0gYXV0aCAtLS0tLS0tLS0tCgojW2Rlcml2ZShEZXNlcmlhbGl6ZSldCnB1YiBzdHJ1Y3QgTG9naW5Cb2R5IHsKICAgIHB1YiB1c2VybmFtZTogU3RyaW5nLAogICAgcHViIHBhc3N3b3JkOiBTdHJpbmcsCn0KCnB1YiBhc3luYyBmbiBsb2dpbigKICAgIFN0YXRlKHN0YXRlKTogU3RhdGU8QXBwU3RhdGU+LAogICAgQ29ubmVjdEluZm8oYWRkcik6IENvbm5lY3RJbmZvPFNvY2tldEFkZHI+LAogICAgaGVhZGVyczogSGVhZGVyTWFwLAogICAgSnNvbihib2R5KTogSnNvbjxMb2dpbkJvZHk+LAopIC0+IEFwcFJlc3VsdDxSZXNwb25zZT4gewogICAgaWYgIXN0YXRlLmxvZ2luX2xpbWl0ZXIuY2hlY2soJmFkZHIuaXAoKS50b19zdHJpbmcoKSkgewogICAgICAgIHJldHVybiBFcnIoQXBwRXJyb3I6Om5ldygKICAgICAgICAgICAgU3RhdHVzQ29kZTo6VE9PX01BTllfUkVRVUVTVFMsCiAgICAgICAgICAgIGNyYXRlOjplcnJvcjo6Q09ERV9SQVRFX0xJTUlURUQsCiAgICAgICAgICAgICJ0b28gbWFueSBsb2dpbiBhdHRlbXB0cyIsCiAgICAgICAgKSk7CiAgICB9CiAgICBsZXQgcm93ID0gc3RhdGUuc3RvcmUuZ2V0X3VzZXJfYnlfdXNlcm5hbWUoJmJvZHkudXNlcm5hbWUpPzsKICAgIGxldCBvayA9IHJvdwogICAgICAgIC5hc19yZWYoKQogICAgICAgIC5tYXAofHJvd3wgdmVyaWZ5X3Bhc3N3b3JkKCZyb3cucGFzc3dvcmRfaGFzaCwgJmJvZHkucGFzc3dvcmQpKQogICAgICAgIC51bndyYXBfb3IoZmFsc2UpOwogICAgaWYgIW9rIHsKICAgICAgICByZXR1cm4gRXJyKAogICAgICAgICAgICBBcHBFcnJvcjo6dW5hdXRob3JpemVkKCJpbnZhbGlkIHVzZXJuYW1lIG9yIHBhc3N3b3JkIikud2l0aF9kZXRhaWwoCiAgICAgICAgICAgICAgICAicmVtYWluaW5nIiwKICAgICAgICAgICAgICAgIHN0YXRlLmxvZ2luX2xpbWl0ZXIucmVtYWluaW5nKCZhZGRyLmlwKCkudG9fc3RyaW5nKCkpLAogICAgICAgICAgICApLAogICAgICAgICk7CiAgICB9CiAgICBsZXQgcm93ID0gcm93LnVud3JhcCgpOwogICAgbGV0IChzZXNzaW9uX3Rva2VuLCBjc3JmKSA9IGNyZWF0ZV9zZXNzaW9uKAogICAgICAgICZzdGF0ZSwKICAgICAgICAmcm93LmlkLAogICAgICAgICZhZGRyLmlwKCkudG9fc3RyaW5nKCksCiAgICAgICAgJnVzZXJfYWdlbnQoJmhlYWRlcnMpLAogICAgKT87CiAgICBzdGF0ZS5zdG9yZS5hdWRpdCgKICAgICAgICAmcm93LnVzZXJuYW1lLAogICAgICAgICJsb2dpbiIsCiAgICAgICAgImF1dGgiLAogICAgICAgIFNvbWUoJmZvcm1hdCEoIlwiaXBcIjpcInt9XCIiLCBhZGRyLmlwKCkpKSwKICAgICk/OwogICAgT2soY29va2llc19yZXNwb25zZSgKICAgICAgICAmc3RhdGUsCiAgICAgICAgJnNlc3Npb25fdG9rZW4sCiAgICAgICAgJmNzcmYsCiAgICAgICAgJkN1cnJlbnRVc2VyIHsKICAgICAgICAgICAgaWQ6IHJvdy5pZCwKICAgICAgICAgICAgdXNlcm5hbWU6IHJvdy51c2VybmFtZSwKICAgICAgICAgICAgcm9sZTogcm93LnJvbGUsCiAgICAgICAgICAgIGNyZWF0ZWRfYXQ6IHJvdy5jcmVhdGVkX2F0LAogICAgICAgIH0sCiAgICApKQp9CgpwdWIgYXN5bmMgZm4gbG9nb3V0KFN0YXRlKHN0YXRlKTogU3RhdGU8QXBwU3RhdGU+LCBoZWFkZXJzOiBIZWFkZXJNYXApIC0+IEFwcFJlc3VsdDxSZXNwb25zZT4gewogICAgaWYgbGV0IFNvbWUodG9rZW4pID0gZ2V0X2Nvb2tpZSgmaGVhZGVycywgImtub3Nob3Bfc2Vzc2lvbiIpIHsKICAgICAgICBzdGF0ZS5zdG9yZS5kZWxldGVfc2Vzc2lvbigmdG9rZW5faGFzaCgmdG9rZW4pKT87CiAgICB9CiAgICBsZXQgbXV0IHJlc3BvbnNlID0gSnNvbihzZXJkZV9qc29uOjpqc29uISh7ICJvayI6IHRydWUgfSkpLmludG9fcmVzcG9uc2UoKTsKICAgIGxldCBjb25maWcgPSBzdGF0ZS5jb25maWcoKTsKICAgIGxldCBoZWFkZXJzX21hcCA9IHJlc3BvbnNlLmhlYWRlcnNfbXV0KCk7CiAgICBoZWFkZXJzX21hcC5hcHBlbmQoCiAgICAgICAgYXh1bTo6aHR0cDo6aGVhZGVyOjpTRVRfQ09PS0lFLAogICAgICAgIHNlc3Npb25fY29va2llKCJrbm9zaG9wX3Nlc3Npb24iLCAiIiwgMCwgdHJ1ZSwgIWNvbmZpZy5kZXYpCiAgICAgICAgICAgIC5wYXJzZSgpCiAgICAgICAgICAgIC51bndyYXAoKSwKICAgICk7CiAgICBoZWFkZXJzX21hcC5hcHBlbmQoCiAgICAgICAgYXh1bTo6aHR0cDo6aGVhZGVyOjpTRVRfQ09PS0lFLAogICAgICAgIHNlc3Npb25fY29va2llKCJrbm9zaG9wX2NzcmYiLCAiIiwgMCwgZmFsc2UsICFjb25maWcuZGV2KQogICAgICAgICAgICAucGFyc2UoKQogICAgICAgICAgICAudW53cmFwKCksCiAgICApOwogICAgT2socmVzcG9uc2UpCn0KCnB1YiBhc3luYyBmbiBtZShFeHRlbnNpb24odXNlcik6IEV4dGVuc2lvbjxPcHRpb248Q3VycmVudFVzZXI+PikgLT4gQXBwUmVzdWx0PEpzb248Q3VycmVudFVzZXI+PiB7CiAgICBPayhKc29uKHJlcXVpcmVfdXNlcigmdXNlcik/KSkKfQoKI1tkZXJpdmUoRGVzZXJpYWxpemUpXQojW3NlcmRlKHJlbmFtZV9hbGwgPSAiY2FtZWxDYXNlIildCnB1YiBzdHJ1Y3QgQ2hhbmdlUGFzc3dvcmRCb2R5IHsKICAgIHB1YiBjdXJyZW50X3Bhc3N3b3JkOiBTdHJpbmcsCiAgICBwdWIgbmV3X3Bhc3N3b3JkOiBTdHJpbmcsCn0KCnB1YiBhc3luYyBmbiBjaGFuZ2VfcGFzc3dvcmQoCiAgICBTdGF0ZShzdGF0ZSk6IFN0YXRlPEFwcFN0YXRlPiwKICAgIEV4dGVuc2lvbih1c2VyKTogRXh0ZW5zaW9uPE9wdGlvbjxDdXJyZW50VXNlcj4+LAogICAgSnNvbihib2R5KTogSnNvbjxDaGFuZ2VQYXNzd29yZEJvZHk+LAopIC0+IEFwcFJlc3VsdDxKc29uPHNlcmRlX2pzb246OlZhbHVlPj4gewogICAgbGV0IHVzZXIgPSByZXF1aXJlX3VzZXIoJnVzZXIpPzsKICAgIHZhbGlkYXRlX3Bhc3N3b3JkKCZib2R5Lm5ld19wYXNzd29yZCk/OwogICAgbGV0IHJvdyA9IHN0YXRlCiAgICAgICAgLnN0b3JlCiAgICAgICAgLmdldF91c2VyX2J5X3VzZXJuYW1lKCZ1c2VyLnVzZXJuYW1lKT8KICAgICAgICAub2tfb3JfZWxzZSh8fCBBcHBFcnJvcjo6bm90X2ZvdW5kKCJ1c2VyIG5vdCBmb3VuZCIpKT87CiAgICBpZiAhdmVyaWZ5X3Bhc3N3b3JkKCZyb3cucGFzc3dvcmRfaGFzaCwgJmJvZHkuY3VycmVudF9wYXNzd29yZCkgewogICAgICAgIHJldHVybiBFcnIoQXBwRXJyb3I6OnVuYXV0aG9yaXplZCgiY3VycmVudCBwYXNzd29yZCBpcyBpbmNvcnJlY3QiKSk7CiAgICB9CiAgICBsZXQgaGFzaCA9IGhhc2hfcGFzc3dvcmQoJmJvZHkubmV3X3Bhc3N3b3JkKT87CiAgICBzdGF0ZS5zdG9yZS51cGRhdGVfcGFzc3dvcmQoJnVzZXIuaWQsICZoYXNoKT87CiAgICBzdGF0ZS5zdG9yZS5kZWxldGVfc2Vzc2lvbnNfZm9yX3VzZXIoJnVzZXIuaWQpPzsKICAgIHN0YXRlCiAgICAgICAgLnN0b3JlCiAgICAgICAgLmF1ZGl0KCZ1c2VyLnVzZXJuYW1lLCAiY2hhbmdlLXBhc3N3b3JkIiwgImF1dGgiLCBOb25lKT87CiAgICBPayhKc29uKHNlcmRlX2pzb246Ompzb24hKHsgIm9rIjogdHJ1ZSB9KSkpCn0KCi8vIC0tLS0tLS0tLS0gc2VydmVycyAtLS0tLS0tLS0tCgpwdWIgYXN5bmMgZm4gbGlzdF9zZXJ2ZXJzKFN0YXRlKHN0YXRlKTogU3RhdGU8QXBwU3RhdGU+KSAtPiBBcHBSZXN1bHQ8SnNvbjxWZWM8U2VydmVySW5mbz4+PiB7CiAgICBPayhKc29uKHN0YXRlLnN0b3JlLmxpc3Rfc2VydmVycygpPykpCn0KCnB1YiBhc3luYyBmbiBjcmVhdGVfc2VydmVyKAogICAgU3RhdGUoc3RhdGUpOiBTdGF0ZTxBcHBTdGF0ZT4sCiAgICBFeHRlbnNpb24odXNlcik6IEV4dGVuc2lvbjxPcHRpb248Q3VycmVudFVzZXI+PiwKICAgIEpzb24oYm9keSk6IEpzb248Q3JlYXRlU2VydmVyUmVxdWVzdD4sCikgLT4gQXBwUmVzdWx0PEpzb248U2VydmVySW5mbz4+IHsKICAgIGxldCBhY3RvciA9IHJlcXVpcmVfdXNlcigmdXNlcik/OwogICAgaWYgYm9keS5uYW1lLmlzX2VtcHR5KCkgewogICAgICAgIHJldHVybiBFcnIoQXBwRXJyb3I6OnZhbGlkYXRpb24oIm5hbWUgaXMgcmVxdWlyZWQiKSk7CiAgICB9CiAgICBsZXQga2luZCA9IG1hdGNoIGJvZHkua2luZC5hc19zdHIoKSB7CiAgICAgICAgImxvY2FsIiB8ICJzc2giID0+IGJvZHkua2luZC5jbG9uZSgpLAogICAgICAgIF8gPT4gcmV0dXJuIEVycihBcHBFcnJvcjo6dmFsaWRhdGlvbigia2luZCBtdXN0IGJlIGxvY2FsIG9yIHNzaCIpKSwKICAgIH07CiAgICBsZXQgaWQgPSB1dWlkOjpVdWlkOjpub3dfdjcoKS50b19zdHJpbmcoKTsKICAgIGxldCBzZWNyZXRfZW5jID0gbWF0Y2ggJmJvZHkuc2VjcmV0IHsKICAgICAgICBTb21lKHNlY3JldCkgaWYgIXNlY3JldC5pc19lbXB0eSgpID0+IFNvbWUoc3RhdGUuc2VjcmV0X2JveC5lbmNyeXB0KHNlY3JldCk/KSwKICAgICAgICBfID0+IE5vbmUsCiAgICB9OwogICAgbGV0IGF1dGhfdHlwZSA9IGJvZHkuYXV0aF90eXBlLmNsb25lKCkudW53cmFwX29yX2Vsc2UofHwgewogICAgICAgIGlmIGtpbmQgPT0gImxvY2FsIiB7CiAgICAgICAgICAgICJub25lIi5pbnRvKCkKICAgICAgICB9IGVsc2UgewogICAgICAgICAgICAicHJpdmF0ZUtleSIuaW50bygpCiAgICAgICAgfQogICAgfSk7CiAgICBsZXQgdGFncyA9IHNlcmRlX2pzb246OnRvX3N0cmluZygmYm9keS50YWdzLmNsb25lKCkudW53cmFwX29yX2RlZmF1bHQoKSk/OwogICAgc3RhdGUuc3RvcmUuaW5zZXJ0X3NlcnZlcigKICAgICAgICAmaWQsCiAgICAgICAgJmJvZHkubmFtZSwKICAgICAgICAma2luZCwKICAgICAgICBib2R5Lmhvc3QuY2xvbmUoKS51bndyYXBfb3JfZGVmYXVsdCgpLmFzX3N0cigpLAogICAgICAgIGJvZHkucG9ydC51bndyYXBfb3IoaWYga2luZCA9PSAibG9jYWwiIHsgMCB9IGVsc2UgeyAyMiB9KSwKICAgICAgICBib2R5LnVzZXJuYW1lLmNsb25lKCkudW53cmFwX29yX2RlZmF1bHQoKS5hc19zdHIoKSwKICAgICAgICAmYXV0aF90eXBlLAogICAgICAgIHNlY3JldF9lbmMuYXNfZGVyZWYoKSwKICAgICAgICBib2R5LnN1ZG9fbW9kZQogICAgICAgICAgICAuY2xvbmUoKQogICAgICAgICAgICAudW53cmFwX29yX2Vsc2UofHwgIm5vcGFzc3dkIi5pbnRvKCkpCiAgICAgICAgICAgIC5hc19zdHIoKSwKICAgICAgICBib2R5Lmhvc3Rfa2V5X2ZwLmFzX2RlcmVmKCksCiAgICAgICAgJnRhZ3MsCiAgICAgICAgJmNyYXRlOjpzdG9yZTo6bm93X2lzbygpLAogICAgKT87CiAgICBzdGF0ZS5zdG9yZS5hdWRpdCgKICAgICAgICAmYWN0b3IudXNlcm5hbWUsCiAgICAgICAgImNyZWF0ZS1zZXJ2ZXIiLAogICAgICAgICZpZCwKICAgICAgICBTb21lKCZzZXJkZV9qc29uOjpqc29uISh7Im5hbWUiOiBib2R5Lm5hbWV9KS50b19zdHJpbmcoKSksCiAgICApPzsKICAgIGxldCBzZXJ2ZXJzID0gc3RhdGUuc3RvcmUubGlzdF9zZXJ2ZXJzKCk/OwogICAgc2VydmVycwogICAgICAgIC5pbnRvX2l0ZXIoKQogICAgICAgIC5maW5kKHxzZXJ2ZXJ8IHNlcnZlci5pZCA9PSBpZCkKICAgICAgICAubWFwKEpzb24pCiAgICAgICAgLm9rX29yX2Vsc2UofHwgQXBwRXJyb3I6OmludGVybmFsKCJzZXJ2ZXIgdmFuaXNoZWQiKSkKfQoKcHViIGFzeW5jIGZuIHVwZGF0ZV9zZXJ2ZXIoCiAgICBTdGF0ZShzdGF0ZSk6IFN0YXRlPEFwcFN0YXRlPiwKICAgIEV4dGVuc2lvbih1c2VyKTogRXh0ZW5zaW9uPE9wdGlvbjxDdXJyZW50VXNlcj4+LAogICAgUGF0aChpZCk6IFBhdGg8U3RyaW5nPiwKICAgIEpzb24oYm9keSk6IEpzb248Q3JlYXRlU2VydmVyUmVxdWVzdD4sCikgLT4gQXBwUmVzdWx0PEpzb248U2VydmVySW5mbz4+IHsKICAgIGxldCBhY3RvciA9IHJlcXVpcmVfdXNlcigmdXNlcik/OwogICAgbGV0IGV4aXN0aW5nID0gc3RhdGUKICAgICAgICAuc3RvcmUKICAgICAgICAuZ2V0X3NlcnZlcigmaWQpPwogICAgICAgIC5va19vcl9lbHNlKHx8IEFwcEVycm9yOjpub3RfZm91bmQoInNlcnZlciBub3QgZm91bmQiKSk/OwogICAgbGV0IHNlY3JldF9lbmMgPSBtYXRjaCAmYm9keS5zZWNyZXQgewogICAgICAgIFNvbWUoc2VjcmV0KSBpZiAhc2VjcmV0LmlzX2VtcHR5KCkgPT4gU29tZShzdGF0ZS5zZWNyZXRfYm94LmVuY3J5cHQoc2VjcmV0KT8pLAogICAgICAgIF8gPT4gZXhpc3Rpbmcuc2VjcmV0X2VuYy5jbG9uZSgpLAogICAgfTsKICAgIGxldCB0YWdzID0gbWF0Y2ggJmJvZHkudGFncyB7CiAgICAgICAgU29tZSh0YWdzKSA9PiBzZXJkZV9qc29uOjp0b19zdHJpbmcodGFncyk/LAogICAgICAgIE5vbmUgPT4gZXhpc3RpbmcudGFncy5jbG9uZSgpLAogICAgfTsKICAgIHN0YXRlLnN0b3JlLnVwZGF0ZV9zZXJ2ZXIoCiAgICAgICAgJmlkLAogICAgICAgIGJvZHkubmFtZS5hc19zdHIoKSwKICAgICAgICBib2R5Lmhvc3QuY2xvbmUoKS51bndyYXBfb3IoZXhpc3RpbmcuaG9zdC5jbG9uZSgpKS5hc19zdHIoKSwKICAgICAgICBib2R5LnBvcnQudW53cmFwX29yKGV4aXN0aW5nLnBvcnQpLAogICAgICAgIGJvZHkudXNlcm5hbWUKICAgICAgICAgICAgLmNsb25lKCkKICAgICAgICAgICAgLnVud3JhcF9vcihleGlzdGluZy51c2VybmFtZS5jbG9uZSgpKQogICAgICAgICAgICAuYXNfc3RyKCksCiAgICAgICAgYm9keS5hdXRoX3R5cGUKICAgICAgICAgICAgLmNsb25lKCkKICAgICAgICAgICAgLnVud3JhcF9vcihleGlzdGluZy5hdXRoX3R5cGUuY2xvbmUoKSkKICAgICAgICAgICAgLmFzX3N0cigpLAogICAgICAgIHNlY3JldF9lbmMuYXNfZGVyZWYoKSwKICAgICAgICBib2R5LnN1ZG9fbW9kZQogICAgICAgICAgICAuY2xvbmUoKQogICAgICAgICAgICAudW53cmFwX29yKGV4aXN0aW5nLnN1ZG9fbW9kZS5jbG9uZSgpKQogICAgICAgICAgICAuYXNfc3RyKCksCiAgICAgICAgYm9keS5ob3N0X2tleV9mcAogICAgICAgICAgICAuY2xvbmUoKQogICAgICAgICAgICAub3IoZXhpc3RpbmcuaG9zdF9rZXlfZnAuY2xvbmUoKSkKICAgICAgICAgICAgLmFzX2RlcmVmKCksCiAgICAgICAgJnRhZ3MsCiAgICApPzsKICAgIHN0YXRlCiAgICAgICAgLnN0b3JlCiAgICAgICAgLmF1ZGl0KCZhY3Rvci51c2VybmFtZSwgInVwZGF0ZS1zZXJ2ZXIiLCAmaWQsIE5vbmUpPzsKICAgIGxldCBzZXJ2ZXJzID0gc3RhdGUuc3RvcmUubGlzdF9zZXJ2ZXJzKCk/OwogICAgc2VydmVycwogICAgICAgIC5pbnRvX2l0ZXIoKQogICAgICAgIC5maW5kKHxzZXJ2ZXJ8IHNlcnZlci5pZCA9PSBpZCkKICAgICAgICAubWFwKEpzb24pCiAgICAgICAgLm9rX29yX2Vsc2UofHwgQXBwRXJyb3I6OmludGVybmFsKCJzZXJ2ZXIgdmFuaXNoZWQiKSkKfQoKcHViIGFzeW5jIGZuIGRlbGV0ZV9zZXJ2ZXIoCiAgICBTdGF0ZShzdGF0ZSk6IFN0YXRlPEFwcFN0YXRlPiwKICAgIEV4dGVuc2lvbih1c2VyKTogRXh0ZW5zaW9uPE9wdGlvbjxDdXJyZW50VXNlcj4+LAogICAgUGF0aChpZCk6IFBhdGg8U3RyaW5nPiwKKSAtPiBBcHBSZXN1bHQ8SnNvbjxzZXJkZV9qc29uOjpWYWx1ZT4+IHsKICAgIGxldCBhY3RvciA9IHJlcXVpcmVfdXNlcigmdXNlcik/OwogICAgbGV0IGV4aXN0aW5nID0gc3RhdGUKICAgICAgICAuc3RvcmUKICAgICAgICAuZ2V0X3NlcnZlcigmaWQpPwogICAgICAgIC5va19vcl9lbHNlKHx8IEFwcEVycm9yOjpub3RfZm91bmQoInNlcnZlciBub3QgZm91bmQiKSk/OwogICAgaWYgZXhpc3Rpbmcua2luZCA9PSAibG9jYWwiIHsKICAgICAgICByZXR1cm4gRXJyKEFwcEVycm9yOjpiYWRfcmVxdWVzdCgibG9jYWwgc2VydmVyIGNhbm5vdCBiZSBkZWxldGVkIikpOwogICAgfQogICAgc3RhdGUuc3RvcmUuZGVsZXRlX3NlcnZlcigmaWQpPzsKICAgIHN0YXRlCiAgICAgICAgLnN0b3JlCiAgICAgICAgLmF1ZGl0KCZhY3Rvci51c2VybmFtZSwgImRlbGV0ZS1zZXJ2ZXIiLCAmaWQsIE5vbmUpPzsKICAgIE9rKEpzb24oc2VyZGVfanNvbjo6anNvbiEoeyAib2siOiB0cnVlIH0pKSkKfQoKcHViIGFzeW5jIGZuIHRlc3Rfc2VydmVyKAogICAgU3RhdGUoc3RhdGUpOiBTdGF0ZTxBcHBTdGF0ZT4sCiAgICBQYXRoKGlkKTogUGF0aDxTdHJpbmc+LAopIC0+IEFwcFJlc3VsdDxKc29uPFRlc3RTZXJ2ZXJSZXN1bHQ+PiB7CiAgICBsZXQgcm93ID0gc3RhdGUKICAgICAgICAuc3RvcmUKICAgICAgICAuZ2V0X3NlcnZlcigmaWQpPwogICAgICAgIC5va19vcl9lbHNlKHx8IEFwcEVycm9yOjpub3RfZm91bmQoInNlcnZlciBub3QgZm91bmQiKSk/OwogICAgbGV0IHJlc3VsdCA9IGlmIHJvdy5raW5kID09ICJsb2NhbCIgewogICAgICAgIFRlc3RTZXJ2ZXJSZXN1bHQgewogICAgICAgICAgICBvazogdHJ1ZSwKICAgICAgICAgICAgbGF0ZW5jeV9tczogMCwKICAgICAgICAgICAgZmluZ2VycHJpbnQ6IFNvbWUobG9jYWxfZmluZ2VycHJpbnQoKSksCiAgICAgICAgICAgIGhvc3Rfa2V5X2ZwOiBOb25lLAogICAgICAgICAgICBzdWRvX2F2YWlsYWJsZTogZmFsc2UsCiAgICAgICAgICAgIGVycm9yOiBOb25lLAogICAgICAgIH0KICAgIH0gZWxzZSB7CiAgICAgICAgc3NoOjp0ZXN0X2Nvbm5lY3Rpb24oJnJvdywgJnN0YXRlLnNlY3JldF9ib3gpLmF3YWl0CiAgICB9OwogICAgbGV0IGZpbmdlcnByaW50X2pzb24gPSByZXN1bHQKICAgICAgICAuZmluZ2VycHJpbnQKICAgICAgICAuYXNfcmVmKCkKICAgICAgICAubWFwKHxmcHwgc2VyZGVfanNvbjo6dG9fc3RyaW5nKGZwKS51bndyYXBfb3JfZGVmYXVsdCgpKTsKICAgIHN0YXRlLnN0b3JlLnVwZGF0ZV9zZXJ2ZXJfY2hlY2soCiAgICAgICAgJmlkLAogICAgICAgIGlmIHJlc3VsdC5vayB7ICJvbmxpbmUiIH0gZWxzZSB7ICJvZmZsaW5lIiB9LAogICAgICAgICZjcmF0ZTo6c3RvcmU6Om5vd19pc28oKSwKICAgICAgICByZXN1bHQuaG9zdF9rZXlfZnAuYXNfZGVyZWYoKSwKICAgICAgICBmaW5nZXJwcmludF9qc29uLmFzX2RlcmVmKCksCiAgICApPzsKICAgIE9rKEpzb24ocmVzdWx0KSkKfQoKLy8gLS0tLS0tLS0tLSBwYWNrcyAtLS0tLS0tLS0tCgpmbiBmaW5nZXJwcmludF9mb3Ioc3RhdGU6ICZBcHBTdGF0ZSwgc2VydmVyX2lkOiAmc3RyKSAtPiBBcHBSZXN1bHQ8T3NGaW5nZXJwcmludD4gewogICAgaWYgc2VydmVyX2lkID09ICJsb2NhbCIgewogICAgICAgIHJldHVybiBPayhsb2NhbF9maW5nZXJwcmludCgpKTsKICAgIH0KICAgIHN0YXRlCiAgICAgICAgLnN0b3JlCiAgICAgICAgLmdldF9zZXJ2ZXIoc2VydmVyX2lkKT8KICAgICAgICAub2tfb3JfZWxzZSh8fCBBcHBFcnJvcjo6bm90X2ZvdW5kKCJzZXJ2ZXIgbm90IGZvdW5kIikpPzsKICAgIHN0YXRlCiAgICAgICAgLnN0b3JlZF9maW5nZXJwcmludChzZXJ2ZXJfaWQpCiAgICAgICAgLm9rX29yX2Vsc2UofHwgQXBwRXJyb3I6OnZhbGlkYXRpb24oInNlcnZlciBoYXMgbm90IGJlZW4gdGVzdGVkIHlldCIpKQp9CgpwdWIgYXN5bmMgZm4gbGlzdF9wYWNrcygKICAgIFN0YXRlKHN0YXRlKTogU3RhdGU8QXBwU3RhdGU+LAogICAgUXVlcnkocXVlcnkpOiBRdWVyeTxIYXNoTWFwPFN0cmluZywgU3RyaW5nPj4sCikgLT4gQXBwUmVzdWx0PEpzb248VmVjPFBhY2tTdW1tYXJ5Pj4+IHsKICAgIGxldCBzZXJ2ZXJfaWQgPSBxdWVyeQogICAgICAgIC5nZXQoInNlcnZlcklkIikKICAgICAgICAuY2xvbmVkKCkKICAgICAgICAudW53cmFwX29yX2Vsc2UofHwgImxvY2FsIi5pbnRvKCkpOwogICAgbGV0IGZpbmdlcnByaW50ID0gZmluZ2VycHJpbnRfZm9yKCZzdGF0ZSwgJnNlcnZlcl9pZCk/OwogICAgbGV0IGNvbmZpZyA9IHN0YXRlLmNvbmZpZygpOwogICAgbGV0IHBhY2tzID0gc3RhdGUucmVzb2x2ZXIubGlzdF9wYWNrcygmY29uZmlnKS5hd2FpdDsKICAgIGxldCBtdXQgcmVzdWx0ID0gVmVjOjp3aXRoX2NhcGFjaXR5KHBhY2tzLmxlbigpKTsKICAgIGZvciBwYWNrIGluIHBhY2tzIHsKICAgICAgICBtYXRjaCBzdGF0ZQogICAgICAgICAgICAucmVzb2x2ZXIKICAgICAgICAgICAgLnJlc29sdmUoJmNvbmZpZywgJmZpbmdlcnByaW50LCAmcGFjay5jb2RlLCAmSGFzaE1hcDo6bmV3KCkpCiAgICAgICAgICAgIC5hd2FpdAogICAgICAgIHsKICAgICAgICAgICAgT2socmVzb2x2ZWQpID0+IHJlc3VsdC5wdXNoKFBhY2tTdW1tYXJ5IHsKICAgICAgICAgICAgICAgIGNvZGU6IHBhY2suY29kZSwKICAgICAgICAgICAgICAgIG5hbWU6IHBhY2submFtZSwKICAgICAgICAgICAgICAgIGRlc2NyaXB0aW9uOiBwYWNrLmRlc2NyaXB0aW9uLm9yKHJlc29sdmVkLnBhY2suZGVzY3JpcHRpb24pLAogICAgICAgICAgICAgICAgaXRlbXM6IHJlc29sdmVkLml0ZW1zLAogICAgICAgICAgICAgICAgdW5yZXNvbHZlZDogTm9uZSwKICAgICAgICAgICAgfSksCiAgICAgICAgICAgIEVycihfKSA9PiByZXN1bHQucHVzaChQYWNrU3VtbWFyeSB7CiAgICAgICAgICAgICAgICBjb2RlOiBwYWNrLmNvZGUsCiAgICAgICAgICAgICAgICBuYW1lOiBwYWNrLm5hbWUsCiAgICAgICAgICAgICAgICBkZXNjcmlwdGlvbjogcGFjay5kZXNjcmlwdGlvbiwKICAgICAgICAgICAgICAgIGl0ZW1zOiBWZWM6Om5ldygpLAogICAgICAgICAgICAgICAgdW5yZXNvbHZlZDogU29tZSh0cnVlKSwKICAgICAgICAgICAgfSksCiAgICAgICAgfQogICAgfQogICAgT2soSnNvbihyZXN1bHQpKQp9CgpwdWIgYXN5bmMgZm4gcGFja19kZXRhaWwoCiAgICBTdGF0ZShzdGF0ZSk6IFN0YXRlPEFwcFN0YXRlPiwKICAgIFBhdGgoY29kZSk6IFBhdGg8U3RyaW5nPiwKICAgIFF1ZXJ5KHF1ZXJ5KTogUXVlcnk8SGFzaE1hcDxTdHJpbmcsIFN0cmluZz4+LAopIC0+IEFwcFJlc3VsdDxKc29uPFBhY2tEZXRhaWw+PiB7CiAgICBsZXQgc2VydmVyX2lkID0gcXVlcnkKICAgICAgICAuZ2V0KCJzZXJ2ZXJJZCIpCiAgICAgICAgLmNsb25lZCgpCiAgICAgICAgLnVud3JhcF9vcl9lbHNlKHx8ICJsb2NhbCIuaW50bygpKTsKICAgIGxldCBmaW5nZXJwcmludCA9IGZpbmdlcnByaW50X2Zvcigmc3RhdGUsICZzZXJ2ZXJfaWQpPzsKICAgIGxldCBjb25maWcgPSBzdGF0ZS5jb25maWcoKTsKICAgIGxldCByZXNvbHZlZCA9IHN0YXRlCiAgICAgICAgLnJlc29sdmVyCiAgICAgICAgLnJlc29sdmUoJmNvbmZpZywgJmZpbmdlcnByaW50LCAmY29kZSwgJkhhc2hNYXA6Om5ldygpKQogICAgICAgIC5hd2FpdD87CiAgICBPayhKc29uKFBhY2tEZXRhaWwgewogICAgICAgIGNvZGU6IHJlc29sdmVkLnBhY2suY29kZSwKICAgICAgICBuYW1lOiByZXNvbHZlZC5wYWNrLm5hbWUsCiAgICAgICAgZGVzY3JpcHRpb246IHJlc29sdmVkLnBhY2suZGVzY3JpcHRpb24sCiAgICAgICAgaXRlbXM6IHJlc29sdmVkLml0ZW1zLAogICAgICAgIHNjcmlwdDogcmVzb2x2ZWQuc2NyaXB0LAogICAgICAgIG9zOiByZXNvbHZlZC5vcywKICAgIH0pKQp9CgovLyAtLS0tLS0tLS0tIGpvYnMgLS0tLS0tLS0tLQoKcHViIGFzeW5jIGZuIGxpc3Rfam9icyhTdGF0ZShzdGF0ZSk6IFN0YXRlPEFwcFN0YXRlPikgLT4gQXBwUmVzdWx0PEpzb248VmVjPEpvYkluZm8+Pj4gewogICAgT2soSnNvbihzdGF0ZS5zdG9yZS5saXN0X2pvYnMoMTAwKT8pKQp9CgpwdWIgYXN5bmMgZm4gZ2V0X2pvYigKICAgIFN0YXRlKHN0YXRlKTogU3RhdGU8QXBwU3RhdGU+LAogICAgUGF0aChpZCk6IFBhdGg8U3RyaW5nPiwKKSAtPiBBcHBSZXN1bHQ8SnNvbjxKb2JJbmZvPj4gewogICAgc3RhdGUKICAgICAgICAuc3RvcmUKICAgICAgICAuZ2V0X2pvYigmaWQpPwogICAgICAgIC5tYXAoSnNvbikKICAgICAgICAub2tfb3JfZWxzZSh8fCBBcHBFcnJvcjo6bm90X2ZvdW5kKCJqb2Igbm90IGZvdW5kIikpCn0KCnB1YiBhc3luYyBmbiBqb2JfbG9ncygKICAgIFN0YXRlKHN0YXRlKTogU3RhdGU8QXBwU3RhdGU+LAogICAgUGF0aChpZCk6IFBhdGg8U3RyaW5nPiwKICAgIFF1ZXJ5KHF1ZXJ5KTogUXVlcnk8SGFzaE1hcDxTdHJpbmcsIFN0cmluZz4+LAopIC0+IEFwcFJlc3VsdDxKc29uPFZlYzxMb2dFdmVudD4+PiB7CiAgICBsZXQgYWZ0ZXI6IGk2NCA9IHF1ZXJ5LmdldCgiYWZ0ZXIiKS5hbmRfdGhlbih8dnwgdi5wYXJzZSgpLm9rKCkpLnVud3JhcF9vcigwKTsKICAgIE9rKEpzb24oc3RhdGUuc3RvcmUubG9nc19hZnRlcigmaWQsIGFmdGVyLCA1MDApPykpCn0KCnB1YiBhc3luYyBmbiBjcmVhdGVfam9iKAogICAgU3RhdGUoc3RhdGUpOiBTdGF0ZTxBcHBTdGF0ZT4sCiAgICBFeHRlbnNpb24odXNlcik6IEV4dGVuc2lvbjxPcHRpb248Q3VycmVudFVzZXI+PiwKICAgIEpzb24oYm9keSk6IEpzb248Q3JlYXRlSm9iUmVxdWVzdD4sCikgLT4gQXBwUmVzdWx0PEpzb248Sm9iSW5mbz4+IHsKICAgIGxldCBhY3RvciA9IHJlcXVpcmVfdXNlcigmdXNlcik/OwogICAgT2soSnNvbihzdGF0ZS5jcmVhdGVfam9iKCZhY3Rvci5pZCwgJmJvZHkpLmF3YWl0PykpCn0KCnB1YiBhc3luYyBmbiBjYW5jZWxfam9iKAogICAgU3RhdGUoc3RhdGUpOiBTdGF0ZTxBcHBTdGF0ZT4sCiAgICBFeHRlbnNpb24odXNlcik6IEV4dGVuc2lvbjxPcHRpb248Q3VycmVudFVzZXI+PiwKICAgIFBhdGgoaWQpOiBQYXRoPFN0cmluZz4sCikgLT4gQXBwUmVzdWx0PEpzb248Sm9iSW5mbz4+IHsKICAgIHJlcXVpcmVfdXNlcigmdXNlcik/OwogICAgT2soSnNvbihzdGF0ZS5jYW5jZWxfam9iKCZpZCkuYXdhaXQ/KSkKfQoKLy8gLS0tLS0tLS0tLSBzeXN0ZW0gJiBzZXR0aW5ncyAtLS0tLS0tLS0tCgpwdWIgYXN5bmMgZm4gc3lzdGVtX2luZm8oU3RhdGUoc3RhdGUpOiBTdGF0ZTxBcHBTdGF0ZT4pIC0+IEpzb248U3lzdGVtSW5mbz4gewogICAgbGV0IGNvbmZpZyA9IHN0YXRlLmNvbmZpZygpOwogICAgbGV0IGZwID0gbG9jYWxfZmluZ2VycHJpbnQoKTsKICAgIEpzb24oU3lzdGVtSW5mbyB7CiAgICAgICAgZmFtaWx5OiBmcC5mYW1pbHksCiAgICAgICAgdmVyc2lvbjogZnAudmVyc2lvbiwKICAgICAgICBhcmNoOiBmcC5hcmNoLAogICAgICAgIGhvc3RuYW1lOiBzdGQ6OmVudjo6dmFyKCJIT1NUTkFNRSIpLnVud3JhcF9vcl9lbHNlKHxffCAibG9jYWxob3N0Ii5pbnRvKCkpLAogICAgICAgIGtub3Nob3BfdmVyc2lvbjogZW52ISgiQ0FSR09fUEtHX1ZFUlNJT04iKS50b19zdHJpbmcoKSwKICAgICAgICBwb3J0OiBjb25maWcuc2VydmVyLnBvcnQsCiAgICAgICAgdXB0aW1lX3NlY29uZHM6IHN0YXRlLnN0YXJ0ZWRfYXQuZWxhcHNlZCgpLmFzX3NlY3MoKSwKICAgIH0pCn0KCnB1YiBhc3luYyBmbiBnZXRfc2V0dGluZ3MoU3RhdGUoc3RhdGUpOiBTdGF0ZTxBcHBTdGF0ZT4pIC0+IEpzb248c2VyZGVfanNvbjo6VmFsdWU+IHsKICAgIGxldCBjb25maWcgPSBzdGF0ZS5jb25maWcoKTsKICAgIEpzb24oc2VyZGVfanNvbjo6anNvbiEoewogICAgICAgICJzZXJ2ZXIiOiBjb25maWcuc2VydmVyLAogICAgICAgICJjYXRhbG9nIjogewogICAgICAgICAgICAiYmFzZVVybCI6IGNvbmZpZy5jYXRhbG9nLmJhc2VfdXJsLAogICAgICAgICAgICAidGltZW91dE1zIjogY29uZmlnLmNhdGFsb2cudGltZW91dF9tcywKICAgICAgICAgICAgImNhY2hlVHRsU2Vjb25kcyI6IGNvbmZpZy5jYXRhbG9nLmNhY2hlX3R0bF9zZWNvbmRzLAogICAgICAgICAgICAib2ZmbGluZUZhbGxiYWNrIjogY29uZmlnLmNhdGFsb2cub2ZmbGluZV9mYWxsYmFjawogICAgICAgIH0sCiAgICAgICAgInNjcmlwdHMiOiBjb25maWcuc2NyaXB0cywKICAgICAgICAic2VjdXJpdHkiOiBjb25maWcuc2VjdXJpdHkKICAgIH0pKQp9CgojW2Rlcml2ZShEZXNlcmlhbGl6ZSwgRGVmYXVsdCldCiNbc2VyZGUocmVuYW1lX2FsbCA9ICJjYW1lbENhc2UiLCBkZWZhdWx0KV0KcHViIHN0cnVjdCBQYXRjaFNldHRpbmdzQm9keSB7CiAgICBwdWIgcG9ydDogT3B0aW9uPHUxNj4sCiAgICBwdWIgY2F0YWxvZ19iYXNlX3VybDogT3B0aW9uPFN0cmluZz4sCiAgICBwdWIgY2FjaGVfdHRsX3NlY29uZHM6IE9wdGlvbjx1NjQ+LAogICAgcHViIHNlc3Npb25fdHRsX2hvdXJzOiBPcHRpb248dTY0PiwKICAgIHB1YiBhbGxvd19yZW1vdGVfd2l0aG91dF90bHM6IE9wdGlvbjxib29sPiwKfQoKcHViIGFzeW5jIGZuIHBhdGNoX3NldHRpbmdzKAogICAgU3RhdGUoc3RhdGUpOiBTdGF0ZTxBcHBTdGF0ZT4sCiAgICBFeHRlbnNpb24odXNlcik6IEV4dGVuc2lvbjxPcHRpb248Q3VycmVudFVzZXI+PiwKICAgIEpzb24oYm9keSk6IEpzb248UGF0Y2hTZXR0aW5nc0JvZHk+LAopIC0+IEFwcFJlc3VsdDxKc29uPHNlcmRlX2pzb246OlZhbHVlPj4gewogICAgbGV0IGFjdG9yID0gcmVxdWlyZV91c2VyKCZ1c2VyKT87CiAgICBsZXQgbXV0IGNvbmZpZyA9IEFwcENvbmZpZzo6Y2xvbmUoJipzdGF0ZS5jb25maWcucmVhZCgpLnVud3JhcCgpKTsKICAgIGxldCBtdXQgcmVzdGFydF9yZXF1aXJlZCA9IGZhbHNlOwogICAgaWYgbGV0IFNvbWUocG9ydCkgPSBib2R5LnBvcnQgewogICAgICAgIGNvbmZpZy5zZXJ2ZXIucG9ydCA9IHBvcnQ7CiAgICAgICAgcmVzdGFydF9yZXF1aXJlZCA9IHRydWU7CiAgICB9CiAgICBpZiBsZXQgU29tZSh1cmwpID0gJmJvZHkuY2F0YWxvZ19iYXNlX3VybCB7CiAgICAgICAgY29uZmlnLmNhdGFsb2cuYmFzZV91cmwgPSB1cmwuY2xvbmUoKTsKICAgIH0KICAgIGlmIGxldCBTb21lKHR0bCkgPSBib2R5LmNhY2hlX3R0bF9zZWNvbmRzIHsKICAgICAgICBjb25maWcuY2F0YWxvZy5jYWNoZV90dGxfc2Vjb25kcyA9IHR0bDsKICAgIH0KICAgIGlmIGxldCBTb21lKGhvdXJzKSA9IGJvZHkuc2Vzc2lvbl90dGxfaG91cnMgewogICAgICAgIGNvbmZpZy5zZWN1cml0eS5zZXNzaW9uX3R0bF9ob3VycyA9IGhvdXJzOwogICAgfQogICAgaWYgbGV0IFNvbWUoYWxsb3cpID0gYm9keS5hbGxvd19yZW1vdGVfd2l0aG91dF90bHMgewogICAgICAgIGNvbmZpZy5zZWN1cml0eS5hbGxvd19yZW1vdGVfd2l0aG91dF90bHMgPSBhbGxvdzsKICAgIH0KICAgIHN0YXRlLnJlc29sdmVyLmNsZWFyKCk7CiAgICBjcmF0ZTo6Y29uZmlnOjpwZXJzaXN0KCZjb25maWcpPzsKICAgICpzdGF0ZS5jb25maWcud3JpdGUoKS51bndyYXAoKSA9IHN0ZDo6c3luYzo6QXJjOjpuZXcoY29uZmlnKTsKICAgIHN0YXRlCiAgICAgICAgLnN0b3JlCiAgICAgICAgLmF1ZGl0KCZhY3Rvci51c2VybmFtZSwgInVwZGF0ZS1zZXR0aW5ncyIsICJzZXR0aW5ncyIsIE5vbmUpPzsKICAgIE9rKEpzb24oCiAgICAgICAgc2VyZGVfanNvbjo6anNvbiEoeyAib2siOiB0cnVlLCAicmVzdGFydFJlcXVpcmVkIjogcmVzdGFydF9yZXF1aXJlZCB9KSwKICAgICkpCn0K
+//! REST 路由实现（手册 §8.2 knoshop 端点）。
+
+use crate::config::AppConfig;
+use crate::contracts::{
+    CreateJobRequest, CreateServerRequest, CurrentUser, JobInfo, LogEvent, OsFingerprint,
+    PackDetail, PackSummary, ServerInfo, SetupStatus, SystemInfo, TestServerResult,
+};
+use crate::core::job::local_fingerprint;
+use crate::core::ssh;
+use crate::error::{AppError, AppResult};
+use crate::http::{get_cookie, session_cookie};
+use crate::security::{
+    constant_time_equal, hash_password, new_token, token_hash, validate_password, verify_password,
+};
+use crate::state::AppState;
+use axum::extract::{ConnectInfo, Path, Query, State};
+use axum::http::{HeaderMap, StatusCode};
+use axum::response::{IntoResponse, Response};
+use axum::{Extension, Json};
+use serde::Deserialize;
+use std::collections::HashMap;
+use std::net::SocketAddr;
+
+fn require_user(user: &Option<CurrentUser>) -> AppResult<CurrentUser> {
+    user.clone()
+        .ok_or_else(|| AppError::unauthorized("authentication required"))
+}
+
+fn create_session(
+    state: &AppState,
+    user_id: &str,
+    ip: &str,
+    ua: &str,
+) -> AppResult<(String, String)> {
+    let config = state.config();
+    let session_token = new_token();
+    let csrf = new_token();
+    let expires_at =
+        chrono::Utc::now() + chrono::Duration::hours(config.security.session_ttl_hours as i64);
+    state.store.insert_session(
+        &uuid::Uuid::now_v7().to_string(),
+        user_id,
+        &token_hash(&session_token),
+        &expires_at.to_rfc3339(),
+        ip,
+        ua,
+    )?;
+    Ok((session_token, csrf))
+}
+
+fn cookies_response(
+    state: &AppState,
+    session_token: &str,
+    csrf: &str,
+    body: impl serde::Serialize,
+) -> Response {
+    let config = state.config();
+    let max_age = (config.security.session_ttl_hours * 3600) as i64;
+    let secure = !config.dev;
+    let mut response = Json(body).into_response();
+    let headers = response.headers_mut();
+    headers.append(
+        axum::http::header::SET_COOKIE,
+        session_cookie("knoshop_session", session_token, max_age, true, secure)
+            .parse()
+            .unwrap(),
+    );
+    headers.append(
+        axum::http::header::SET_COOKIE,
+        session_cookie("knoshop_csrf", csrf, max_age, false, secure)
+            .parse()
+            .unwrap(),
+    );
+    response
+}
+
+// ---------- setup ----------
+
+pub async fn setup_status(State(state): State<AppState>) -> Json<SetupStatus> {
+    Json(SetupStatus {
+        initialized: state.store.user_count().unwrap_or(0) > 0,
+    })
+}
+
+#[derive(Deserialize)]
+#[serde(rename_all = "camelCase")]
+pub struct InitBody {
+    pub username: String,
+    pub password: String,
+    pub token: Option<String>,
+}
+
+pub async fn setup_init(
+    State(state): State<AppState>,
+    ConnectInfo(addr): ConnectInfo<SocketAddr>,
+    headers: HeaderMap,
+    Json(body): Json<InitBody>,
+) -> AppResult<Response> {
+    if state.store.user_count()? > 0 {
+        return Err(AppError::forbidden("already initialized"));
+    }
+    if body.username.len() < 3 || body.username.len() > 64 {
+        return Err(AppError::validation("username must be 3..=64 chars"));
+    }
+    validate_password(&body.password)?;
+    let config = state.config();
+    let token_file = config.storage.data_dir.join("first-run.token");
+    if token_file.exists() {
+        let expected = std::fs::read_to_string(&token_file)?.trim().to_string();
+        let provided = body.token.clone().unwrap_or_default();
+        if !constant_time_equal(&provided, &expected) {
+            return Err(AppError::forbidden("invalid one-time initialization token"));
+        }
+    }
+
+    let id = uuid::Uuid::now_v7().to_string();
+    let created_at = crate::store::now_iso();
+    let hash = hash_password(&body.password)?;
+    state
+        .store
+        .insert_user(&id, &body.username, &hash, &created_at)?;
+    if token_file.exists() {
+        let _ = std::fs::remove_file(&token_file);
+    }
+    let (session_token, csrf) =
+        create_session(&state, &id, &addr.ip().to_string(), &user_agent(&headers))?;
+    state
+        .store
+        .audit(&body.username, "setup-init", "user", None)?;
+    Ok(cookies_response(
+        &state,
+        &session_token,
+        &csrf,
+        &CurrentUser {
+            id,
+            username: body.username,
+            role: "admin".into(),
+            created_at,
+        },
+    ))
+}
+
+fn user_agent(headers: &HeaderMap) -> String {
+    headers
+        .get(axum::http::header::USER_AGENT)
+        .and_then(|v| v.to_str().ok())
+        .unwrap_or("")
+        .to_string()
+}
+
+// ---------- auth ----------
+
+#[derive(Deserialize)]
+pub struct LoginBody {
+    pub username: String,
+    pub password: String,
+}
+
+pub async fn login(
+    State(state): State<AppState>,
+    ConnectInfo(addr): ConnectInfo<SocketAddr>,
+    headers: HeaderMap,
+    Json(body): Json<LoginBody>,
+) -> AppResult<Response> {
+    if !state.login_limiter.check(&addr.ip().to_string()) {
+        return Err(AppError::new(
+            StatusCode::TOO_MANY_REQUESTS,
+            crate::error::CODE_RATE_LIMITED,
+            "too many login attempts",
+        ));
+    }
+    let row = state.store.get_user_by_username(&body.username)?;
+    let ok = row
+        .as_ref()
+        .map(|row| verify_password(&row.password_hash, &body.password))
+        .unwrap_or(false);
+    if !ok {
+        return Err(
+            AppError::unauthorized("invalid username or password").with_detail(
+                "remaining",
+                state.login_limiter.remaining(&addr.ip().to_string()),
+            ),
+        );
+    }
+    let row = row.unwrap();
+    let (session_token, csrf) = create_session(
+        &state,
+        &row.id,
+        &addr.ip().to_string(),
+        &user_agent(&headers),
+    )?;
+    state.store.audit(
+        &row.username,
+        "login",
+        "auth",
+        Some(&format!("\"ip\":\"{}\"", addr.ip())),
+    )?;
+    Ok(cookies_response(
+        &state,
+        &session_token,
+        &csrf,
+        &CurrentUser {
+            id: row.id,
+            username: row.username,
+            role: row.role,
+            created_at: row.created_at,
+        },
+    ))
+}
+
+pub async fn logout(State(state): State<AppState>, headers: HeaderMap) -> AppResult<Response> {
+    if let Some(token) = get_cookie(&headers, "knoshop_session") {
+        state.store.delete_session(&token_hash(&token))?;
+    }
+    let mut response = Json(serde_json::json!({ "ok": true })).into_response();
+    let config = state.config();
+    let headers_map = response.headers_mut();
+    headers_map.append(
+        axum::http::header::SET_COOKIE,
+        session_cookie("knoshop_session", "", 0, true, !config.dev)
+            .parse()
+            .unwrap(),
+    );
+    headers_map.append(
+        axum::http::header::SET_COOKIE,
+        session_cookie("knoshop_csrf", "", 0, false, !config.dev)
+            .parse()
+            .unwrap(),
+    );
+    Ok(response)
+}
+
+pub async fn me(Extension(user): Extension<Option<CurrentUser>>) -> AppResult<Json<CurrentUser>> {
+    Ok(Json(require_user(&user)?))
+}
+
+#[derive(Deserialize)]
+#[serde(rename_all = "camelCase")]
+pub struct ChangePasswordBody {
+    pub current_password: String,
+    pub new_password: String,
+}
+
+pub async fn change_password(
+    State(state): State<AppState>,
+    Extension(user): Extension<Option<CurrentUser>>,
+    Json(body): Json<ChangePasswordBody>,
+) -> AppResult<Json<serde_json::Value>> {
+    let user = require_user(&user)?;
+    validate_password(&body.new_password)?;
+    let row = state
+        .store
+        .get_user_by_username(&user.username)?
+        .ok_or_else(|| AppError::not_found("user not found"))?;
+    if !verify_password(&row.password_hash, &body.current_password) {
+        return Err(AppError::unauthorized("current password is incorrect"));
+    }
+    let hash = hash_password(&body.new_password)?;
+    state.store.update_password(&user.id, &hash)?;
+    state.store.delete_sessions_for_user(&user.id)?;
+    state
+        .store
+        .audit(&user.username, "change-password", "auth", None)?;
+    Ok(Json(serde_json::json!({ "ok": true })))
+}
+
+// ---------- servers ----------
+
+pub async fn list_servers(State(state): State<AppState>) -> AppResult<Json<Vec<ServerInfo>>> {
+    Ok(Json(state.store.list_servers()?))
+}
+
+pub async fn create_server(
+    State(state): State<AppState>,
+    Extension(user): Extension<Option<CurrentUser>>,
+    Json(body): Json<CreateServerRequest>,
+) -> AppResult<Json<ServerInfo>> {
+    let actor = require_user(&user)?;
+    if body.name.is_empty() {
+        return Err(AppError::validation("name is required"));
+    }
+    let kind = match body.kind.as_str() {
+        "local" | "ssh" => body.kind.clone(),
+        _ => return Err(AppError::validation("kind must be local or ssh")),
+    };
+    let id = uuid::Uuid::now_v7().to_string();
+    let secret_enc = match &body.secret {
+        Some(secret) if !secret.is_empty() => Some(state.secret_box.encrypt(secret)?),
+        _ => None,
+    };
+    let auth_type = body.auth_type.clone().unwrap_or_else(|| {
+        if kind == "local" {
+            "none".into()
+        } else {
+            "privateKey".into()
+        }
+    });
+    let tags = serde_json::to_string(&body.tags.clone().unwrap_or_default())?;
+    state.store.insert_server(
+        &id,
+        &body.name,
+        &kind,
+        body.host.clone().unwrap_or_default().as_str(),
+        body.port.unwrap_or(if kind == "local" { 0 } else { 22 }),
+        body.username.clone().unwrap_or_default().as_str(),
+        &auth_type,
+        secret_enc.as_deref(),
+        body.sudo_mode
+            .clone()
+            .unwrap_or_else(|| "nopasswd".into())
+            .as_str(),
+        body.host_key_fp.as_deref(),
+        &tags,
+        &crate::store::now_iso(),
+    )?;
+    state.store.audit(
+        &actor.username,
+        "create-server",
+        &id,
+        Some(&serde_json::json!({"name": body.name}).to_string()),
+    )?;
+    let servers = state.store.list_servers()?;
+    servers
+        .into_iter()
+        .find(|server| server.id == id)
+        .map(Json)
+        .ok_or_else(|| AppError::internal("server vanished"))
+}
+
+pub async fn update_server(
+    State(state): State<AppState>,
+    Extension(user): Extension<Option<CurrentUser>>,
+    Path(id): Path<String>,
+    Json(body): Json<CreateServerRequest>,
+) -> AppResult<Json<ServerInfo>> {
+    let actor = require_user(&user)?;
+    let existing = state
+        .store
+        .get_server(&id)?
+        .ok_or_else(|| AppError::not_found("server not found"))?;
+    let secret_enc = match &body.secret {
+        Some(secret) if !secret.is_empty() => Some(state.secret_box.encrypt(secret)?),
+        _ => existing.secret_enc.clone(),
+    };
+    let tags = match &body.tags {
+        Some(tags) => serde_json::to_string(tags)?,
+        None => existing.tags.clone(),
+    };
+    state.store.update_server(
+        &id,
+        body.name.as_str(),
+        body.host.clone().unwrap_or(existing.host.clone()).as_str(),
+        body.port.unwrap_or(existing.port),
+        body.username
+            .clone()
+            .unwrap_or(existing.username.clone())
+            .as_str(),
+        body.auth_type
+            .clone()
+            .unwrap_or(existing.auth_type.clone())
+            .as_str(),
+        secret_enc.as_deref(),
+        body.sudo_mode
+            .clone()
+            .unwrap_or(existing.sudo_mode.clone())
+            .as_str(),
+        body.host_key_fp
+            .clone()
+            .or(existing.host_key_fp.clone())
+            .as_deref(),
+        &tags,
+    )?;
+    state
+        .store
+        .audit(&actor.username, "update-server", &id, None)?;
+    let servers = state.store.list_servers()?;
+    servers
+        .into_iter()
+        .find(|server| server.id == id)
+        .map(Json)
+        .ok_or_else(|| AppError::internal("server vanished"))
+}
+
+pub async fn delete_server(
+    State(state): State<AppState>,
+    Extension(user): Extension<Option<CurrentUser>>,
+    Path(id): Path<String>,
+) -> AppResult<Json<serde_json::Value>> {
+    let actor = require_user(&user)?;
+    let existing = state
+        .store
+        .get_server(&id)?
+        .ok_or_else(|| AppError::not_found("server not found"))?;
+    if existing.kind == "local" {
+        return Err(AppError::bad_request("local server cannot be deleted"));
+    }
+    state.store.delete_server(&id)?;
+    state
+        .store
+        .audit(&actor.username, "delete-server", &id, None)?;
+    Ok(Json(serde_json::json!({ "ok": true })))
+}
+
+pub async fn test_server(
+    State(state): State<AppState>,
+    Path(id): Path<String>,
+) -> AppResult<Json<TestServerResult>> {
+    let row = state
+        .store
+        .get_server(&id)?
+        .ok_or_else(|| AppError::not_found("server not found"))?;
+    let result = if row.kind == "local" {
+        TestServerResult {
+            ok: true,
+            latency_ms: 0,
+            fingerprint: Some(local_fingerprint()),
+            host_key_fp: None,
+            sudo_available: false,
+            error: None,
+        }
+    } else {
+        ssh::test_connection(&row, &state.secret_box).await
+    };
+    let fingerprint_json = result
+        .fingerprint
+        .as_ref()
+        .map(|fp| serde_json::to_string(fp).unwrap_or_default());
+    state.store.update_server_check(
+        &id,
+        if result.ok { "online" } else { "offline" },
+        &crate::store::now_iso(),
+        result.host_key_fp.as_deref(),
+        fingerprint_json.as_deref(),
+    )?;
+    Ok(Json(result))
+}
+
+// ---------- packs ----------
+
+fn fingerprint_for(state: &AppState, server_id: &str) -> AppResult<OsFingerprint> {
+    if server_id == "local" {
+        return Ok(local_fingerprint());
+    }
+    state
+        .store
+        .get_server(server_id)?
+        .ok_or_else(|| AppError::not_found("server not found"))?;
+    state
+        .stored_fingerprint(server_id)
+        .ok_or_else(|| AppError::validation("server has not been tested yet"))
+}
+
+pub async fn list_packs(
+    State(state): State<AppState>,
+    Query(query): Query<HashMap<String, String>>,
+) -> AppResult<Json<Vec<PackSummary>>> {
+    let server_id = query
+        .get("serverId")
+        .cloned()
+        .unwrap_or_else(|| "local".into());
+    let fingerprint = fingerprint_for(&state, &server_id)?;
+    let config = state.config();
+    let packs = state.resolver.list_packs(&config).await;
+    let mut result = Vec::with_capacity(packs.len());
+    for pack in packs {
+        match state
+            .resolver
+            .resolve(&config, &fingerprint, &pack.code, &HashMap::new())
+            .await
+        {
+            Ok(resolved) => result.push(PackSummary {
+                code: pack.code,
+                name: pack.name,
+                description: pack.description.or(resolved.pack.description),
+                items: resolved.items,
+                unresolved: None,
+            }),
+            Err(_) => result.push(PackSummary {
+                code: pack.code,
+                name: pack.name,
+                description: pack.description,
+                items: Vec::new(),
+                unresolved: Some(true),
+            }),
+        }
+    }
+    Ok(Json(result))
+}
+
+pub async fn pack_detail(
+    State(state): State<AppState>,
+    Path(code): Path<String>,
+    Query(query): Query<HashMap<String, String>>,
+) -> AppResult<Json<PackDetail>> {
+    let server_id = query
+        .get("serverId")
+        .cloned()
+        .unwrap_or_else(|| "local".into());
+    let fingerprint = fingerprint_for(&state, &server_id)?;
+    let config = state.config();
+    let resolved = state
+        .resolver
+        .resolve(&config, &fingerprint, &code, &HashMap::new())
+        .await?;
+    Ok(Json(PackDetail {
+        code: resolved.pack.code,
+        name: resolved.pack.name,
+        description: resolved.pack.description,
+        items: resolved.items,
+        script: resolved.script,
+        os: resolved.os,
+    }))
+}
+
+// ---------- jobs ----------
+
+pub async fn list_jobs(State(state): State<AppState>) -> AppResult<Json<Vec<JobInfo>>> {
+    Ok(Json(state.store.list_jobs(100)?))
+}
+
+pub async fn get_job(
+    State(state): State<AppState>,
+    Path(id): Path<String>,
+) -> AppResult<Json<JobInfo>> {
+    state
+        .store
+        .get_job(&id)?
+        .map(Json)
+        .ok_or_else(|| AppError::not_found("job not found"))
+}
+
+pub async fn job_logs(
+    State(state): State<AppState>,
+    Path(id): Path<String>,
+    Query(query): Query<HashMap<String, String>>,
+) -> AppResult<Json<Vec<LogEvent>>> {
+    let after: i64 = query.get("after").and_then(|v| v.parse().ok()).unwrap_or(0);
+    Ok(Json(state.store.logs_after(&id, after, 500)?))
+}
+
+pub async fn create_job(
+    State(state): State<AppState>,
+    Extension(user): Extension<Option<CurrentUser>>,
+    Json(body): Json<CreateJobRequest>,
+) -> AppResult<Json<JobInfo>> {
+    let actor = require_user(&user)?;
+    Ok(Json(state.create_job(&actor.id, &body).await?))
+}
+
+pub async fn cancel_job(
+    State(state): State<AppState>,
+    Extension(user): Extension<Option<CurrentUser>>,
+    Path(id): Path<String>,
+) -> AppResult<Json<JobInfo>> {
+    require_user(&user)?;
+    Ok(Json(state.cancel_job(&id).await?))
+}
+
+// ---------- system & settings ----------
+
+pub async fn system_info(State(state): State<AppState>) -> Json<SystemInfo> {
+    let config = state.config();
+    let fp = local_fingerprint();
+    Json(SystemInfo {
+        family: fp.family,
+        version: fp.version,
+        arch: fp.arch,
+        hostname: std::env::var("HOSTNAME").unwrap_or_else(|_| "localhost".into()),
+        knoshop_version: env!("CARGO_PKG_VERSION").to_string(),
+        port: config.server.port,
+        uptime_seconds: state.started_at.elapsed().as_secs(),
+    })
+}
+
+pub async fn get_settings(State(state): State<AppState>) -> Json<serde_json::Value> {
+    let config = state.config();
+    Json(serde_json::json!({
+        "server": config.server,
+        "catalog": {
+            "baseUrl": config.catalog.base_url,
+            "timeoutMs": config.catalog.timeout_ms,
+            "cacheTtlSeconds": config.catalog.cache_ttl_seconds,
+            "offlineFallback": config.catalog.offline_fallback
+        },
+        "scripts": config.scripts,
+        "security": config.security
+    }))
+}
+
+#[derive(Deserialize, Default)]
+#[serde(rename_all = "camelCase", default)]
+pub struct PatchSettingsBody {
+    pub port: Option<u16>,
+    pub catalog_base_url: Option<String>,
+    pub cache_ttl_seconds: Option<u64>,
+    pub session_ttl_hours: Option<u64>,
+    pub allow_remote_without_tls: Option<bool>,
+}
+
+pub async fn patch_settings(
+    State(state): State<AppState>,
+    Extension(user): Extension<Option<CurrentUser>>,
+    Json(body): Json<PatchSettingsBody>,
+) -> AppResult<Json<serde_json::Value>> {
+    let actor = require_user(&user)?;
+    let mut config = AppConfig::clone(&*state.config.read().unwrap());
+    let mut restart_required = false;
+    if let Some(port) = body.port {
+        config.server.port = port;
+        restart_required = true;
+    }
+    if let Some(url) = &body.catalog_base_url {
+        config.catalog.base_url = url.clone();
+    }
+    if let Some(ttl) = body.cache_ttl_seconds {
+        config.catalog.cache_ttl_seconds = ttl;
+    }
+    if let Some(hours) = body.session_ttl_hours {
+        config.security.session_ttl_hours = hours;
+    }
+    if let Some(allow) = body.allow_remote_without_tls {
+        config.security.allow_remote_without_tls = allow;
+    }
+    state.resolver.clear();
+    crate::config::persist(&config)?;
+    *state.config.write().unwrap() = std::sync::Arc::new(config);
+    state
+        .store
+        .audit(&actor.username, "update-settings", "settings", None)?;
+    Ok(Json(
+        serde_json::json!({ "ok": true, "restartRequired": restart_required }),
+    ))
+}

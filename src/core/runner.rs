@@ -1,1 +1,220 @@
-Ly8hIOi+k+WHuuWNj+iuruino+aekOS4juacrOWcsCBiYXNoIOaJp+ihjO+8iOaJi+WGjCDCpzEwLjIgLyDCpzEwLjPvvInjgIIKCnVzZSBzdGQ6OnBhdGg6OlBhdGg7CnVzZSB0b2tpbzo6aW86OntBc3luY0J1ZlJlYWRFeHQsIEJ1ZlJlYWRlcn07CgpwdWIgc3RydWN0IFJ1bkVudiB7CiAgICBwdWIgam9iX2lkOiBTdHJpbmcsCiAgICBwdWIgcGFja19jb2RlOiBTdHJpbmcsCiAgICBwdWIgZmluZ2VycHJpbnQ6IGNyYXRlOjpjb250cmFjdHM6Ok9zRmluZ2VycHJpbnQsCiAgICBwdWIgcGxhbl9wYXRoOiBTdHJpbmcsCiAgICBwdWIgZHJ5X3J1bjogYm9vbCwKICAgIHB1YiBmb3JjZTogYm9vbCwKfQoKcHViIHRyYWl0IFJ1blNpbms6IFNlbmQgKyBTeW5jIHsKICAgIGZuIGxvZ19saW5lKCZzZWxmLCBqb2JfaWQ6ICZzdHIsIHN0cmVhbTogJnN0ciwgbGluZTogJnN0ciwgbGV2ZWw6IE9wdGlvbjwmc3RyPik7CiAgICBmbiBzdGVwX2JlZ2luKCZzZWxmLCBqb2JfaWQ6ICZzdHIsIGtleTogJnN0ciwgbGFiZWw6ICZzdHIpOwogICAgZm4gc3RlcF9lbmQoJnNlbGYsIGpvYl9pZDogJnN0ciwga2V5OiAmc3RyLCByZXN1bHQ6ICZzdHIpOwp9CgpwdWIgZm4gaGFuZGxlX2xpbmUoam9iX2lkOiAmc3RyLCByYXc6ICZzdHIsIHN0cmVhbTogJnN0ciwgc2luazogJmR5biBSdW5TaW5rKSB7CiAgICBsZXQgbGluZSA9IHN0cmlwX2Fuc2kocmF3KTsKICAgIGxldCBsaW5lID0gbGluZS50cmltX2VuZCgpOwogICAgaWYgbGluZS5pc19lbXB0eSgpIHsKICAgICAgICByZXR1cm47CiAgICB9CiAgICBpZiBsZXQgU29tZShyZXN0KSA9IGxpbmUuc3RyaXBfcHJlZml4KCI6Omtub3Nob3A6c3RlcDpiZWdpbjoiKSB7CiAgICAgICAgbGV0IChrZXksIGxhYmVsKSA9IHNwbGl0X29uY2VfY29sb24ocmVzdCk7CiAgICAgICAgc2luay5zdGVwX2JlZ2luKGpvYl9pZCwga2V5LCBsYWJlbCk7CiAgICAgICAgcmV0dXJuOwogICAgfQogICAgaWYgbGV0IFNvbWUocmVzdCkgPSBsaW5lLnN0cmlwX3ByZWZpeCgiOjprbm9zaG9wOnN0ZXA6ZW5kOiIpIHsKICAgICAgICBsZXQgKGtleSwgcmVzdWx0KSA9IHNwbGl0X29uY2VfY29sb25fbGFzdChyZXN0KTsKICAgICAgICBzaW5rLnN0ZXBfZW5kKGpvYl9pZCwga2V5LCByZXN1bHQpOwogICAgICAgIHJldHVybjsKICAgIH0KICAgIGlmIGxldCBTb21lKHJlc3QpID0gbGluZS5zdHJpcF9wcmVmaXgoIjo6a25vc2hvcDpsb2c6IikgewogICAgICAgIGxldCAobGV2ZWwsIG1lc3NhZ2UpID0gc3BsaXRfb25jZV9jb2xvbihyZXN0KTsKICAgICAgICBsZXQgbGV2ZWwgPSBtYXRjaCBsZXZlbCB7CiAgICAgICAgICAgICJ3YXJuIiB8ICJlcnJvciIgPT4gU29tZShsZXZlbC50b19zdHJpbmcoKSksCiAgICAgICAgICAgIF8gPT4gU29tZSgiaW5mbyIudG9fc3RyaW5nKCkpLAogICAgICAgIH07CiAgICAgICAgc2luay5sb2dfbGluZShqb2JfaWQsIHN0cmVhbSwgbWVzc2FnZSwgbGV2ZWwuYXNfZGVyZWYoKSk7CiAgICAgICAgcmV0dXJuOwogICAgfQogICAgc2luay5sb2dfbGluZShqb2JfaWQsIHN0cmVhbSwgbGluZSwgTm9uZSk7Cn0KCmZuIHNwbGl0X29uY2VfY29sb24ocmVzdDogJnN0cikgLT4gKCZzdHIsICZzdHIpIHsKICAgIG1hdGNoIHJlc3Quc3BsaXRfb25jZSgnOicpIHsKICAgICAgICBTb21lKChrZXksIGxhYmVsKSkgPT4gKGtleSwgbGFiZWwpLAogICAgICAgIE5vbmUgPT4gKHJlc3QsIHJlc3QpLAogICAgfQp9CgpmbiBzcGxpdF9vbmNlX2NvbG9uX2xhc3QocmVzdDogJnN0cikgLT4gKCZzdHIsICZzdHIpIHsKICAgIG1hdGNoIHJlc3QucnNwbGl0X29uY2UoJzonKSB7CiAgICAgICAgU29tZSgoa2V5LCByZXN1bHQpKSA9PiAoa2V5LCByZXN1bHQpLAogICAgICAgIE5vbmUgPT4gKHJlc3QsICJvayIpLAogICAgfQp9CgpmbiBzdHJpcF9hbnNpKGlucHV0OiAmc3RyKSAtPiBTdHJpbmcgewogICAgbGV0IG11dCBvdXQgPSBTdHJpbmc6OndpdGhfY2FwYWNpdHkoaW5wdXQubGVuKCkpOwogICAgbGV0IG11dCBjaGFycyA9IGlucHV0LmNoYXJzKCkucGVla2FibGUoKTsKICAgIHdoaWxlIGxldCBTb21lKGNoKSA9IGNoYXJzLm5leHQoKSB7CiAgICAgICAgaWYgY2ggPT0gJ1x1ezFifScgewogICAgICAgICAgICBmb3Igc2tpcCBpbiBjaGFycy5ieV9yZWYoKSB7CiAgICAgICAgICAgICAgICBpZiBza2lwLmlzX2FzY2lpX2FscGhhYmV0aWMoKSB7CiAgICAgICAgICAgICAgICAgICAgYnJlYWs7CiAgICAgICAgICAgICAgICB9CiAgICAgICAgICAgIH0KICAgICAgICB9IGVsc2UgewogICAgICAgICAgICBvdXQucHVzaChjaCk7CiAgICAgICAgfQogICAgfQogICAgb3V0Cn0KCi8vLyDmnKzlnLDmiafooYzvvJrov5vnqIvnu4TpmpTnprsgKyDlj5bmtojpgJrnn6XvvIh0b2tpbyBDaGlsZDo6a2lsbCDlhZzlupXvvInjgIIKcHViIGFzeW5jIGZuIHJ1bl9sb2NhbCgKICAgIHNjcmlwdF9wYXRoOiAmUGF0aCwKICAgIGVudjogJlJ1bkVudiwKICAgIGpvYl9pZDogJnN0ciwKICAgIHNpbms6IHN0ZDo6c3luYzo6QXJjPGR5biBSdW5TaW5rPiwKICAgIGNhbmNlbDogc3RkOjpzeW5jOjpBcmM8dG9raW86OnN5bmM6Ok5vdGlmeT4sCikgLT4gUmVzdWx0PGk2NCwgY3JhdGU6OmVycm9yOjpBcHBFcnJvcj4gewogICAgbGV0IG11dCBjb21tYW5kID0gdG9raW86OnByb2Nlc3M6OkNvbW1hbmQ6Om5ldygiYmFzaCIpOwogICAgY29tbWFuZAogICAgICAgIC5hcmcoc2NyaXB0X3BhdGgpCiAgICAgICAgLmVudigiS1NIT1BfSk9CX0lEIiwgJmVudi5qb2JfaWQpCiAgICAgICAgLmVudigiS1NIT1BfUEFDS19DT0RFIiwgJmVudi5wYWNrX2NvZGUpCiAgICAgICAgLmVudigiS1NIT1BfT1NfRkFNSUxZIiwgJmVudi5maW5nZXJwcmludC5mYW1pbHkpCiAgICAgICAgLmVudigiS1NIT1BfT1NfVkVSU0lPTiIsICZlbnYuZmluZ2VycHJpbnQudmVyc2lvbikKICAgICAgICAuZW52KCJLU0hPUF9BUkNIIiwgJmVudi5maW5nZXJwcmludC5hcmNoKQogICAgICAgIC5lbnYoIktTSE9QX1BMQU5fRklMRSIsICZlbnYucGxhbl9wYXRoKQogICAgICAgIC5lbnYoIktTSE9QX0RSWV9SVU4iLCBpZiBlbnYuZHJ5X3J1biB7ICIxIiB9IGVsc2UgeyAiMCIgfSkKICAgICAgICAuZW52KCJLU0hPUF9GT1JDRSIsIGlmIGVudi5mb3JjZSB7ICIxIiB9IGVsc2UgeyAiMCIgfSkKICAgICAgICAuc3RkaW4oc3RkOjpwcm9jZXNzOjpTdGRpbzo6bnVsbCgpKQogICAgICAgIC5zdGRvdXQoc3RkOjpwcm9jZXNzOjpTdGRpbzo6cGlwZWQoKSkKICAgICAgICAuc3RkZXJyKHN0ZDo6cHJvY2Vzczo6U3RkaW86OnBpcGVkKCkpCiAgICAgICAgLmtpbGxfb25fZHJvcCh0cnVlKTsKICAgICNbY2ZnKHVuaXgpXQogICAgewogICAgICAgIHVzZSBzdGQ6Om9zOjp1bml4Ojpwcm9jZXNzOjpDb21tYW5kRXh0OwogICAgICAgIGNvbW1hbmQucHJvY2Vzc19ncm91cCgwKTsKICAgIH0KCiAgICBsZXQgbXV0IGNoaWxkID0gY29tbWFuZAogICAgICAgIC5zcGF3bigpCiAgICAgICAgLm1hcF9lcnIofGV8IGNyYXRlOjplcnJvcjo6QXBwRXJyb3I6OmludGVybmFsKGZvcm1hdCEoInNwYXduIGZhaWxlZDoge2V9IikpKT87CiAgICBsZXQgc3Rkb3V0ID0gY2hpbGQuc3Rkb3V0LnRha2UoKS5leHBlY3QoInN0ZG91dCBwaXBlZCIpOwogICAgbGV0IHN0ZGVyciA9IGNoaWxkLnN0ZGVyci50YWtlKCkuZXhwZWN0KCJzdGRlcnIgcGlwZWQiKTsKCiAgICBsZXQgam9iID0gam9iX2lkLnRvX3N0cmluZygpOwogICAgbGV0IHNpbmtfb3V0ID0gc2luay5jbG9uZSgpOwogICAgbGV0IGpvYl9vdXQgPSBqb2IuY2xvbmUoKTsKICAgIGxldCBvdXRfdGFzayA9IHRva2lvOjpzcGF3bihhc3luYyBtb3ZlIHsKICAgICAgICBsZXQgbXV0IGxpbmVzID0gQnVmUmVhZGVyOjpuZXcoc3Rkb3V0KS5saW5lcygpOwogICAgICAgIHdoaWxlIGxldCBPayhTb21lKGxpbmUpKSA9IGxpbmVzLm5leHRfbGluZSgpLmF3YWl0IHsKICAgICAgICAgICAgaGFuZGxlX2xpbmUoJmpvYl9vdXQsICZsaW5lLCAic3Rkb3V0Iiwgc2lua19vdXQuYXNfcmVmKCkpOwogICAgICAgIH0KICAgIH0pOwogICAgbGV0IHNpbmtfZXJyID0gc2luay5jbG9uZSgpOwogICAgbGV0IGVycl90YXNrID0gdG9raW86OnNwYXduKGFzeW5jIG1vdmUgewogICAgICAgIGxldCBtdXQgbGluZXMgPSBCdWZSZWFkZXI6Om5ldyhzdGRlcnIpLmxpbmVzKCk7CiAgICAgICAgd2hpbGUgbGV0IE9rKFNvbWUobGluZSkpID0gbGluZXMubmV4dF9saW5lKCkuYXdhaXQgewogICAgICAgICAgICBoYW5kbGVfbGluZSgmam9iLCAmbGluZSwgInN0ZGVyciIsIHNpbmtfZXJyLmFzX3JlZigpKTsKICAgICAgICB9CiAgICB9KTsKCiAgICBsZXQgZXhpdF9jb2RlID0gdG9raW86OnNlbGVjdCEgewogICAgICAgIF8gPSBjYW5jZWwubm90aWZpZWQoKSA9PiB7CiAgICAgICAgICAgIHRyYWNpbmc6Ondhcm4hKGpvYl9pZCwgImNhbmNlbGxpbmcgbG9jYWwgam9iIik7CiAgICAgICAgICAgIGxldCBfID0gY2hpbGQua2lsbCgpLmF3YWl0OwogICAgICAgICAgICBsZXQgXyA9IG91dF90YXNrLmF3YWl0OwogICAgICAgICAgICBsZXQgXyA9IGVycl90YXNrLmF3YWl0OwogICAgICAgICAgICByZXR1cm4gT2soLTEpOwogICAgICAgIH0KICAgICAgICBzdGF0dXMgPSBjaGlsZC53YWl0KCkgPT4gbWF0Y2ggc3RhdHVzIHsKICAgICAgICAgICAgT2soc3RhdHVzKSA9PiBzdGF0dXMuY29kZSgpLnVud3JhcF9vcigxKSBhcyBpNjQsCiAgICAgICAgICAgIEVycihlKSA9PiByZXR1cm4gRXJyKGNyYXRlOjplcnJvcjo6QXBwRXJyb3I6OmludGVybmFsKGZvcm1hdCEoIndhaXQgZmFpbGVkOiB7ZX0iKSkpLAogICAgICAgIH0KICAgIH07CgogICAgbGV0IF8gPSBvdXRfdGFzay5hd2FpdDsKICAgIGxldCBfID0gZXJyX3Rhc2suYXdhaXQ7CiAgICBPayhleGl0X2NvZGUpCn0KCiNbY2ZnKHRlc3QpXQptb2QgdGVzdHMgewogICAgdXNlIHN1cGVyOjoqOwogICAgdXNlIHN0ZDo6c3luYzo6TXV0ZXg7CgogICAgI1tkZXJpdmUoRGVmYXVsdCldCiAgICBzdHJ1Y3QgQ29sbGVjdG9yIHsKICAgICAgICBsb2dzOiBWZWM8KFN0cmluZywgU3RyaW5nLCBPcHRpb248U3RyaW5nPik+LAogICAgICAgIGJlZ2luczogVmVjPChTdHJpbmcsIFN0cmluZyk+LAogICAgICAgIGVuZHM6IFZlYzwoU3RyaW5nLCBTdHJpbmcpPiwKICAgIH0KCiAgICBpbXBsIFJ1blNpbmsgZm9yIE11dGV4PENvbGxlY3Rvcj4gewogICAgICAgIGZuIGxvZ19saW5lKCZzZWxmLCBqb2JfaWQ6ICZzdHIsIHN0cmVhbTogJnN0ciwgbGluZTogJnN0ciwgbGV2ZWw6IE9wdGlvbjwmc3RyPikgewogICAgICAgICAgICBzZWxmLmxvY2soKS51bndyYXAoKS5sb2dzLnB1c2goKAogICAgICAgICAgICAgICAgam9iX2lkLnRvX3N0cmluZygpLAogICAgICAgICAgICAgICAgZm9ybWF0ISgie3N0cmVhbX06e2xpbmV9IiksCiAgICAgICAgICAgICAgICBsZXZlbC5tYXAoc3RyOjp0b19zdHJpbmcpLAogICAgICAgICAgICApKTsKICAgICAgICB9CiAgICAgICAgZm4gc3RlcF9iZWdpbigmc2VsZiwgam9iX2lkOiAmc3RyLCBrZXk6ICZzdHIsIGxhYmVsOiAmc3RyKSB7CiAgICAgICAgICAgIHNlbGYubG9jaygpCiAgICAgICAgICAgICAgICAudW53cmFwKCkKICAgICAgICAgICAgICAgIC5iZWdpbnMKICAgICAgICAgICAgICAgIC5wdXNoKChqb2JfaWQudG9fc3RyaW5nKCksIGZvcm1hdCEoIntrZXl9OntsYWJlbH0iKSkpOwogICAgICAgIH0KICAgICAgICBmbiBzdGVwX2VuZCgmc2VsZiwgam9iX2lkOiAmc3RyLCBrZXk6ICZzdHIsIHJlc3VsdDogJnN0cikgewogICAgICAgICAgICBzZWxmLmxvY2soKQogICAgICAgICAgICAgICAgLnVud3JhcCgpCiAgICAgICAgICAgICAgICAuZW5kcwogICAgICAgICAgICAgICAgLnB1c2goKGpvYl9pZC50b19zdHJpbmcoKSwgZm9ybWF0ISgie2tleX06e3Jlc3VsdH0iKSkpOwogICAgICAgIH0KICAgIH0KCiAgICAjW3Rlc3RdCiAgICBmbiBwYXJzZXNfc3RlcF9wcm90b2NvbCgpIHsKICAgICAgICBsZXQgc2luazogTXV0ZXg8Q29sbGVjdG9yPiA9IE11dGV4OjpuZXcoQ29sbGVjdG9yOjpkZWZhdWx0KCkpOwogICAgICAgIGhhbmRsZV9saW5lKAogICAgICAgICAgICAiam9iMSIsCiAgICAgICAgICAgICI6Omtub3Nob3A6c3RlcDpiZWdpbjpzMTrlronoo4UgbmdpbngiLAogICAgICAgICAgICAic3Rkb3V0IiwKICAgICAgICAgICAgJnNpbmssCiAgICAgICAgKTsKICAgICAgICBoYW5kbGVfbGluZSgiam9iMSIsICI6Omtub3Nob3A6bG9nOndhcm4654mI5pys5LiN5LiA6Ie0IiwgInN0ZG91dCIsICZzaW5rKTsKICAgICAgICBoYW5kbGVfbGluZSgiam9iMSIsICI6Omtub3Nob3A6c3RlcDplbmQ6czE6c2tpcCIsICJzdGRvdXQiLCAmc2luayk7CiAgICAgICAgaGFuZGxlX2xpbmUoImpvYjEiLCAicGxhaW4gb3V0cHV0IiwgInN0ZG91dCIsICZzaW5rKTsKICAgICAgICBsZXQgY29sbGVjdG9yID0gc2luay5sb2NrKCkudW53cmFwKCk7CiAgICAgICAgYXNzZXJ0X2VxISgKICAgICAgICAgICAgY29sbGVjdG9yLmJlZ2lucywKICAgICAgICAgICAgdmVjIVsoImpvYjEiLnRvX3N0cmluZygpLCAiczE65a6J6KOFIG5naW54Ii50b19zdHJpbmcoKSldCiAgICAgICAgKTsKICAgICAgICBhc3NlcnRfZXEhKAogICAgICAgICAgICBjb2xsZWN0b3IuZW5kcywKICAgICAgICAgICAgdmVjIVsoImpvYjEiLnRvX3N0cmluZygpLCAiczE6c2tpcCIudG9fc3RyaW5nKCkpXQogICAgICAgICk7CiAgICAgICAgYXNzZXJ0X2VxIShjb2xsZWN0b3IubG9ncy5sZW4oKSwgMik7CiAgICAgICAgYXNzZXJ0X2VxIShjb2xsZWN0b3IubG9nc1swXS4yLmFzX2RlcmVmKCksIFNvbWUoIndhcm4iKSk7CiAgICAgICAgYXNzZXJ0X2VxIShjb2xsZWN0b3IubG9nc1sxXS4xLCAic3Rkb3V0OnBsYWluIG91dHB1dCIpOwogICAgfQoKICAgICNbdGVzdF0KICAgIGZuIHN0cmlwc19hbnNpX2FuZF9pZ25vcmVzX2VtcHR5X2xpbmVzKCkgewogICAgICAgIGxldCBzaW5rOiBNdXRleDxDb2xsZWN0b3I+ID0gTXV0ZXg6Om5ldyhDb2xsZWN0b3I6OmRlZmF1bHQoKSk7CiAgICAgICAgaGFuZGxlX2xpbmUoImoiLCAiXHV7MWJ9WzMxbXJlZFx1ezFifVswbSIsICJzdGRlcnIiLCAmc2luayk7CiAgICAgICAgaGFuZGxlX2xpbmUoImoiLCAiICAgIiwgInN0ZG91dCIsICZzaW5rKTsKICAgICAgICBsZXQgY29sbGVjdG9yID0gc2luay5sb2NrKCkudW53cmFwKCk7CiAgICAgICAgYXNzZXJ0X2VxIShjb2xsZWN0b3IubG9ncy5sZW4oKSwgMSk7CiAgICAgICAgYXNzZXJ0X2VxIShjb2xsZWN0b3IubG9nc1swXS4xLCAic3RkZXJyOnJlZCIpOwogICAgfQp9Cg==
+//! 输出协议解析与本地 bash 执行（手册 §10.2 / §10.3）。
+
+use std::path::Path;
+use tokio::io::{AsyncBufReadExt, BufReader};
+
+pub struct RunEnv {
+    pub job_id: String,
+    pub pack_code: String,
+    pub fingerprint: crate::contracts::OsFingerprint,
+    pub plan_path: String,
+    pub dry_run: bool,
+    pub force: bool,
+}
+
+pub trait RunSink: Send + Sync {
+    fn log_line(&self, job_id: &str, stream: &str, line: &str, level: Option<&str>);
+    fn step_begin(&self, job_id: &str, key: &str, label: &str);
+    fn step_end(&self, job_id: &str, key: &str, result: &str);
+}
+
+pub fn handle_line(job_id: &str, raw: &str, stream: &str, sink: &dyn RunSink) {
+    let line = strip_ansi(raw);
+    let line = line.trim_end();
+    if line.is_empty() {
+        return;
+    }
+    if let Some(rest) = line.strip_prefix("::knoshop:step:begin:") {
+        let (key, label) = split_once_colon(rest);
+        sink.step_begin(job_id, key, label);
+        return;
+    }
+    if let Some(rest) = line.strip_prefix("::knoshop:step:end:") {
+        let (key, result) = split_once_colon_last(rest);
+        sink.step_end(job_id, key, result);
+        return;
+    }
+    if let Some(rest) = line.strip_prefix("::knoshop:log:") {
+        let (level, message) = split_once_colon(rest);
+        let level = match level {
+            "warn" | "error" => Some(level.to_string()),
+            _ => Some("info".to_string()),
+        };
+        sink.log_line(job_id, stream, message, level.as_deref());
+        return;
+    }
+    sink.log_line(job_id, stream, line, None);
+}
+
+fn split_once_colon(rest: &str) -> (&str, &str) {
+    match rest.split_once(':') {
+        Some((key, label)) => (key, label),
+        None => (rest, rest),
+    }
+}
+
+fn split_once_colon_last(rest: &str) -> (&str, &str) {
+    match rest.rsplit_once(':') {
+        Some((key, result)) => (key, result),
+        None => (rest, "ok"),
+    }
+}
+
+fn strip_ansi(input: &str) -> String {
+    let mut out = String::with_capacity(input.len());
+    let mut chars = input.chars().peekable();
+    while let Some(ch) = chars.next() {
+        if ch == '\u{1b}' {
+            for skip in chars.by_ref() {
+                if skip.is_ascii_alphabetic() {
+                    break;
+                }
+            }
+        } else {
+            out.push(ch);
+        }
+    }
+    out
+}
+
+/// 本地执行：进程组隔离 + 取消通知（tokio Child::kill 兜底）。
+pub async fn run_local(
+    script_path: &Path,
+    env: &RunEnv,
+    job_id: &str,
+    sink: std::sync::Arc<dyn RunSink>,
+    cancel: std::sync::Arc<tokio::sync::Notify>,
+) -> Result<i64, crate::error::AppError> {
+    let mut command = tokio::process::Command::new("bash");
+    command
+        .arg(script_path)
+        .env("KSHOP_JOB_ID", &env.job_id)
+        .env("KSHOP_PACK_CODE", &env.pack_code)
+        .env("KSHOP_OS_FAMILY", &env.fingerprint.family)
+        .env("KSHOP_OS_VERSION", &env.fingerprint.version)
+        .env("KSHOP_ARCH", &env.fingerprint.arch)
+        .env("KSHOP_PLAN_FILE", &env.plan_path)
+        .env("KSHOP_DRY_RUN", if env.dry_run { "1" } else { "0" })
+        .env("KSHOP_FORCE", if env.force { "1" } else { "0" })
+        .stdin(std::process::Stdio::null())
+        .stdout(std::process::Stdio::piped())
+        .stderr(std::process::Stdio::piped())
+        .kill_on_drop(true);
+    #[cfg(unix)]
+    {
+        use std::os::unix::process::CommandExt;
+        command.process_group(0);
+    }
+
+    let mut child = command
+        .spawn()
+        .map_err(|e| crate::error::AppError::internal(format!("spawn failed: {e}")))?;
+    let stdout = child.stdout.take().expect("stdout piped");
+    let stderr = child.stderr.take().expect("stderr piped");
+
+    let job = job_id.to_string();
+    let sink_out = sink.clone();
+    let job_out = job.clone();
+    let out_task = tokio::spawn(async move {
+        let mut lines = BufReader::new(stdout).lines();
+        while let Ok(Some(line)) = lines.next_line().await {
+            handle_line(&job_out, &line, "stdout", sink_out.as_ref());
+        }
+    });
+    let sink_err = sink.clone();
+    let err_task = tokio::spawn(async move {
+        let mut lines = BufReader::new(stderr).lines();
+        while let Ok(Some(line)) = lines.next_line().await {
+            handle_line(&job, &line, "stderr", sink_err.as_ref());
+        }
+    });
+
+    let exit_code = tokio::select! {
+        _ = cancel.notified() => {
+            tracing::warn!(job_id, "cancelling local job");
+            let _ = child.kill().await;
+            let _ = out_task.await;
+            let _ = err_task.await;
+            return Ok(-1);
+        }
+        status = child.wait() => match status {
+            Ok(status) => status.code().unwrap_or(1) as i64,
+            Err(e) => return Err(crate::error::AppError::internal(format!("wait failed: {e}"))),
+        }
+    };
+
+    let _ = out_task.await;
+    let _ = err_task.await;
+    Ok(exit_code)
+}
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+    use std::sync::Mutex;
+
+    #[derive(Default)]
+    struct Collector {
+        logs: Vec<(String, String, Option<String>)>,
+        begins: Vec<(String, String)>,
+        ends: Vec<(String, String)>,
+    }
+
+    impl RunSink for Mutex<Collector> {
+        fn log_line(&self, job_id: &str, stream: &str, line: &str, level: Option<&str>) {
+            self.lock().unwrap().logs.push((
+                job_id.to_string(),
+                format!("{stream}:{line}"),
+                level.map(str::to_string),
+            ));
+        }
+        fn step_begin(&self, job_id: &str, key: &str, label: &str) {
+            self.lock()
+                .unwrap()
+                .begins
+                .push((job_id.to_string(), format!("{key}:{label}")));
+        }
+        fn step_end(&self, job_id: &str, key: &str, result: &str) {
+            self.lock()
+                .unwrap()
+                .ends
+                .push((job_id.to_string(), format!("{key}:{result}")));
+        }
+    }
+
+    #[test]
+    fn parses_step_protocol() {
+        let sink: Mutex<Collector> = Mutex::new(Collector::default());
+        handle_line(
+            "job1",
+            "::knoshop:step:begin:s1:安装 nginx",
+            "stdout",
+            &sink,
+        );
+        handle_line("job1", "::knoshop:log:warn:版本不一致", "stdout", &sink);
+        handle_line("job1", "::knoshop:step:end:s1:skip", "stdout", &sink);
+        handle_line("job1", "plain output", "stdout", &sink);
+        let collector = sink.lock().unwrap();
+        assert_eq!(
+            collector.begins,
+            vec![("job1".to_string(), "s1:安装 nginx".to_string())]
+        );
+        assert_eq!(
+            collector.ends,
+            vec![("job1".to_string(), "s1:skip".to_string())]
+        );
+        assert_eq!(collector.logs.len(), 2);
+        assert_eq!(collector.logs[0].2.as_deref(), Some("warn"));
+        assert_eq!(collector.logs[1].1, "stdout:plain output");
+    }
+
+    #[test]
+    fn strips_ansi_and_ignores_empty_lines() {
+        let sink: Mutex<Collector> = Mutex::new(Collector::default());
+        handle_line("j", "\u{1b}[31mred\u{1b}[0m", "stderr", &sink);
+        handle_line("j", "   ", "stdout", &sink);
+        let collector = sink.lock().unwrap();
+        assert_eq!(collector.logs.len(), 1);
+        assert_eq!(collector.logs[0].1, "stderr:red");
+    }
+}

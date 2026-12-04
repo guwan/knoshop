@@ -1,1 +1,301 @@
-Ly8hIGtub3Nob3AgQ0xJ77yac2VydmUgLyBpbnN0YWxsIC8gZG9jdG9yIC8gcmVzZXQtcGFzc3dvcmQgLyB2ZXJzaW9u44CCCgptb2QgY29uZmlnOwptb2QgY29udHJhY3RzOwptb2QgY29yZTsKbW9kIGVycm9yOwptb2QgaHR0cDsKbW9kIHNlY3VyaXR5Owptb2Qgc3RhdGU7Cm1vZCBzdG9yZTsKCnVzZSBjcmF0ZTo6Y29uZmlnOjpBcHBDb25maWc7CnVzZSBjcmF0ZTo6ZXJyb3I6OkFwcEVycm9yOwp1c2UgY3JhdGU6OnNlY3VyaXR5OjpoYXNoX3Bhc3N3b3JkOwp1c2UgY3JhdGU6OnN0YXRlOjpDdHg7CnVzZSBjbGFwOjp7UGFyc2VyLCBTdWJjb21tYW5kfTsKdXNlIHN0ZDo6c3luYzo6QXJjOwoKY29uc3QgVkVSU0lPTjogJnN0ciA9IGVudiEoIkNBUkdPX1BLR19WRVJTSU9OIik7CgojW2Rlcml2ZShQYXJzZXIpXQojW2NvbW1hbmQobmFtZSA9ICJrbm9zaG9wIiwgdmVyc2lvbiA9IFZFUlNJT04sIGFib3V0ID0gIuWNleacuuiHquaJmOeuoeeahOacjeWKoeWZqOi9r+S7tuWuieijheWZqCIpXQpzdHJ1Y3QgQ2xpIHsKICAgICNbY29tbWFuZChzdWJjb21tYW5kKV0KICAgIGNvbW1hbmQ6IENvbW1hbmRzLAp9CgojW2Rlcml2ZShTdWJjb21tYW5kKV0KZW51bSBDb21tYW5kcyB7CiAgICAvLy8g5ZCv5YqoIFdlYiDmjqfliLblj7DmnI3liqEKICAgIFNlcnZlIHsKICAgICAgICAjW2FyZyhsb25nLCB2YWx1ZV9uYW1lID0gIlBBVEgiKV0KICAgICAgICBjb25maWc6IE9wdGlvbjxTdHJpbmc+LAogICAgICAgICNbYXJnKGxvbmcsIHZhbHVlX25hbWUgPSAiUE9SVCIpXQogICAgICAgIHBvcnQ6IE9wdGlvbjx1MTY+LAogICAgICAgICNbYXJnKGxvbmcsIHZhbHVlX25hbWUgPSAiQUREUiIpXQogICAgICAgIGhvc3Q6IE9wdGlvbjxTdHJpbmc+LAogICAgICAgIC8vLyDlvIDlj5HmqKHlvI/vvJpDb29raWUg5LiN5bimIFNlY3VyZe+8jOmdmeaAgei1hOa6kOebruW9lee8uuecgeaXtue7meWHuuaPkOekugogICAgICAgICNbYXJnKGxvbmcpXQogICAgICAgIGRldjogYm9vbCwKICAgIH0sCiAgICAvLy8g5Zyo5oyH5a6a55uu5qCH5py65a6J6KOF5pyN5Yqh5YyFCiAgICBJbnN0YWxsIHsKICAgICAgICAjW2FyZyhsb25nLCB2YWx1ZV9uYW1lID0gIkNPREUiLCBkZWZhdWx0X3ZhbHVlID0gInN0YW5kYXJkIildCiAgICAgICAgcGFjazogU3RyaW5nLAogICAgICAgICNbYXJnKGxvbmcsIHZhbHVlX25hbWUgPSAiSUQiLCBkZWZhdWx0X3ZhbHVlID0gImxvY2FsIildCiAgICAgICAgc2VydmVyOiBTdHJpbmcsCiAgICAgICAgI1thcmcobG9uZyldCiAgICAgICAgeWVzOiBib29sLAogICAgfSwKICAgIC8vLyDnjq/looPoh6rmo4DvvJpyb29044CBc3lzdGVtZOOAgeebruW9leadg+mZkOOAgeS4reWPsOi/numAmgogICAgRG9jdG9yIHsKICAgICAgICAjW2FyZyhsb25nLCB2YWx1ZV9uYW1lID0gIlBBVEgiKV0KICAgICAgICBjb25maWc6IE9wdGlvbjxTdHJpbmc+LAogICAgfSwKICAgIC8vLyDkuqTkupLlvI/ph43nva7nrqHnkIblkZjlr4bnoIEKICAgIFJlc2V0UGFzc3dvcmQsCiAgICAvLy8g5omT5Y2w54mI5pysCiAgICBWZXJzaW9uLAp9CgpmbiBidWlsZF9jdHgoY29uZmlnOiBBcmM8QXBwQ29uZmlnPikgLT4gZXJyb3I6OkFwcFJlc3VsdDxBcmM8Q3R4Pj4gewogICAgbGV0IHN0b3JlID0gQXJjOjpuZXcoc3RvcmU6OlN0b3JlOjpvcGVuKCZjb25maWcuc3RvcmFnZS5kYXRhX2Rpcik/KTsKICAgIGxldCBzZWNyZXRfYm94ID0gc2VjdXJpdHk6OlNlY3JldEJveDo6bmV3KCZjb25maWcuc3RvcmFnZS5kYXRhX2Rpcik/OwogICAgbGV0IHJlc29sdmVyID0gY29yZTo6cmVzb2x2ZXI6OlJlc29sdmVyOjpuZXcoc3RvcmUuY2xvbmUoKSk7CiAgICBsZXQgbG9naW5fbGltaXRlciA9IHNlY3VyaXR5OjpSYXRlTGltaXRlcjo6ZnJvbV9zcGVjKCZjb25maWcuc2VjdXJpdHkubG9naW5fcmF0ZV9saW1pdCk7CiAgICBPayhBcmM6Om5ldyhDdHggewogICAgICAgIGNvbmZpZzogc3RkOjpzeW5jOjpSd0xvY2s6Om5ldyhjb25maWcpLAogICAgICAgIHN0b3JlLAogICAgICAgIHNlY3JldF9ib3gsCiAgICAgICAgcmVzb2x2ZXIsCiAgICAgICAgbG9naW5fbGltaXRlciwKICAgICAgICBzdGFydGVkX2F0OiBzdGQ6OnRpbWU6Okluc3RhbnQ6Om5vdygpLAogICAgICAgIHBlcl9zZXJ2ZXI6IHN0ZDo6c3luYzo6TXV0ZXg6Om5ldyhEZWZhdWx0OjpkZWZhdWx0KCkpLAogICAgICAgIGdsb2JhbF9zbG90czogQXJjOjpuZXcodG9raW86OnN5bmM6OlNlbWFwaG9yZTo6bmV3KDQpKSwKICAgICAgICBzZW5kZXJzOiBzdGQ6OnN5bmM6Ok11dGV4OjpuZXcoRGVmYXVsdDo6ZGVmYXVsdCgpKSwKICAgICAgICBjYW5jZWxzOiBzdGQ6OnN5bmM6Ok11dGV4OjpuZXcoRGVmYXVsdDo6ZGVmYXVsdCgpKSwKICAgIH0pKQp9Cgphc3luYyBmbiBzZXJ2ZSgKICAgIGNvbmZpZ19wYXRoOiBPcHRpb248U3RyaW5nPiwKICAgIHBvcnQ6IE9wdGlvbjx1MTY+LAogICAgaG9zdDogT3B0aW9uPFN0cmluZz4sCiAgICBkZXY6IGJvb2wsCikgLT4gZXJyb3I6OkFwcFJlc3VsdDwoKT4gewogICAgbGV0IG11dCBvdmVycmlkZXMgPSBBcHBDb25maWc6OmRlZmF1bHQoKTsKICAgIG92ZXJyaWRlcy5kZXYgPSBkZXY7CiAgICBpZiBsZXQgU29tZShwb3J0KSA9IHBvcnQgewogICAgICAgIG92ZXJyaWRlcy5zZXJ2ZXIucG9ydCA9IHBvcnQ7CiAgICB9CiAgICBpZiBsZXQgU29tZShob3N0KSA9IGhvc3QgewogICAgICAgIG92ZXJyaWRlcy5zZXJ2ZXIuaG9zdCA9IGhvc3Q7CiAgICB9CiAgICBsZXQgY29uZmlnID0gY29uZmlnOjpsb2FkKGNvbmZpZ19wYXRoLmFzX2RlcmVmKCksIG92ZXJyaWRlcyk/OwogICAgbGV0IGN0eCA9IGJ1aWxkX2N0eChjb25maWcpPzsKICAgIGxldCAoaG9zdCwgcG9ydCkgPSB7CiAgICAgICAgbGV0IGNvbmZpZyA9IGN0eC5jb25maWcoKTsKICAgICAgICAoY29uZmlnLnNlcnZlci5ob3N0LmNsb25lKCksIGNvbmZpZy5zZXJ2ZXIucG9ydCkKICAgIH07CiAgICBsZXQgYXBwID0gaHR0cDo6YnVpbGRfcm91dGVyKGN0eC5jbG9uZSgpKTsKICAgIGxldCBsaXN0ZW5lciA9IHRva2lvOjpuZXQ6OlRjcExpc3RlbmVyOjpiaW5kKChob3N0LmFzX3N0cigpLCBwb3J0KSkKICAgICAgICAuYXdhaXQKICAgICAgICAubWFwX2Vycih8ZXwgQXBwRXJyb3I6OmludGVybmFsKGZvcm1hdCEoImJpbmQge2hvc3R9Ontwb3J0fSBmYWlsZWQ6IHtlfSIpKSk/OwogICAgdHJhY2luZzo6aW5mbyEoaG9zdCA9ICVob3N0LCBwb3J0LCBkZXYgPSAlY3R4LmNvbmZpZygpLmRldiwgImtub3Nob3AgbGlzdGVuaW5nIik7CiAgICBsZXQgZGlzcGxheV9ob3N0ID0gaWYgaG9zdCA9PSAiMC4wLjAuMCIgfHwgaG9zdCA9PSAiOjoiIHx8IGhvc3QuaXNfZW1wdHkoKSB7CiAgICAgICAgIjEyNy4wLjAuMSIKICAgIH0gZWxzZSB7CiAgICAgICAgaG9zdC5hc19zdHIoKQogICAgfTsKICAgIGxldCBwdWJsaWNfdXJsID0gY3R4CiAgICAgICAgLmNvbmZpZygpCiAgICAgICAgLnNlcnZlcgogICAgICAgIC5wdWJsaWNfdXJsCiAgICAgICAgLnRyaW0oKQogICAgICAgIC50cmltX2VuZF9tYXRjaGVzKCcvJykKICAgICAgICAudG9fc3RyaW5nKCk7CiAgICBsZXQgY29uc29sZV91cmwgPSBpZiBwdWJsaWNfdXJsLmlzX2VtcHR5KCkgewogICAgICAgIGZvcm1hdCEoImh0dHA6Ly97ZGlzcGxheV9ob3N0fTp7cG9ydH0iKQogICAgfSBlbHNlIHsKICAgICAgICBwdWJsaWNfdXJsCiAgICB9OwogICAgcHJpbnRsbiEoKTsKICAgIHByaW50bG4hKCJrbm9zaG9wIOW3suWQr+WKqO+8jOaOp+WItuWPsOWcsOWdgO+8miIpOwogICAgcHJpbnRsbiEoIiAge2NvbnNvbGVfdXJsfSIpOwogICAgcHJpbnRsbiEoKTsKICAgIGlmIGN0eC5jb25maWcoKS5kZXYgewogICAgICAgIHByaW50bG4hKCLvvIhkZXYg5qih5byP77ya5YmN56uv6IGU6LCD5Y+v55SoIHBucG0gZGV277yMQVBJIOS7o+eQhuaMh+WQkeacrOerr+WPo++8iSIpOwogICAgICAgIHByaW50bG4hKCk7CiAgICB9CiAgICBheHVtOjpzZXJ2ZSgKICAgICAgICBsaXN0ZW5lciwKICAgICAgICBhcHAuaW50b19tYWtlX3NlcnZpY2Vfd2l0aF9jb25uZWN0X2luZm86OjxzdGQ6Om5ldDo6U29ja2V0QWRkcj4oKSwKICAgICkKICAgIC5hd2FpdAogICAgLm1hcF9lcnIofGV8IEFwcEVycm9yOjppbnRlcm5hbChmb3JtYXQhKCJzZXJ2ZXIgZXJyb3I6IHtlfSIpKSk/OwogICAgT2soKCkpCn0KCmFzeW5jIGZuIGluc3RhbGwocGFjazogU3RyaW5nLCBzZXJ2ZXI6IFN0cmluZykgLT4gZXJyb3I6OkFwcFJlc3VsdDwoKT4gewogICAgbGV0IGNvbmZpZyA9IGNvbmZpZzo6bG9hZChOb25lLCBBcHBDb25maWc6OmRlZmF1bHQoKSk/OwogICAgbGV0IGN0eCA9IGJ1aWxkX2N0eChjb25maWcpPzsKICAgIGxldCBhZG1pbiA9IGN0eC5zdG9yZS5saXN0X3NlcnZlcnMoKT87IC8vIOS7heehruiupOWtmOWCqOWPr+eUqAogICAgbGV0IF8gPSBhZG1pbjsKICAgIGxldCB1c2VyID0gY3R4LnN0b3JlLnVzZXJfY291bnQoKS5tYXBfZXJyKEFwcEVycm9yOjpmcm9tKT87CiAgICBpZiB1c2VyID09IDAgewogICAgICAgIHJldHVybiBFcnIoQXBwRXJyb3I6OmludGVybmFsKAogICAgICAgICAgICAia25vc2hvcCBpcyBub3QgaW5pdGlhbGl6ZWQ7IG9wZW4gdGhlIHdlYiBjb25zb2xlIGZpcnN0IiwKICAgICAgICApKTsKICAgIH0KICAgIGxldCB1c2VycyA9IGN0eC5zdG9yZS5nZXRfdXNlcl9ieV91c2VybmFtZSgiYWRtaW4iKT87CiAgICBsZXQgYWN0b3IgPSB1c2Vycy5va19vcl9lbHNlKHx8IEFwcEVycm9yOjppbnRlcm5hbCgiYWRtaW4gdXNlciBub3QgZm91bmQiKSk/OwogICAgbGV0IGpvYiA9IGN0eAogICAgICAgIC5jcmVhdGVfam9iKAogICAgICAgICAgICAmYWN0b3IuaWQsCiAgICAgICAgICAgICZjb250cmFjdHM6OkNyZWF0ZUpvYlJlcXVlc3QgewogICAgICAgICAgICAgICAgc2VydmVyX2lkOiBzZXJ2ZXIsCiAgICAgICAgICAgICAgICBwYWNrX2NvZGU6IHBhY2ssCiAgICAgICAgICAgICAgICBvdmVycmlkZXM6IERlZmF1bHQ6OmRlZmF1bHQoKSwKICAgICAgICAgICAgfSwKICAgICAgICApCiAgICAgICAgLmF3YWl0PzsKICAgIHByaW50bG4hKCJqb2Ige30gcXVldWVkIChzdGF0dXM9ezo/fSkiLCBqb2IuaWQsIGpvYi5zdGF0dXMpOwogICAgT2soKCkpCn0KCmFzeW5jIGZuIGRvY3Rvcihjb25maWdfcGF0aDogT3B0aW9uPFN0cmluZz4pIC0+IGVycm9yOjpBcHBSZXN1bHQ8KCk+IHsKICAgIGxldCBjb25maWcgPSBjb25maWc6OmxvYWQoY29uZmlnX3BhdGguYXNfZGVyZWYoKSwgQXBwQ29uZmlnOjpkZWZhdWx0KCkpPzsKICAgIGxldCBtdXQgcHJvYmxlbXM6IFZlYzxTdHJpbmc+ID0gVmVjOjpuZXcoKTsKICAgIGlmICFjZmchKHRhcmdldF9vcyA9ICJsaW51eCIpIHsKICAgICAgICBwcm9ibGVtcy5wdXNoKCJMaW51eCBpcyByZXF1aXJlZCBmb3Igc2VydmljZSBwYWNrcyIudG9fc3RyaW5nKCkpOwogICAgfQogICAgI1tjZmcodW5peCldCiAgICBpZiB1c2Vyczo6Y3VycmVudF91aWQoKSAhPSAwIHsKICAgICAgICBwcm9ibGVtcy5wdXNoKCJyb290IHByaXZpbGVnZXMgYXJlIHJlcXVpcmVkIGZvciBpbnN0YWxsYXRpb24iLnRvX3N0cmluZygpKTsKICAgIH0KICAgIGlmICFzdGQ6OnBhdGg6OlBhdGg6Om5ldygiL2V0Yy9zeXN0ZW1kL3N5c3RlbSIpLmV4aXN0cygpIHsKICAgICAgICBwcm9ibGVtcy5wdXNoKCJzeXN0ZW1kIGlzIG5vdCBhdmFpbGFibGUiLnRvX3N0cmluZygpKTsKICAgIH0KICAgIGlmICFjb25maWcuc3RvcmFnZS5kYXRhX2Rpci5leGlzdHMoKSB7CiAgICAgICAgcHJvYmxlbXMucHVzaChmb3JtYXQhKAogICAgICAgICAgICAiZGF0YSBkaXJlY3RvcnkgbWlzc2luZzoge30iLAogICAgICAgICAgICBjb25maWcuc3RvcmFnZS5kYXRhX2Rpci5kaXNwbGF5KCkKICAgICAgICApKTsKICAgIH0KICAgIGxldCB1cmwgPSBmb3JtYXQhKAogICAgICAgICJ7fS9hY3R1YXRvci9oZWFsdGgiLAogICAgICAgIGNvbmZpZy5jYXRhbG9nLmJhc2VfdXJsLnRyaW1fZW5kX21hdGNoZXMoJy8nKQogICAgKTsKICAgIGxldCBjbGllbnQgPSByZXF3ZXN0OjpDbGllbnQ6Om5ldygpOwogICAgbWF0Y2ggY2xpZW50CiAgICAgICAgLmdldCgmdXJsKQogICAgICAgIC50aW1lb3V0KHN0ZDo6dGltZTo6RHVyYXRpb246OmZyb21fbWlsbGlzKAogICAgICAgICAgICBjb25maWcuY2F0YWxvZy50aW1lb3V0X21zLm1heCgxKSwKICAgICAgICApKQogICAgICAgIC5zZW5kKCkKICAgICAgICAuYXdhaXQKICAgIHsKICAgICAgICBPayhyZXNwb25zZSkgaWYgcmVzcG9uc2Uuc3RhdHVzKCkuaXNfc3VjY2VzcygpID0+IHt9CiAgICAgICAgT2socmVzcG9uc2UpID0+IHByb2JsZW1zLnB1c2goZm9ybWF0ISgiY2F0YWxvZyBoZWFsdGggcmV0dXJuZWQge30iLCByZXNwb25zZS5zdGF0dXMoKSkpLAogICAgICAgIEVycihlKSA9PiBwcm9ibGVtcy5wdXNoKGZvcm1hdCEoImNhdGFsb2cgdW5yZWFjaGFibGU6IHtlfSIpKSwKICAgIH0KICAgIGlmIHByb2JsZW1zLmlzX2VtcHR5KCkgewogICAgICAgIHByaW50bG4hKCJkb2N0b3I6IGFsbCBjaGVja3MgcGFzc2VkIik7CiAgICAgICAgcmV0dXJuIE9rKCgpKTsKICAgIH0KICAgIHByaW50bG4hKCJkb2N0b3I6IHByb2JsZW1zIGZvdW5kIik7CiAgICBmb3IgcHJvYmxlbSBpbiBwcm9ibGVtcyB7CiAgICAgICAgcHJpbnRsbiEoIiAgLSB7cHJvYmxlbX0iKTsKICAgIH0KICAgIHN0ZDo6cHJvY2Vzczo6ZXhpdCg0KTsKfQoKZm4gcmVzZXRfcGFzc3dvcmQoKSAtPiBlcnJvcjo6QXBwUmVzdWx0PCgpPiB7CiAgICBsZXQgcnVudGltZSA9IHRva2lvOjpydW50aW1lOjpSdW50aW1lOjpuZXcoKQogICAgICAgIC5tYXBfZXJyKHxlfCBBcHBFcnJvcjo6aW50ZXJuYWwoZm9ybWF0ISgicnVudGltZSBmYWlsZWQ6IHtlfSIpKSk/OwogICAgcnVudGltZS5ibG9ja19vbihhc3luYyBtb3ZlIHsKICAgICAgICBsZXQgY29uZmlnID0gY29uZmlnOjpsb2FkKE5vbmUsIEFwcENvbmZpZzo6ZGVmYXVsdCgpKT87CiAgICAgICAgbGV0IGN0eCA9IGJ1aWxkX2N0eChjb25maWcpPzsKICAgICAgICBsZXQgY291bnQgPSBjdHguc3RvcmUudXNlcl9jb3VudCgpPzsKICAgICAgICBpZiBjb3VudCA9PSAwIHsKICAgICAgICAgICAgcmV0dXJuIEVycihBcHBFcnJvcjo6aW50ZXJuYWwoIm5vIGFkbWluIGFjY291bnQgZm91bmQiKSk7CiAgICAgICAgfQogICAgICAgIHByaW50bG4hKCJuZXcgcGFzc3dvcmQgKG1pbiA4IGNoYXJzLCAzIG9mIDQgY2F0ZWdvcmllcyk6ICIpOwogICAgICAgIGxldCBwYXNzd29yZCA9IHJlYWRfbGluZSgpPzsKICAgICAgICBwcmludGxuISgiY29uZmlybSBwYXNzd29yZDogIik7CiAgICAgICAgbGV0IGNvbmZpcm0gPSByZWFkX2xpbmUoKT87CiAgICAgICAgaWYgcGFzc3dvcmQgIT0gY29uZmlybSB7CiAgICAgICAgICAgIHJldHVybiBFcnIoQXBwRXJyb3I6OmJhZF9yZXF1ZXN0KCJjb25maXJtYXRpb24gbWlzbWF0Y2giKSk7CiAgICAgICAgfQogICAgICAgIGNyYXRlOjpzZWN1cml0eTo6dmFsaWRhdGVfcGFzc3dvcmQoJnBhc3N3b3JkKT87CiAgICAgICAgbGV0IGFkbWluID0gY3R4CiAgICAgICAgICAgIC5zdG9yZQogICAgICAgICAgICAuZ2V0X3VzZXJfYnlfdXNlcm5hbWUoImFkbWluIik/CiAgICAgICAgICAgIC5va19vcl9lbHNlKHx8IEFwcEVycm9yOjppbnRlcm5hbCgiYWRtaW4gdXNlciBub3QgZm91bmQiKSk/OwogICAgICAgIGxldCBoYXNoID0gaGFzaF9wYXNzd29yZCgmcGFzc3dvcmQpPzsKICAgICAgICBjdHguc3RvcmUudXBkYXRlX3Bhc3N3b3JkKCZhZG1pbi5pZCwgJmhhc2gpPzsKICAgICAgICBjdHguc3RvcmUuZGVsZXRlX3Nlc3Npb25zX2Zvcl91c2VyKCZhZG1pbi5pZCk/OwogICAgICAgIGN0eC5zdG9yZQogICAgICAgICAgICAuYXVkaXQoJmFkbWluLnVzZXJuYW1lLCAicmVzZXQtcGFzc3dvcmQiLCAiYXV0aCIsIE5vbmUpPzsKICAgICAgICBwcmludGxuISgicGFzc3dvcmQgdXBkYXRlZDsgYWxsIHNlc3Npb25zIGludmFsaWRhdGVkIik7CiAgICAgICAgT2soKCkpCiAgICB9KQp9CgpmbiByZWFkX2xpbmUoKSAtPiBlcnJvcjo6QXBwUmVzdWx0PFN0cmluZz4gewogICAgbGV0IG11dCBidWZmZXIgPSBTdHJpbmc6Om5ldygpOwogICAgc3RkOjppbzo6c3RkaW4oKQogICAgICAgIC5yZWFkX2xpbmUoJm11dCBidWZmZXIpCiAgICAgICAgLm1hcF9lcnIofGV8IEFwcEVycm9yOjppbnRlcm5hbChmb3JtYXQhKCJzdGRpbiBmYWlsZWQ6IHtlfSIpKSk/OwogICAgT2soYnVmZmVyLnRyaW0oKS50b19zdHJpbmcoKSkKfQoKI1tjZmcodW5peCldCm1vZCB1c2VycyB7CiAgICBwdWIgZm4gY3VycmVudF91aWQoKSAtPiB1MzIgewogICAgICAgIHVuc2FmZSB7IGxpYmNfZ2V0dWlkKCkgfQogICAgfQogICAgdW5zYWZlIGZuIGxpYmNfZ2V0dWlkKCkgLT4gdTMyIHsKICAgICAgICAvLyDpgb/lhY0gbGliYyDkvp3otZbvvJrpgJrov4cgc3RkIOS4jeaatOmcsiB1aWTvvIzov5nph4znlKggZXh0ZXJuICJDIiDlo7DmmI4KICAgICAgICBleHRlcm4gIkMiIHsKICAgICAgICAgICAgZm4gZ2V0dWlkKCkgLT4gdTMyOwogICAgICAgIH0KICAgICAgICBnZXR1aWQoKQogICAgfQp9CgojW3Rva2lvOjptYWluXQphc3luYyBmbiBtYWluKCkgewogICAgdHJhY2luZ19zdWJzY3JpYmVyOjpmbXQoKQogICAgICAgIC53aXRoX2Vudl9maWx0ZXIoCiAgICAgICAgICAgIHRyYWNpbmdfc3Vic2NyaWJlcjo6RW52RmlsdGVyOjp0cnlfZnJvbV9kZWZhdWx0X2VudigpCiAgICAgICAgICAgICAgICAudW53cmFwX29yX2Vsc2UofF98IHRyYWNpbmdfc3Vic2NyaWJlcjo6RW52RmlsdGVyOjpuZXcoImluZm8iKSksCiAgICAgICAgKQogICAgICAgIC5pbml0KCk7CgogICAgbGV0IGNsaSA9IENsaTo6cGFyc2UoKTsKICAgIGxldCByZXN1bHQgPSBtYXRjaCBjbGkuY29tbWFuZCB7CiAgICAgICAgQ29tbWFuZHM6OlNlcnZlIHsKICAgICAgICAgICAgY29uZmlnLAogICAgICAgICAgICBwb3J0LAogICAgICAgICAgICBob3N0LAogICAgICAgICAgICBkZXYsCiAgICAgICAgfSA9PiBzZXJ2ZShjb25maWcsIHBvcnQsIGhvc3QsIGRldikuYXdhaXQsCiAgICAgICAgQ29tbWFuZHM6Okluc3RhbGwgewogICAgICAgICAgICBwYWNrLAogICAgICAgICAgICBzZXJ2ZXIsCiAgICAgICAgICAgIHllczogXywKICAgICAgICB9ID0+IGluc3RhbGwocGFjaywgc2VydmVyKS5hd2FpdCwKICAgICAgICBDb21tYW5kczo6RG9jdG9yIHsgY29uZmlnIH0gPT4gZG9jdG9yKGNvbmZpZykuYXdhaXQsCiAgICAgICAgQ29tbWFuZHM6OlJlc2V0UGFzc3dvcmQgPT4gcmVzZXRfcGFzc3dvcmQoKSwKICAgICAgICBDb21tYW5kczo6VmVyc2lvbiA9PiB7CiAgICAgICAgICAgIHByaW50bG4hKCJ7VkVSU0lPTn0iKTsKICAgICAgICAgICAgT2soKCkpCiAgICAgICAgfQogICAgfTsKICAgIGlmIGxldCBFcnIoZXJyb3IpID0gcmVzdWx0IHsKICAgICAgICBlcHJpbnRsbiEoImtub3Nob3A6IHtlcnJvcn0iKTsKICAgICAgICBzdGQ6OnByb2Nlc3M6OmV4aXQoMSk7CiAgICB9Cn0K
+//! knoshop CLI：serve / install / doctor / reset-password / version。
+
+mod config;
+mod contracts;
+mod core;
+mod error;
+mod http;
+mod security;
+mod state;
+mod store;
+
+use crate::config::AppConfig;
+use crate::error::AppError;
+use crate::security::hash_password;
+use crate::state::Ctx;
+use clap::{Parser, Subcommand};
+use std::sync::Arc;
+
+const VERSION: &str = env!("CARGO_PKG_VERSION");
+
+#[derive(Parser)]
+#[command(name = "knoshop", version = VERSION, about = "单机自托管的服务器软件安装器")]
+struct Cli {
+    #[command(subcommand)]
+    command: Commands,
+}
+
+#[derive(Subcommand)]
+enum Commands {
+    /// 启动 Web 控制台服务
+    Serve {
+        #[arg(long, value_name = "PATH")]
+        config: Option<String>,
+        #[arg(long, value_name = "PORT")]
+        port: Option<u16>,
+        #[arg(long, value_name = "ADDR")]
+        host: Option<String>,
+        /// 开发模式：Cookie 不带 Secure，静态资源目录缺省时给出提示
+        #[arg(long)]
+        dev: bool,
+    },
+    /// 在指定目标机安装服务包
+    Install {
+        #[arg(long, value_name = "CODE", default_value = "standard")]
+        pack: String,
+        #[arg(long, value_name = "ID", default_value = "local")]
+        server: String,
+        #[arg(long)]
+        yes: bool,
+    },
+    /// 环境自检：root、systemd、目录权限、中台连通
+    Doctor {
+        #[arg(long, value_name = "PATH")]
+        config: Option<String>,
+    },
+    /// 交互式重置管理员密码
+    ResetPassword,
+    /// 打印版本
+    Version,
+}
+
+fn build_ctx(config: Arc<AppConfig>) -> error::AppResult<Arc<Ctx>> {
+    let store = Arc::new(store::Store::open(&config.storage.data_dir)?);
+    let secret_box = security::SecretBox::new(&config.storage.data_dir)?;
+    let resolver = core::resolver::Resolver::new(store.clone());
+    let login_limiter = security::RateLimiter::from_spec(&config.security.login_rate_limit);
+    Ok(Arc::new(Ctx {
+        config: std::sync::RwLock::new(config),
+        store,
+        secret_box,
+        resolver,
+        login_limiter,
+        started_at: std::time::Instant::now(),
+        per_server: std::sync::Mutex::new(Default::default()),
+        global_slots: Arc::new(tokio::sync::Semaphore::new(4)),
+        senders: std::sync::Mutex::new(Default::default()),
+        cancels: std::sync::Mutex::new(Default::default()),
+    }))
+}
+
+async fn serve(
+    config_path: Option<String>,
+    port: Option<u16>,
+    host: Option<String>,
+    dev: bool,
+) -> error::AppResult<()> {
+    let mut overrides = AppConfig::default();
+    overrides.dev = dev;
+    if let Some(port) = port {
+        overrides.server.port = port;
+    }
+    if let Some(host) = host {
+        overrides.server.host = host;
+    }
+    let config = config::load(config_path.as_deref(), overrides)?;
+    let ctx = build_ctx(config)?;
+    let (host, port) = {
+        let config = ctx.config();
+        (config.server.host.clone(), config.server.port)
+    };
+    let app = http::build_router(ctx.clone());
+    let listener = tokio::net::TcpListener::bind((host.as_str(), port))
+        .await
+        .map_err(|e| AppError::internal(format!("bind {host}:{port} failed: {e}")))?;
+    tracing::info!(host = %host, port, dev = %ctx.config().dev, "knoshop listening");
+    let display_host = if host == "0.0.0.0" || host == "::" || host.is_empty() {
+        "127.0.0.1"
+    } else {
+        host.as_str()
+    };
+    let public_url = ctx
+        .config()
+        .server
+        .public_url
+        .trim()
+        .trim_end_matches('/')
+        .to_string();
+    let console_url = if public_url.is_empty() {
+        format!("http://{display_host}:{port}")
+    } else {
+        public_url
+    };
+    println!();
+    println!("knoshop 已启动，控制台地址：");
+    println!("  {console_url}");
+    println!();
+    if ctx.config().dev {
+        println!("（dev 模式：前端联调可用 pnpm dev，API 代理指向本端口）");
+        println!();
+    }
+    axum::serve(
+        listener,
+        app.into_make_service_with_connect_info::<std::net::SocketAddr>(),
+    )
+    .await
+    .map_err(|e| AppError::internal(format!("server error: {e}")))?;
+    Ok(())
+}
+
+async fn install(pack: String, server: String) -> error::AppResult<()> {
+    let config = config::load(None, AppConfig::default())?;
+    let ctx = build_ctx(config)?;
+    let admin = ctx.store.list_servers()?; // 仅确认存储可用
+    let _ = admin;
+    let user = ctx.store.user_count().map_err(AppError::from)?;
+    if user == 0 {
+        return Err(AppError::internal(
+            "knoshop is not initialized; open the web console first",
+        ));
+    }
+    let users = ctx.store.get_user_by_username("admin")?;
+    let actor = users.ok_or_else(|| AppError::internal("admin user not found"))?;
+    let job = ctx
+        .create_job(
+            &actor.id,
+            &contracts::CreateJobRequest {
+                server_id: server,
+                pack_code: pack,
+                overrides: Default::default(),
+            },
+        )
+        .await?;
+    println!("job {} queued (status={:?})", job.id, job.status);
+    Ok(())
+}
+
+async fn doctor(config_path: Option<String>) -> error::AppResult<()> {
+    let config = config::load(config_path.as_deref(), AppConfig::default())?;
+    let mut problems: Vec<String> = Vec::new();
+    if !cfg!(target_os = "linux") {
+        problems.push("Linux is required for service packs".to_string());
+    }
+    #[cfg(unix)]
+    if users::current_uid() != 0 {
+        problems.push("root privileges are required for installation".to_string());
+    }
+    if !std::path::Path::new("/etc/systemd/system").exists() {
+        problems.push("systemd is not available".to_string());
+    }
+    if !config.storage.data_dir.exists() {
+        problems.push(format!(
+            "data directory missing: {}",
+            config.storage.data_dir.display()
+        ));
+    }
+    let url = format!(
+        "{}/actuator/health",
+        config.catalog.base_url.trim_end_matches('/')
+    );
+    let client = reqwest::Client::new();
+    match client
+        .get(&url)
+        .timeout(std::time::Duration::from_millis(
+            config.catalog.timeout_ms.max(1),
+        ))
+        .send()
+        .await
+    {
+        Ok(response) if response.status().is_success() => {}
+        Ok(response) => problems.push(format!("catalog health returned {}", response.status())),
+        Err(e) => problems.push(format!("catalog unreachable: {e}")),
+    }
+    if problems.is_empty() {
+        println!("doctor: all checks passed");
+        return Ok(());
+    }
+    println!("doctor: problems found");
+    for problem in problems {
+        println!("  - {problem}");
+    }
+    std::process::exit(4);
+}
+
+fn reset_password() -> error::AppResult<()> {
+    let runtime = tokio::runtime::Runtime::new()
+        .map_err(|e| AppError::internal(format!("runtime failed: {e}")))?;
+    runtime.block_on(async move {
+        let config = config::load(None, AppConfig::default())?;
+        let ctx = build_ctx(config)?;
+        let count = ctx.store.user_count()?;
+        if count == 0 {
+            return Err(AppError::internal("no admin account found"));
+        }
+        println!("new password (min 8 chars, 3 of 4 categories): ");
+        let password = read_line()?;
+        println!("confirm password: ");
+        let confirm = read_line()?;
+        if password != confirm {
+            return Err(AppError::bad_request("confirmation mismatch"));
+        }
+        crate::security::validate_password(&password)?;
+        let admin = ctx
+            .store
+            .get_user_by_username("admin")?
+            .ok_or_else(|| AppError::internal("admin user not found"))?;
+        let hash = hash_password(&password)?;
+        ctx.store.update_password(&admin.id, &hash)?;
+        ctx.store.delete_sessions_for_user(&admin.id)?;
+        ctx.store
+            .audit(&admin.username, "reset-password", "auth", None)?;
+        println!("password updated; all sessions invalidated");
+        Ok(())
+    })
+}
+
+fn read_line() -> error::AppResult<String> {
+    let mut buffer = String::new();
+    std::io::stdin()
+        .read_line(&mut buffer)
+        .map_err(|e| AppError::internal(format!("stdin failed: {e}")))?;
+    Ok(buffer.trim().to_string())
+}
+
+#[cfg(unix)]
+mod users {
+    pub fn current_uid() -> u32 {
+        unsafe { libc_getuid() }
+    }
+    unsafe fn libc_getuid() -> u32 {
+        // 避免 libc 依赖：通过 std 不暴露 uid，这里用 extern "C" 声明
+        extern "C" {
+            fn getuid() -> u32;
+        }
+        getuid()
+    }
+}
+
+#[tokio::main]
+async fn main() {
+    tracing_subscriber::fmt()
+        .with_env_filter(
+            tracing_subscriber::EnvFilter::try_from_default_env()
+                .unwrap_or_else(|_| tracing_subscriber::EnvFilter::new("info")),
+        )
+        .init();
+
+    let cli = Cli::parse();
+    let result = match cli.command {
+        Commands::Serve {
+            config,
+            port,
+            host,
+            dev,
+        } => serve(config, port, host, dev).await,
+        Commands::Install {
+            pack,
+            server,
+            yes: _,
+        } => install(pack, server).await,
+        Commands::Doctor { config } => doctor(config).await,
+        Commands::ResetPassword => reset_password(),
+        Commands::Version => {
+            println!("{VERSION}");
+            Ok(())
+        }
+    };
+    if let Err(error) = result {
+        eprintln!("knoshop: {error}");
+        std::process::exit(1);
+    }
+}

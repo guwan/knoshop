@@ -1,1 +1,438 @@
-Ly8hIOS9nOS4mueKtuaAgeacuuS4juaJp+ihjOe8luaOku+8mnF1ZXVlZCDihpIgcnVubmluZyDihpIgc3VjY2VlZGVkIHwgZmFpbGVkIHwgY2FuY2VsbGVk77yI5LiN5Y+v5Zue6YCA77yJ44CCCgp1c2UgY3JhdGU6OmNvbnRyYWN0czo6ewogICAgQ3JlYXRlSm9iUmVxdWVzdCwgSm9iRXZlbnQsIEpvYkluZm8sIEpvYlN0YXR1cywgTG9nRXZlbnQsIE9zRmluZ2VycHJpbnQsIFN0YXRlRXZlbnQsCn07CnVzZSBjcmF0ZTo6Y29yZTo6ZmV0Y2hlcjsKdXNlIGNyYXRlOjpjb3JlOjpydW5uZXI6OntydW5fbG9jYWwsIFJ1bkVudiwgUnVuU2lua307CnVzZSBjcmF0ZTo6Y29yZTo6c3NoOwp1c2UgY3JhdGU6OmVycm9yOjp7QXBwRXJyb3IsIEFwcFJlc3VsdCwgQ09ERV9KT0JfTE9DS0VEfTsKdXNlIGNyYXRlOjpzdGF0ZTo6Q3R4Owp1c2UgY3JhdGU6OnN0b3JlOjp7bm93X2lzbywgU2VydmVyUm93fTsKdXNlIHN0ZDo6c3luYzo6QXJjOwp1c2UgdG9raW86OnN5bmM6OmJyb2FkY2FzdDsKCnB1YiBmbiBsb2NhbF9maW5nZXJwcmludCgpIC0+IE9zRmluZ2VycHJpbnQgewogICAgbGV0IGFyY2ggPSBpZiBjZmchKHRhcmdldF9hcmNoID0gImFhcmNoNjQiKSB7CiAgICAgICAgImFybTY0IgogICAgfSBlbHNlIHsKICAgICAgICAieDg2XzY0IgogICAgfTsKICAgIGlmIGxldCBPayhyZWxlYXNlKSA9IHN0ZDo6ZnM6OnJlYWRfdG9fc3RyaW5nKCIvZXRjL29zLXJlbGVhc2UiKSB7CiAgICAgICAgbGV0IGZhbWlseSA9IGZpbmRfZmllbGQoJnJlbGVhc2UsICJJRCIpLnVud3JhcF9vcl9lbHNlKHx8ICJ1bmtub3duIi5pbnRvKCkpOwogICAgICAgIGxldCB2ZXJzaW9uID0gZmluZF9maWVsZCgmcmVsZWFzZSwgIlZFUlNJT05fSUQiKS51bndyYXBfb3JfZWxzZSh8fCAidW5rbm93biIuaW50bygpKTsKICAgICAgICByZXR1cm4gT3NGaW5nZXJwcmludCB7CiAgICAgICAgICAgIGZhbWlseSwKICAgICAgICAgICAgdmVyc2lvbiwKICAgICAgICAgICAgYXJjaDogYXJjaC5pbnRvKCksCiAgICAgICAgfTsKICAgIH0KICAgIE9zRmluZ2VycHJpbnQgewogICAgICAgIGZhbWlseTogImxpbnV4Ii5pbnRvKCksCiAgICAgICAgdmVyc2lvbjogInVua25vd24iLmludG8oKSwKICAgICAgICBhcmNoOiBhcmNoLmludG8oKSwKICAgIH0KfQoKZm4gZmluZF9maWVsZChyZWxlYXNlOiAmc3RyLCBrZXk6ICZzdHIpIC0+IE9wdGlvbjxTdHJpbmc+IHsKICAgIGZvciBsaW5lIGluIHJlbGVhc2UubGluZXMoKSB7CiAgICAgICAgbGV0IGxpbmUgPSBsaW5lLnRyaW0oKTsKICAgICAgICBpZiBsZXQgU29tZShyZXN0KSA9IGxpbmUuc3RyaXBfcHJlZml4KCZmb3JtYXQhKCJ7a2V5fT0iKSkgewogICAgICAgICAgICByZXR1cm4gU29tZShyZXN0LnRyaW1fbWF0Y2hlcygnIicpLnRvX3N0cmluZygpKTsKICAgICAgICB9CiAgICB9CiAgICBOb25lCn0KCmltcGwgQ3R4IHsKICAgIGZuIHNlbmRlcigmc2VsZiwgam9iX2lkOiAmc3RyKSAtPiBicm9hZGNhc3Q6OlNlbmRlcjxKb2JFdmVudD4gewogICAgICAgIGxldCBtdXQgc2VuZGVycyA9IHNlbGYuc2VuZGVycy5sb2NrKCkudW53cmFwKCk7CiAgICAgICAgc2VuZGVycwogICAgICAgICAgICAuZW50cnkoam9iX2lkLnRvX3N0cmluZygpKQogICAgICAgICAgICAub3JfaW5zZXJ0X3dpdGgofHwgYnJvYWRjYXN0OjpjaGFubmVsKDEwMjQpLjApCiAgICAgICAgICAgIC5jbG9uZSgpCiAgICB9CgogICAgcHViIGZuIHN1YnNjcmliZSgmc2VsZiwgam9iX2lkOiAmc3RyKSAtPiBicm9hZGNhc3Q6OlJlY2VpdmVyPEpvYkV2ZW50PiB7CiAgICAgICAgc2VsZi5zZW5kZXIoam9iX2lkKS5zdWJzY3JpYmUoKQogICAgfQoKICAgIHB1YiBmbiBub3RpZnkoJnNlbGYsIGpvYl9pZDogJnN0cikgLT4gT3B0aW9uPEFyYzx0b2tpbzo6c3luYzo6Tm90aWZ5Pj4gewogICAgICAgIHNlbGYuY2FuY2Vscy5sb2NrKCkudW53cmFwKCkuZ2V0KGpvYl9pZCkuY2xvbmVkKCkKICAgIH0KCiAgICBmbiBlbWl0KCZzZWxmLCBqb2JfaWQ6ICZzdHIsIGV2ZW50OiBKb2JFdmVudCkgewogICAgICAgIGxldCBfID0gc2VsZi5zZW5kZXIoam9iX2lkKS5zZW5kKGV2ZW50KTsKICAgIH0KCiAgICBwdWIgZm4gc3RvcmVkX2ZpbmdlcnByaW50KCZzZWxmLCBzZXJ2ZXJfaWQ6ICZzdHIpIC0+IE9wdGlvbjxPc0ZpbmdlcnByaW50PiB7CiAgICAgICAgbGV0IHJhdyA9IHNlbGYKICAgICAgICAgICAgLnN0b3JlCiAgICAgICAgICAgIC5nZXRfc2V0dGluZygmZm9ybWF0ISgiZmluZ2VycHJpbnQ6e3NlcnZlcl9pZH0iKSkKICAgICAgICAgICAgLm9rKCk/PzsKICAgICAgICBzZXJkZV9qc29uOjpmcm9tX3N0cigmcmF3KS5vaygpCiAgICB9CgogICAgLy8gLS0tLS0tLS0tLSBSdW5TaW5rIC0tLS0tLS0tLS0KCiAgICBwdWIgZm4gYXBwZW5kX2xvZygmc2VsZiwgam9iX2lkOiAmc3RyLCBzdHJlYW06ICZzdHIsIGxpbmU6ICZzdHIsIGxldmVsOiBPcHRpb248JnN0cj4pIHsKICAgICAgICBsZXQgc2VxID0gbWF0Y2ggc2VsZi5zdG9yZS5sYXN0X2xvZ19zZXEoam9iX2lkKSB7CiAgICAgICAgICAgIE9rKHNlcSkgPT4gc2VxICsgMSwKICAgICAgICAgICAgRXJyKF8pID0+IDEsCiAgICAgICAgfTsKICAgICAgICBsZXQgdHMgPSBub3dfaXNvKCk7CiAgICAgICAgbGV0IHRyaW1tZWQ6IFN0cmluZyA9IGxpbmUuY2hhcnMoKS50YWtlKDQwMDApLmNvbGxlY3QoKTsKICAgICAgICBpZiBzZWxmCiAgICAgICAgICAgIC5zdG9yZQogICAgICAgICAgICAuYXBwZW5kX2xvZyhqb2JfaWQsIHNlcSwgc3RyZWFtLCAmdHJpbW1lZCwgbGV2ZWwsICZ0cykKICAgICAgICAgICAgLmlzX2VycigpCiAgICAgICAgewogICAgICAgICAgICByZXR1cm47CiAgICAgICAgfQogICAgICAgIHNlbGYuZW1pdCgKICAgICAgICAgICAgam9iX2lkLAogICAgICAgICAgICBKb2JFdmVudDo6TG9nKExvZ0V2ZW50IHsKICAgICAgICAgICAgICAgIHNlcSwKICAgICAgICAgICAgICAgIHN0cmVhbTogc3RyZWFtLnRvX3N0cmluZygpLAogICAgICAgICAgICAgICAgbGluZTogdHJpbW1lZCwKICAgICAgICAgICAgICAgIGxldmVsOiBsZXZlbC5tYXAoc3RyOjp0b19zdHJpbmcpLAogICAgICAgICAgICAgICAgdHMsCiAgICAgICAgICAgIH0pLAogICAgICAgICk7CiAgICB9CgogICAgcHViIGZuIHN0ZXBfYmVnaW4oJnNlbGYsIGpvYl9pZDogJnN0ciwga2V5OiAmc3RyLCBsYWJlbDogJnN0cikgewogICAgICAgIGxldCBzZXEgPSBzZWxmLnN0b3JlLm5leHRfc3RlcF9zZXEoam9iX2lkKS51bndyYXBfb3IoMSk7CiAgICAgICAgbGV0IHRzID0gbm93X2lzbygpOwogICAgICAgIGxldCBfID0gc2VsZi5zdG9yZS5pbnNlcnRfc3RlcChqb2JfaWQsIHNlcSwga2V5LCBsYWJlbCwgJnRzKTsKICAgICAgICBzZWxmLmVtaXQoCiAgICAgICAgICAgIGpvYl9pZCwKICAgICAgICAgICAgSm9iRXZlbnQ6OlN0YXRlKFN0YXRlRXZlbnQgewogICAgICAgICAgICAgICAgc3RhdHVzOiBKb2JTdGF0dXM6OlJ1bm5pbmcsCiAgICAgICAgICAgICAgICBzdGVwOiBTb21lKGtleS50b19zdHJpbmcoKSksCiAgICAgICAgICAgICAgICBsYWJlbDogU29tZShsYWJlbC50b19zdHJpbmcoKSksCiAgICAgICAgICAgIH0pLAogICAgICAgICk7CiAgICB9CgogICAgcHViIGZuIHN0ZXBfZW5kKCZzZWxmLCBqb2JfaWQ6ICZzdHIsIGtleTogJnN0ciwgcmVzdWx0OiAmc3RyKSB7CiAgICAgICAgbGV0IHN0YXR1cyA9IG1hdGNoIHJlc3VsdCB7CiAgICAgICAgICAgICJvayIgPT4gInN1Y2NlZWRlZCIsCiAgICAgICAgICAgICJza2lwIiA9PiAic2tpcHBlZCIsCiAgICAgICAgICAgIF8gPT4gImZhaWxlZCIsCiAgICAgICAgfTsKICAgICAgICBsZXQgXyA9IHNlbGYuc3RvcmUuZmluaXNoX3N0ZXAoam9iX2lkLCBrZXksIHN0YXR1cywgJm5vd19pc28oKSk7CiAgICB9CgogICAgLy8gLS0tLS0tLS0tLSBjcmVhdGUgLyBjYW5jZWwgLS0tLS0tLS0tLQoKICAgIHB1YiBhc3luYyBmbiBjcmVhdGVfam9iKAogICAgICAgIHNlbGY6IEFyYzxDdHg+LAogICAgICAgIGFjdG9yX3VzZXJfaWQ6ICZzdHIsCiAgICAgICAgcmVxdWVzdDogJkNyZWF0ZUpvYlJlcXVlc3QsCiAgICApIC0+IEFwcFJlc3VsdDxKb2JJbmZvPiB7CiAgICAgICAgbGV0IHNlcnZlciA9IHNlbGYKICAgICAgICAgICAgLnN0b3JlCiAgICAgICAgICAgIC5nZXRfc2VydmVyKCZyZXF1ZXN0LnNlcnZlcl9pZCk/CiAgICAgICAgICAgIC5va19vcl9lbHNlKHx8IEFwcEVycm9yOjpub3RfZm91bmQoInNlcnZlciBub3QgZm91bmQiKSk/OwoKICAgICAgICBpZiBsZXQgU29tZShhY3RpdmUpID0gc2VsZi5wZXJfc2VydmVyLmxvY2soKS51bndyYXAoKS5nZXQoJnJlcXVlc3Quc2VydmVyX2lkKSB7CiAgICAgICAgICAgIGxldCBhY3RpdmVfc3RhdHVzID0gc2VsZgogICAgICAgICAgICAgICAgLnN0b3JlCiAgICAgICAgICAgICAgICAuZ2V0X2pvYihhY3RpdmUpCiAgICAgICAgICAgICAgICAub2soKQogICAgICAgICAgICAgICAgLmZsYXR0ZW4oKQogICAgICAgICAgICAgICAgLm1hcCh8am9ifCBqb2Iuc3RhdHVzKTsKICAgICAgICAgICAgaWYgbWF0Y2hlcyEoCiAgICAgICAgICAgICAgICBhY3RpdmVfc3RhdHVzLAogICAgICAgICAgICAgICAgU29tZShKb2JTdGF0dXM6OlF1ZXVlZCkgfCBTb21lKEpvYlN0YXR1czo6UnVubmluZykKICAgICAgICAgICAgKSB7CiAgICAgICAgICAgICAgICByZXR1cm4gRXJyKEFwcEVycm9yOjpuZXcoCiAgICAgICAgICAgICAgICAgICAgYXh1bTo6aHR0cDo6U3RhdHVzQ29kZTo6Q09ORkxJQ1QsCiAgICAgICAgICAgICAgICAgICAgQ09ERV9KT0JfTE9DS0VELAogICAgICAgICAgICAgICAgICAgICJhbm90aGVyIGpvYiBpcyBhbHJlYWR5IHJ1bm5pbmcgb24gdGhpcyBzZXJ2ZXIiLAogICAgICAgICAgICAgICAgKQogICAgICAgICAgICAgICAgLndpdGhfZGV0YWlsKCJqb2JJZCIsIGFjdGl2ZS5jbG9uZSgpKSk7CiAgICAgICAgICAgIH0KICAgICAgICB9CiAgICAgICAgaWYgc2VsZi5nbG9iYWxfc2xvdHMuYXZhaWxhYmxlX3Blcm1pdHMoKSA9PSAwIHsKICAgICAgICAgICAgcmV0dXJuIEVycihBcHBFcnJvcjo6bmV3KAogICAgICAgICAgICAgICAgYXh1bTo6aHR0cDo6U3RhdHVzQ29kZTo6VE9PX01BTllfUkVRVUVTVFMsCiAgICAgICAgICAgICAgICAiS1NILTUyMDIiLAogICAgICAgICAgICAgICAgImdsb2JhbCBqb2IgY29uY3VycmVuY3kgbGltaXQgcmVhY2hlZCIsCiAgICAgICAgICAgICkpOwogICAgICAgIH0KCiAgICAgICAgbGV0IGpvYl9pZCA9IHV1aWQ6OlV1aWQ6Om5vd192NygpLnRvX3N0cmluZygpOwogICAgICAgIGxldCBwYXJhbXNfanNvbiA9IHNlcmRlX2pzb246Ompzb24hKHsgIm92ZXJyaWRlcyI6IHJlcXVlc3Qub3ZlcnJpZGVzIH0pLnRvX3N0cmluZygpOwogICAgICAgIHNlbGYuc3RvcmUuaW5zZXJ0X2pvYigKICAgICAgICAgICAgJmpvYl9pZCwKICAgICAgICAgICAgJnJlcXVlc3Quc2VydmVyX2lkLAogICAgICAgICAgICAmcmVxdWVzdC5wYWNrX2NvZGUsCiAgICAgICAgICAgICZwYXJhbXNfanNvbiwKICAgICAgICAgICAgYWN0b3JfdXNlcl9pZCwKICAgICAgICAgICAgJm5vd19pc28oKSwKICAgICAgICApPzsKICAgICAgICBzZWxmLnN0b3JlCiAgICAgICAgICAgIC5hdWRpdChhY3Rvcl91c2VyX2lkLCAiY3JlYXRlLWpvYiIsICZqb2JfaWQsIFNvbWUoJnBhcmFtc19qc29uKSk/OwogICAgICAgIHNlbGYucGVyX3NlcnZlcgogICAgICAgICAgICAubG9jaygpCiAgICAgICAgICAgIC51bndyYXAoKQogICAgICAgICAgICAuaW5zZXJ0KHJlcXVlc3Quc2VydmVyX2lkLmNsb25lKCksIGpvYl9pZC5jbG9uZSgpKTsKCiAgICAgICAgbGV0IGNhbmNlbCA9IEFyYzo6bmV3KHRva2lvOjpzeW5jOjpOb3RpZnk6Om5ldygpKTsKICAgICAgICBzZWxmLmNhbmNlbHMKICAgICAgICAgICAgLmxvY2soKQogICAgICAgICAgICAudW53cmFwKCkKICAgICAgICAgICAgLmluc2VydChqb2JfaWQuY2xvbmUoKSwgY2FuY2VsLmNsb25lKCkpOwoKICAgICAgICBsZXQgY3R4ID0gc2VsZi5jbG9uZSgpOwogICAgICAgIGxldCByZXFfY2xvbmUgPSByZXF1ZXN0LmNsb25lKCk7CiAgICAgICAgbGV0IHNlcnZlcl9jbG9uZSA9IHNlcnZlci5jbG9uZSgpOwogICAgICAgIGxldCBqb2JfaWRfY2xvbmUgPSBqb2JfaWQuY2xvbmUoKTsKICAgICAgICB0b2tpbzo6c3Bhd24oYXN5bmMgbW92ZSB7CiAgICAgICAgICAgIGN0eC5leGVjdXRlX2pvYigmam9iX2lkX2Nsb25lLCAmc2VydmVyX2Nsb25lLCAmcmVxX2Nsb25lLCBjYW5jZWwpCiAgICAgICAgICAgICAgICAuYXdhaXQ7CiAgICAgICAgfSk7CgogICAgICAgIHNlbGYuc3RvcmUKICAgICAgICAgICAgLmdldF9qb2IoJmpvYl9pZCk/CiAgICAgICAgICAgIC5va19vcl9lbHNlKHx8IEFwcEVycm9yOjppbnRlcm5hbCgiam9iIHZhbmlzaGVkIHJpZ2h0IGFmdGVyIGluc2VydCIpKQogICAgfQoKICAgIHB1YiBhc3luYyBmbiBjYW5jZWxfam9iKCZzZWxmLCBqb2JfaWQ6ICZzdHIpIC0+IEFwcFJlc3VsdDxKb2JJbmZvPiB7CiAgICAgICAgbGV0IGpvYiA9IHNlbGYKICAgICAgICAgICAgLnN0b3JlCiAgICAgICAgICAgIC5nZXRfam9iKGpvYl9pZCk/CiAgICAgICAgICAgIC5va19vcl9lbHNlKHx8IEFwcEVycm9yOjpub3RfZm91bmQoImpvYiBub3QgZm91bmQiKSk/OwogICAgICAgIGlmICFtYXRjaGVzIShqb2Iuc3RhdHVzLCBKb2JTdGF0dXM6OlF1ZXVlZCB8IEpvYlN0YXR1czo6UnVubmluZykgewogICAgICAgICAgICByZXR1cm4gT2soam9iKTsKICAgICAgICB9CiAgICAgICAgaWYgbGV0IFNvbWUoY2FuY2VsKSA9IHNlbGYubm90aWZ5KGpvYl9pZCkgewogICAgICAgICAgICBjYW5jZWwubm90aWZ5X29uZSgpOwogICAgICAgIH0KICAgICAgICBzZWxmLnN0b3JlLnNldF9qb2Jfc3RhdHVzKAogICAgICAgICAgICBqb2JfaWQsCiAgICAgICAgICAgICJjYW5jZWxsZWQiLAogICAgICAgICAgICBOb25lLAogICAgICAgICAgICBTb21lKCZub3dfaXNvKCkpLAogICAgICAgICAgICBOb25lLAogICAgICAgICAgICBTb21lKCJjYW5jZWxsZWQgYnkgdXNlciIpLAogICAgICAgICk/OwogICAgICAgIHNlbGYuZW1pdCgKICAgICAgICAgICAgam9iX2lkLAogICAgICAgICAgICBKb2JFdmVudDo6U3RhdGUoU3RhdGVFdmVudCB7CiAgICAgICAgICAgICAgICBzdGF0dXM6IEpvYlN0YXR1czo6Q2FuY2VsbGVkLAogICAgICAgICAgICAgICAgc3RlcDogTm9uZSwKICAgICAgICAgICAgICAgIGxhYmVsOiBOb25lLAogICAgICAgICAgICB9KSwKICAgICAgICApOwogICAgICAgIHNlbGYucGVyX3NlcnZlci5sb2NrKCkudW53cmFwKCkucmVtb3ZlKCZqb2Iuc2VydmVyX2lkKTsKICAgICAgICBzZWxmLmNsZWFudXBfam9iKGpvYl9pZCk7CiAgICAgICAgc2VsZi5zdG9yZQogICAgICAgICAgICAuZ2V0X2pvYihqb2JfaWQpPwogICAgICAgICAgICAub2tfb3JfZWxzZSh8fCBBcHBFcnJvcjo6aW50ZXJuYWwoImpvYiB2YW5pc2hlZCIpKQogICAgfQoKICAgIGZuIGNsZWFudXBfam9iKCZzZWxmLCBqb2JfaWQ6ICZzdHIpIHsKICAgICAgICBzZWxmLmNhbmNlbHMubG9jaygpLnVud3JhcCgpLnJlbW92ZShqb2JfaWQpOwogICAgICAgIHNlbGYuc2VuZGVycy5sb2NrKCkudW53cmFwKCkucmVtb3ZlKGpvYl9pZCk7CiAgICB9CgogICAgYXN5bmMgZm4gZmFpbF9qb2IoJnNlbGYsIGpvYl9pZDogJnN0ciwgc2VydmVyX2lkOiAmc3RyLCBtZXNzYWdlOiAmc3RyKSB7CiAgICAgICAgbGV0IF8gPSBzZWxmLnN0b3JlLnNldF9qb2Jfc3RhdHVzKAogICAgICAgICAgICBqb2JfaWQsCiAgICAgICAgICAgICJmYWlsZWQiLAogICAgICAgICAgICBOb25lLAogICAgICAgICAgICBTb21lKCZub3dfaXNvKCkpLAogICAgICAgICAgICBTb21lKDEpLAogICAgICAgICAgICBTb21lKG1lc3NhZ2UpLAogICAgICAgICk7CiAgICAgICAgc2VsZi5hcHBlbmRfbG9nKGpvYl9pZCwgInN0ZGVyciIsIG1lc3NhZ2UsIFNvbWUoImVycm9yIikpOwogICAgICAgIHNlbGYuZW1pdCgKICAgICAgICAgICAgam9iX2lkLAogICAgICAgICAgICBKb2JFdmVudDo6U3RhdGUoU3RhdGVFdmVudCB7CiAgICAgICAgICAgICAgICBzdGF0dXM6IEpvYlN0YXR1czo6RmFpbGVkLAogICAgICAgICAgICAgICAgc3RlcDogTm9uZSwKICAgICAgICAgICAgICAgIGxhYmVsOiBOb25lLAogICAgICAgICAgICB9KSwKICAgICAgICApOwogICAgICAgIHNlbGYucGVyX3NlcnZlci5sb2NrKCkudW53cmFwKCkucmVtb3ZlKHNlcnZlcl9pZCk7CiAgICAgICAgc2VsZi5jbGVhbnVwX2pvYihqb2JfaWQpOwogICAgICAgIHRyYWNpbmc6OmVycm9yIShqb2JfaWQsIG1lc3NhZ2UsICJqb2IgZmFpbGVkIik7CiAgICB9CgogICAgYXN5bmMgZm4gZXhlY3V0ZV9qb2IoCiAgICAgICAgc2VsZjogQXJjPEN0eD4sCiAgICAgICAgam9iX2lkOiAmc3RyLAogICAgICAgIHNlcnZlcjogJlNlcnZlclJvdywKICAgICAgICByZXF1ZXN0OiAmQ3JlYXRlSm9iUmVxdWVzdCwKICAgICAgICBjYW5jZWw6IEFyYzx0b2tpbzo6c3luYzo6Tm90aWZ5PiwKICAgICkgewogICAgICAgIGxldCBjb25maWcgPSBzZWxmLmNvbmZpZygpOwogICAgICAgIGxldCBkaXIgPSBmZXRjaGVyOjpzY3JhdGNoX2RpcigmY29uZmlnLnN0b3JhZ2UuZGF0YV9kaXIsIGpvYl9pZCk7CiAgICAgICAgbGV0IF8gPSBzZWxmCiAgICAgICAgICAgIC5zdG9yZQogICAgICAgICAgICAuc2V0X2pvYl9zdGF0dXMoam9iX2lkLCAicnVubmluZyIsIFNvbWUoJm5vd19pc28oKSksIE5vbmUsIE5vbmUsIE5vbmUpOwogICAgICAgIHNlbGYuZW1pdCgKICAgICAgICAgICAgam9iX2lkLAogICAgICAgICAgICBKb2JFdmVudDo6U3RhdGUoU3RhdGVFdmVudCB7CiAgICAgICAgICAgICAgICBzdGF0dXM6IEpvYlN0YXR1czo6UnVubmluZywKICAgICAgICAgICAgICAgIHN0ZXA6IE5vbmUsCiAgICAgICAgICAgICAgICBsYWJlbDogTm9uZSwKICAgICAgICAgICAgfSksCiAgICAgICAgKTsKCiAgICAgICAgbGV0IF9wZXJtaXQgPSBtYXRjaCBzZWxmLmdsb2JhbF9zbG90cy5jbG9uZSgpLmFjcXVpcmVfb3duZWQoKS5hd2FpdCB7CiAgICAgICAgICAgIE9rKHBlcm1pdCkgPT4gcGVybWl0LAogICAgICAgICAgICBFcnIoXykgPT4gewogICAgICAgICAgICAgICAgc2VsZi5mYWlsX2pvYihqb2JfaWQsICZyZXF1ZXN0LnNlcnZlcl9pZCwgImdsb2JhbCBzbG90cyBjbG9zZWQiKQogICAgICAgICAgICAgICAgICAgIC5hd2FpdDsKICAgICAgICAgICAgICAgIHJldHVybjsKICAgICAgICAgICAgfQogICAgICAgIH07CgogICAgICAgIGxldCBmaW5nZXJwcmludCA9IGlmIHNlcnZlci5raW5kID09ICJsb2NhbCIgewogICAgICAgICAgICBsb2NhbF9maW5nZXJwcmludCgpCiAgICAgICAgfSBlbHNlIHsKICAgICAgICAgICAgc2VsZi5zdG9yZWRfZmluZ2VycHJpbnQoJnNlcnZlci5pZCkKICAgICAgICAgICAgICAgIC51bndyYXBfb3JfZWxzZShsb2NhbF9maW5nZXJwcmludCkKICAgICAgICB9OwoKICAgICAgICBsZXQgcGxhbiA9IG1hdGNoIHNlbGYKICAgICAgICAgICAgLnJlc29sdmVyCiAgICAgICAgICAgIC5yZXNvbHZlKAogICAgICAgICAgICAgICAgJmNvbmZpZywKICAgICAgICAgICAgICAgICZmaW5nZXJwcmludCwKICAgICAgICAgICAgICAgICZyZXF1ZXN0LnBhY2tfY29kZSwKICAgICAgICAgICAgICAgICZyZXF1ZXN0Lm92ZXJyaWRlcywKICAgICAgICAgICAgKQogICAgICAgICAgICAuYXdhaXQKICAgICAgICB7CiAgICAgICAgICAgIE9rKHBsYW4pID0+IHBsYW4sCiAgICAgICAgICAgIEVycihlcnJvcikgPT4gewogICAgICAgICAgICAgICAgc2VsZi5mYWlsX2pvYihqb2JfaWQsICZyZXF1ZXN0LnNlcnZlcl9pZCwgJmVycm9yLnRvX3N0cmluZygpKQogICAgICAgICAgICAgICAgICAgIC5hd2FpdDsKICAgICAgICAgICAgICAgIHJldHVybjsKICAgICAgICAgICAgfQogICAgICAgIH07CgogICAgICAgIGxldCBwbGFuX3BhdGggPSBtYXRjaCBmZXRjaGVyOjp3cml0ZV9wbGFuKCZkaXIsICZwbGFuKSB7CiAgICAgICAgICAgIE9rKHBhdGgpID0+IHBhdGgsCiAgICAgICAgICAgIEVycihlcnJvcikgPT4gewogICAgICAgICAgICAgICAgc2VsZi5mYWlsX2pvYihqb2JfaWQsICZyZXF1ZXN0LnNlcnZlcl9pZCwgJmVycm9yLnRvX3N0cmluZygpKQogICAgICAgICAgICAgICAgICAgIC5hd2FpdDsKICAgICAgICAgICAgICAgIHJldHVybjsKICAgICAgICAgICAgfQogICAgICAgIH07CiAgICAgICAgbGV0IHNjcmlwdF9wYXRoID0gbWF0Y2ggZmV0Y2hlcjo6ZG93bmxvYWQoJmNvbmZpZywgJnBsYW4uc2NyaXB0LCAmZGlyLCAiaW5zdGFsbC5zaCIpLmF3YWl0IHsKICAgICAgICAgICAgT2socGF0aCkgPT4gcGF0aCwKICAgICAgICAgICAgRXJyKGVycm9yKSA9PiB7CiAgICAgICAgICAgICAgICBzZWxmLmZhaWxfam9iKGpvYl9pZCwgJnJlcXVlc3Quc2VydmVyX2lkLCAmZXJyb3IudG9fc3RyaW5nKCkpCiAgICAgICAgICAgICAgICAgICAgLmF3YWl0OwogICAgICAgICAgICAgICAgcmV0dXJuOwogICAgICAgICAgICB9CiAgICAgICAgfTsKCiAgICAgICAgbGV0IGVudiA9IFJ1bkVudiB7CiAgICAgICAgICAgIGpvYl9pZDogam9iX2lkLnRvX3N0cmluZygpLAogICAgICAgICAgICBwYWNrX2NvZGU6IHJlcXVlc3QucGFja19jb2RlLmNsb25lKCksCiAgICAgICAgICAgIGZpbmdlcnByaW50OiBmaW5nZXJwcmludC5jbG9uZSgpLAogICAgICAgICAgICBwbGFuX3BhdGg6IHBsYW5fcGF0aC50b19zdHJpbmdfbG9zc3koKS50b19zdHJpbmcoKSwKICAgICAgICAgICAgZHJ5X3J1bjogZmFsc2UsCiAgICAgICAgICAgIGZvcmNlOiBmYWxzZSwKICAgICAgICB9OwogICAgICAgIGxldCBzaW5rOiBBcmM8ZHluIFJ1blNpbms+ID0gQXJjOjpuZXcoQ3R4U2luayhzZWxmLmNsb25lKCkpKTsKCiAgICAgICAgbGV0IHJlc3VsdCA9IGlmIHNlcnZlci5raW5kID09ICJsb2NhbCIgewogICAgICAgICAgICBydW5fbG9jYWwoJnNjcmlwdF9wYXRoLCAmZW52LCBqb2JfaWQsIHNpbmssIGNhbmNlbCkuYXdhaXQKICAgICAgICB9IGVsc2UgewogICAgICAgICAgICBsZXQgc2NyaXB0X2NvbnRlbnQgPSBtYXRjaCBzdGQ6OmZzOjpyZWFkX3RvX3N0cmluZygmc2NyaXB0X3BhdGgpIHsKICAgICAgICAgICAgICAgIE9rKGNvbnRlbnQpID0+IGNvbnRlbnQsCiAgICAgICAgICAgICAgICBFcnIoZXJyb3IpID0+IHsKICAgICAgICAgICAgICAgICAgICBzZWxmLmZhaWxfam9iKAogICAgICAgICAgICAgICAgICAgICAgICBqb2JfaWQsCiAgICAgICAgICAgICAgICAgICAgICAgICZyZXF1ZXN0LnNlcnZlcl9pZCwKICAgICAgICAgICAgICAgICAgICAgICAgJmZvcm1hdCEoInJlYWQgc2NyaXB0IGZhaWxlZDoge2Vycm9yfSIpLAogICAgICAgICAgICAgICAgICAgICkKICAgICAgICAgICAgICAgICAgICAuYXdhaXQ7CiAgICAgICAgICAgICAgICAgICAgcmV0dXJuOwogICAgICAgICAgICAgICAgfQogICAgICAgICAgICB9OwogICAgICAgICAgICBsZXQgcGxhbl9qc29uID0gbWF0Y2ggc3RkOjpmczo6cmVhZF90b19zdHJpbmcoJnBsYW5fcGF0aCkgewogICAgICAgICAgICAgICAgT2soY29udGVudCkgPT4gY29udGVudCwKICAgICAgICAgICAgICAgIEVycihlcnJvcikgPT4gewogICAgICAgICAgICAgICAgICAgIHNlbGYuZmFpbF9qb2IoCiAgICAgICAgICAgICAgICAgICAgICAgIGpvYl9pZCwKICAgICAgICAgICAgICAgICAgICAgICAgJnJlcXVlc3Quc2VydmVyX2lkLAogICAgICAgICAgICAgICAgICAgICAgICAmZm9ybWF0ISgicmVhZCBwbGFuIGZhaWxlZDoge2Vycm9yfSIpLAogICAgICAgICAgICAgICAgICAgICkKICAgICAgICAgICAgICAgICAgICAuYXdhaXQ7CiAgICAgICAgICAgICAgICAgICAgcmV0dXJuOwogICAgICAgICAgICAgICAgfQogICAgICAgICAgICB9OwogICAgICAgICAgICBzc2g6OnJ1bl9yZW1vdGUoCiAgICAgICAgICAgICAgICBzZXJ2ZXIsCiAgICAgICAgICAgICAgICAmc2VsZi5zZWNyZXRfYm94LAogICAgICAgICAgICAgICAgJnNjcmlwdF9jb250ZW50LAogICAgICAgICAgICAgICAgJnBsYW5fanNvbiwKICAgICAgICAgICAgICAgICZlbnYsCiAgICAgICAgICAgICAgICBzaW5rLAogICAgICAgICAgICAgICAgam9iX2lkLAogICAgICAgICAgICAgICAgY2FuY2VsLAogICAgICAgICAgICApCiAgICAgICAgICAgIC5hd2FpdAogICAgICAgIH07CgogICAgICAgIHNlbGYucGVyX3NlcnZlci5sb2NrKCkudW53cmFwKCkucmVtb3ZlKCZyZXF1ZXN0LnNlcnZlcl9pZCk7CgogICAgICAgIG1hdGNoIHJlc3VsdCB7CiAgICAgICAgICAgIE9rKGNvZGUpIGlmIGNvZGUgPT0gMCA9PiB7CiAgICAgICAgICAgICAgICBsZXQgXyA9IHNlbGYuc3RvcmUuc2V0X2pvYl9zdGF0dXMoCiAgICAgICAgICAgICAgICAgICAgam9iX2lkLAogICAgICAgICAgICAgICAgICAgICJzdWNjZWVkZWQiLAogICAgICAgICAgICAgICAgICAgIE5vbmUsCiAgICAgICAgICAgICAgICAgICAgU29tZSgmbm93X2lzbygpKSwKICAgICAgICAgICAgICAgICAgICBTb21lKDApLAogICAgICAgICAgICAgICAgICAgIE5vbmUsCiAgICAgICAgICAgICAgICApOwogICAgICAgICAgICAgICAgc2VsZi5lbWl0KAogICAgICAgICAgICAgICAgICAgIGpvYl9pZCwKICAgICAgICAgICAgICAgICAgICBKb2JFdmVudDo6U3RhdGUoU3RhdGVFdmVudCB7CiAgICAgICAgICAgICAgICAgICAgICAgIHN0YXR1czogSm9iU3RhdHVzOjpTdWNjZWVkZWQsCiAgICAgICAgICAgICAgICAgICAgICAgIHN0ZXA6IE5vbmUsCiAgICAgICAgICAgICAgICAgICAgICAgIGxhYmVsOiBOb25lLAogICAgICAgICAgICAgICAgICAgIH0pLAogICAgICAgICAgICAgICAgKTsKICAgICAgICAgICAgICAgIGxldCBfID0gc3RkOjpmczo6cmVtb3ZlX2Rpcl9hbGwoJmRpcik7CiAgICAgICAgICAgICAgICB0cmFjaW5nOjppbmZvIShqb2JfaWQsICJqb2Igc3VjY2VlZGVkIik7CiAgICAgICAgICAgIH0KICAgICAgICAgICAgT2soY29kZSkgPT4gewogICAgICAgICAgICAgICAgbGV0IG1lc3NhZ2UgPSBmb3JtYXQhKCJpbnN0YWxsIHNjcmlwdCBleGl0ZWQgd2l0aCBjb2RlIHtjb2RlfSIpOwogICAgICAgICAgICAgICAgc2VsZi5mYWlsX2pvYihqb2JfaWQsICZyZXF1ZXN0LnNlcnZlcl9pZCwgJm1lc3NhZ2UpLmF3YWl0OwogICAgICAgICAgICB9CiAgICAgICAgICAgIEVycihlcnJvcikgPT4gewogICAgICAgICAgICAgICAgc2VsZi5mYWlsX2pvYihqb2JfaWQsICZyZXF1ZXN0LnNlcnZlcl9pZCwgJmVycm9yLnRvX3N0cmluZygpKQogICAgICAgICAgICAgICAgICAgIC5hd2FpdDsKICAgICAgICAgICAgfQogICAgICAgIH0KICAgICAgICBzZWxmLmNsZWFudXBfam9iKGpvYl9pZCk7CiAgICB9Cn0KCi8vLyDku4XnlKjkuo7mioogQXJjPEN0eD4g6L2s5oiQIFJ1blNpbmvjgIIKc3RydWN0IEN0eFNpbmsoQXJjPEN0eD4pOwoKaW1wbCBSdW5TaW5rIGZvciBDdHhTaW5rIHsKICAgIGZuIGxvZ19saW5lKCZzZWxmLCBqb2JfaWQ6ICZzdHIsIHN0cmVhbTogJnN0ciwgbGluZTogJnN0ciwgbGV2ZWw6IE9wdGlvbjwmc3RyPikgewogICAgICAgIHNlbGYuMC5hcHBlbmRfbG9nKGpvYl9pZCwgc3RyZWFtLCBsaW5lLCBsZXZlbCk7CiAgICB9CiAgICBmbiBzdGVwX2JlZ2luKCZzZWxmLCBqb2JfaWQ6ICZzdHIsIGtleTogJnN0ciwgbGFiZWw6ICZzdHIpIHsKICAgICAgICBzZWxmLjAuc3RlcF9iZWdpbihqb2JfaWQsIGtleSwgbGFiZWwpOwogICAgfQogICAgZm4gc3RlcF9lbmQoJnNlbGYsIGpvYl9pZDogJnN0ciwga2V5OiAmc3RyLCByZXN1bHQ6ICZzdHIpIHsKICAgICAgICBzZWxmLjAuc3RlcF9lbmQoam9iX2lkLCBrZXksIHJlc3VsdCk7CiAgICB9Cn0KCi8vIOWNoOS9jea4heeQhu+8muaXoOWFtuS7luaooeWdl+S+nei1lgo=
+//! 作业状态机与执行编排：queued → running → succeeded | failed | cancelled（不可回退）。
+
+use crate::contracts::{
+    CreateJobRequest, JobEvent, JobInfo, JobStatus, LogEvent, OsFingerprint, StateEvent,
+};
+use crate::core::fetcher;
+use crate::core::runner::{run_local, RunEnv, RunSink};
+use crate::core::ssh;
+use crate::error::{AppError, AppResult, CODE_JOB_LOCKED};
+use crate::state::Ctx;
+use crate::store::{now_iso, ServerRow};
+use std::sync::Arc;
+use tokio::sync::broadcast;
+
+pub fn local_fingerprint() -> OsFingerprint {
+    let arch = if cfg!(target_arch = "aarch64") {
+        "arm64"
+    } else {
+        "x86_64"
+    };
+    if let Ok(release) = std::fs::read_to_string("/etc/os-release") {
+        let family = find_field(&release, "ID").unwrap_or_else(|| "unknown".into());
+        let version = find_field(&release, "VERSION_ID").unwrap_or_else(|| "unknown".into());
+        return OsFingerprint {
+            family,
+            version,
+            arch: arch.into(),
+        };
+    }
+    OsFingerprint {
+        family: "linux".into(),
+        version: "unknown".into(),
+        arch: arch.into(),
+    }
+}
+
+fn find_field(release: &str, key: &str) -> Option<String> {
+    for line in release.lines() {
+        let line = line.trim();
+        if let Some(rest) = line.strip_prefix(&format!("{key}=")) {
+            return Some(rest.trim_matches('"').to_string());
+        }
+    }
+    None
+}
+
+impl Ctx {
+    fn sender(&self, job_id: &str) -> broadcast::Sender<JobEvent> {
+        let mut senders = self.senders.lock().unwrap();
+        senders
+            .entry(job_id.to_string())
+            .or_insert_with(|| broadcast::channel(1024).0)
+            .clone()
+    }
+
+    pub fn subscribe(&self, job_id: &str) -> broadcast::Receiver<JobEvent> {
+        self.sender(job_id).subscribe()
+    }
+
+    pub fn notify(&self, job_id: &str) -> Option<Arc<tokio::sync::Notify>> {
+        self.cancels.lock().unwrap().get(job_id).cloned()
+    }
+
+    fn emit(&self, job_id: &str, event: JobEvent) {
+        let _ = self.sender(job_id).send(event);
+    }
+
+    pub fn stored_fingerprint(&self, server_id: &str) -> Option<OsFingerprint> {
+        let raw = self
+            .store
+            .get_setting(&format!("fingerprint:{server_id}"))
+            .ok()??;
+        serde_json::from_str(&raw).ok()
+    }
+
+    // ---------- RunSink ----------
+
+    pub fn append_log(&self, job_id: &str, stream: &str, line: &str, level: Option<&str>) {
+        let seq = match self.store.last_log_seq(job_id) {
+            Ok(seq) => seq + 1,
+            Err(_) => 1,
+        };
+        let ts = now_iso();
+        let trimmed: String = line.chars().take(4000).collect();
+        if self
+            .store
+            .append_log(job_id, seq, stream, &trimmed, level, &ts)
+            .is_err()
+        {
+            return;
+        }
+        self.emit(
+            job_id,
+            JobEvent::Log(LogEvent {
+                seq,
+                stream: stream.to_string(),
+                line: trimmed,
+                level: level.map(str::to_string),
+                ts,
+            }),
+        );
+    }
+
+    pub fn step_begin(&self, job_id: &str, key: &str, label: &str) {
+        let seq = self.store.next_step_seq(job_id).unwrap_or(1);
+        let ts = now_iso();
+        let _ = self.store.insert_step(job_id, seq, key, label, &ts);
+        self.emit(
+            job_id,
+            JobEvent::State(StateEvent {
+                status: JobStatus::Running,
+                step: Some(key.to_string()),
+                label: Some(label.to_string()),
+            }),
+        );
+    }
+
+    pub fn step_end(&self, job_id: &str, key: &str, result: &str) {
+        let status = match result {
+            "ok" => "succeeded",
+            "skip" => "skipped",
+            _ => "failed",
+        };
+        let _ = self.store.finish_step(job_id, key, status, &now_iso());
+    }
+
+    // ---------- create / cancel ----------
+
+    pub async fn create_job(
+        self: Arc<Ctx>,
+        actor_user_id: &str,
+        request: &CreateJobRequest,
+    ) -> AppResult<JobInfo> {
+        let server = self
+            .store
+            .get_server(&request.server_id)?
+            .ok_or_else(|| AppError::not_found("server not found"))?;
+
+        if let Some(active) = self.per_server.lock().unwrap().get(&request.server_id) {
+            let active_status = self
+                .store
+                .get_job(active)
+                .ok()
+                .flatten()
+                .map(|job| job.status);
+            if matches!(
+                active_status,
+                Some(JobStatus::Queued) | Some(JobStatus::Running)
+            ) {
+                return Err(AppError::new(
+                    axum::http::StatusCode::CONFLICT,
+                    CODE_JOB_LOCKED,
+                    "another job is already running on this server",
+                )
+                .with_detail("jobId", active.clone()));
+            }
+        }
+        if self.global_slots.available_permits() == 0 {
+            return Err(AppError::new(
+                axum::http::StatusCode::TOO_MANY_REQUESTS,
+                "KSH-5202",
+                "global job concurrency limit reached",
+            ));
+        }
+
+        let job_id = uuid::Uuid::now_v7().to_string();
+        let params_json = serde_json::json!({ "overrides": request.overrides }).to_string();
+        self.store.insert_job(
+            &job_id,
+            &request.server_id,
+            &request.pack_code,
+            &params_json,
+            actor_user_id,
+            &now_iso(),
+        )?;
+        self.store
+            .audit(actor_user_id, "create-job", &job_id, Some(&params_json))?;
+        self.per_server
+            .lock()
+            .unwrap()
+            .insert(request.server_id.clone(), job_id.clone());
+
+        let cancel = Arc::new(tokio::sync::Notify::new());
+        self.cancels
+            .lock()
+            .unwrap()
+            .insert(job_id.clone(), cancel.clone());
+
+        let ctx = self.clone();
+        let req_clone = request.clone();
+        let server_clone = server.clone();
+        let job_id_clone = job_id.clone();
+        tokio::spawn(async move {
+            ctx.execute_job(&job_id_clone, &server_clone, &req_clone, cancel)
+                .await;
+        });
+
+        self.store
+            .get_job(&job_id)?
+            .ok_or_else(|| AppError::internal("job vanished right after insert"))
+    }
+
+    pub async fn cancel_job(&self, job_id: &str) -> AppResult<JobInfo> {
+        let job = self
+            .store
+            .get_job(job_id)?
+            .ok_or_else(|| AppError::not_found("job not found"))?;
+        if !matches!(job.status, JobStatus::Queued | JobStatus::Running) {
+            return Ok(job);
+        }
+        if let Some(cancel) = self.notify(job_id) {
+            cancel.notify_one();
+        }
+        self.store.set_job_status(
+            job_id,
+            "cancelled",
+            None,
+            Some(&now_iso()),
+            None,
+            Some("cancelled by user"),
+        )?;
+        self.emit(
+            job_id,
+            JobEvent::State(StateEvent {
+                status: JobStatus::Cancelled,
+                step: None,
+                label: None,
+            }),
+        );
+        self.per_server.lock().unwrap().remove(&job.server_id);
+        self.cleanup_job(job_id);
+        self.store
+            .get_job(job_id)?
+            .ok_or_else(|| AppError::internal("job vanished"))
+    }
+
+    fn cleanup_job(&self, job_id: &str) {
+        self.cancels.lock().unwrap().remove(job_id);
+        self.senders.lock().unwrap().remove(job_id);
+    }
+
+    async fn fail_job(&self, job_id: &str, server_id: &str, message: &str) {
+        let _ = self.store.set_job_status(
+            job_id,
+            "failed",
+            None,
+            Some(&now_iso()),
+            Some(1),
+            Some(message),
+        );
+        self.append_log(job_id, "stderr", message, Some("error"));
+        self.emit(
+            job_id,
+            JobEvent::State(StateEvent {
+                status: JobStatus::Failed,
+                step: None,
+                label: None,
+            }),
+        );
+        self.per_server.lock().unwrap().remove(server_id);
+        self.cleanup_job(job_id);
+        tracing::error!(job_id, message, "job failed");
+    }
+
+    async fn execute_job(
+        self: Arc<Ctx>,
+        job_id: &str,
+        server: &ServerRow,
+        request: &CreateJobRequest,
+        cancel: Arc<tokio::sync::Notify>,
+    ) {
+        let config = self.config();
+        let dir = fetcher::scratch_dir(&config.storage.data_dir, job_id);
+        let _ = self
+            .store
+            .set_job_status(job_id, "running", Some(&now_iso()), None, None, None);
+        self.emit(
+            job_id,
+            JobEvent::State(StateEvent {
+                status: JobStatus::Running,
+                step: None,
+                label: None,
+            }),
+        );
+
+        let _permit = match self.global_slots.clone().acquire_owned().await {
+            Ok(permit) => permit,
+            Err(_) => {
+                self.fail_job(job_id, &request.server_id, "global slots closed")
+                    .await;
+                return;
+            }
+        };
+
+        let fingerprint = if server.kind == "local" {
+            local_fingerprint()
+        } else {
+            self.stored_fingerprint(&server.id)
+                .unwrap_or_else(local_fingerprint)
+        };
+
+        let plan = match self
+            .resolver
+            .resolve(
+                &config,
+                &fingerprint,
+                &request.pack_code,
+                &request.overrides,
+            )
+            .await
+        {
+            Ok(plan) => plan,
+            Err(error) => {
+                self.fail_job(job_id, &request.server_id, &error.to_string())
+                    .await;
+                return;
+            }
+        };
+
+        let plan_path = match fetcher::write_plan(&dir, &plan) {
+            Ok(path) => path,
+            Err(error) => {
+                self.fail_job(job_id, &request.server_id, &error.to_string())
+                    .await;
+                return;
+            }
+        };
+        let script_path = match fetcher::download(&config, &plan.script, &dir, "install.sh").await {
+            Ok(path) => path,
+            Err(error) => {
+                self.fail_job(job_id, &request.server_id, &error.to_string())
+                    .await;
+                return;
+            }
+        };
+
+        let env = RunEnv {
+            job_id: job_id.to_string(),
+            pack_code: request.pack_code.clone(),
+            fingerprint: fingerprint.clone(),
+            plan_path: plan_path.to_string_lossy().to_string(),
+            dry_run: false,
+            force: false,
+        };
+        let sink: Arc<dyn RunSink> = Arc::new(CtxSink(self.clone()));
+
+        let result = if server.kind == "local" {
+            run_local(&script_path, &env, job_id, sink, cancel).await
+        } else {
+            let script_content = match std::fs::read_to_string(&script_path) {
+                Ok(content) => content,
+                Err(error) => {
+                    self.fail_job(
+                        job_id,
+                        &request.server_id,
+                        &format!("read script failed: {error}"),
+                    )
+                    .await;
+                    return;
+                }
+            };
+            let plan_json = match std::fs::read_to_string(&plan_path) {
+                Ok(content) => content,
+                Err(error) => {
+                    self.fail_job(
+                        job_id,
+                        &request.server_id,
+                        &format!("read plan failed: {error}"),
+                    )
+                    .await;
+                    return;
+                }
+            };
+            ssh::run_remote(
+                server,
+                &self.secret_box,
+                &script_content,
+                &plan_json,
+                &env,
+                sink,
+                job_id,
+                cancel,
+            )
+            .await
+        };
+
+        self.per_server.lock().unwrap().remove(&request.server_id);
+
+        match result {
+            Ok(code) if code == 0 => {
+                let _ = self.store.set_job_status(
+                    job_id,
+                    "succeeded",
+                    None,
+                    Some(&now_iso()),
+                    Some(0),
+                    None,
+                );
+                self.emit(
+                    job_id,
+                    JobEvent::State(StateEvent {
+                        status: JobStatus::Succeeded,
+                        step: None,
+                        label: None,
+                    }),
+                );
+                let _ = std::fs::remove_dir_all(&dir);
+                tracing::info!(job_id, "job succeeded");
+            }
+            Ok(code) => {
+                let message = format!("install script exited with code {code}");
+                self.fail_job(job_id, &request.server_id, &message).await;
+            }
+            Err(error) => {
+                self.fail_job(job_id, &request.server_id, &error.to_string())
+                    .await;
+            }
+        }
+        self.cleanup_job(job_id);
+    }
+}
+
+/// 仅用于把 Arc<Ctx> 转成 RunSink。
+struct CtxSink(Arc<Ctx>);
+
+impl RunSink for CtxSink {
+    fn log_line(&self, job_id: &str, stream: &str, line: &str, level: Option<&str>) {
+        self.0.append_log(job_id, stream, line, level);
+    }
+    fn step_begin(&self, job_id: &str, key: &str, label: &str) {
+        self.0.step_begin(job_id, key, label);
+    }
+    fn step_end(&self, job_id: &str, key: &str, result: &str) {
+        self.0.step_end(job_id, key, result);
+    }
+}
+
+// 占位清理：无其他模块依赖

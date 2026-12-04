@@ -1,1 +1,68 @@
-Ly8hIOiEmuacrOS4i+i9veS4jiBzaGEyNTYg5qCh6aqM77yI5omL5YaMIMKnMTEg6ISa5pys5L6b5bqU6ZO+77yJ44CCCgp1c2UgY3JhdGU6OmNvbmZpZzo6QXBwQ29uZmlnOwp1c2UgY3JhdGU6OmNvbnRyYWN0czo6UmVzb2x2ZVJlc3BvbnNlOwp1c2UgY3JhdGU6OmVycm9yOjp7QXBwRXJyb3IsIEFwcFJlc3VsdCwgQ09ERV9TQ1JJUFRfQ0hFQ0tTVU19Owp1c2Ugc2hhMjo6e0RpZ2VzdCwgU2hhMjU2fTsKdXNlIHN0ZDo6cGF0aDo6e1BhdGgsIFBhdGhCdWZ9OwoKcHViIGFzeW5jIGZuIGRvd25sb2FkKAogICAgY29uZmlnOiAmQXBwQ29uZmlnLAogICAgc2NyaXB0OiAmY3JhdGU6OmNvbnRyYWN0czo6UmVzb2x2ZWRTY3JpcHQsCiAgICBkZXN0X2RpcjogJlBhdGgsCiAgICBmaWxlX25hbWU6ICZzdHIsCikgLT4gQXBwUmVzdWx0PFBhdGhCdWY+IHsKICAgIGxldCBiYXNlID0gY29uZmlnLnNjcmlwdHMuYmFzZV91cmwudHJpbV9lbmRfbWF0Y2hlcygnLycpOwogICAgbGV0IHVybCA9IGZvcm1hdCEoCiAgICAgICAgInt9L3t9L3t9IiwKICAgICAgICBiYXNlLAogICAgICAgIHNjcmlwdC5zY3JpcHRfcmVmLAogICAgICAgIHNjcmlwdC5wYXRoLnRyaW1fc3RhcnRfbWF0Y2hlcygnLycpCiAgICApOwogICAgdHJhY2luZzo6aW5mbyEodXJsID0gJXVybCwgc2NyaXB0X3JlZiA9ICVzY3JpcHQuc2NyaXB0X3JlZiwgImZldGNoaW5nIHBhY2sgc2NyaXB0Iik7CgogICAgbGV0IHJlc3BvbnNlID0gcmVxd2VzdDo6Z2V0KCZ1cmwpCiAgICAgICAgLmF3YWl0CiAgICAgICAgLm1hcF9lcnIofGV8IEFwcEVycm9yOjppbnRlcm5hbChmb3JtYXQhKCJzY3JpcHQgZG93bmxvYWQgZmFpbGVkOiB7ZX0iKSkpPzsKICAgIGlmICFyZXNwb25zZS5zdGF0dXMoKS5pc19zdWNjZXNzKCkgewogICAgICAgIHJldHVybiBFcnIoQXBwRXJyb3I6OmludGVybmFsKGZvcm1hdCEoCiAgICAgICAgICAgICJzY3JpcHQgZG93bmxvYWQgZmFpbGVkOiBIVFRQIHt9IiwKICAgICAgICAgICAgcmVzcG9uc2Uuc3RhdHVzKCkKICAgICAgICApKQogICAgICAgIC53aXRoX2RldGFpbCgidXJsIiwgdXJsKSk7CiAgICB9CiAgICBsZXQgYnl0ZXMgPSByZXNwb25zZQogICAgICAgIC5ieXRlcygpCiAgICAgICAgLmF3YWl0CiAgICAgICAgLm1hcF9lcnIofGV8IEFwcEVycm9yOjppbnRlcm5hbChmb3JtYXQhKCJzY3JpcHQgcmVhZCBmYWlsZWQ6IHtlfSIpKSk/OwoKICAgIGlmIGNvbmZpZy5zY3JpcHRzLnZlcmlmeV9zaGEyNTYgewogICAgICAgIGxldCBhY3R1YWwgPSBoZXg6OmVuY29kZShTaGEyNTY6OmRpZ2VzdCgmYnl0ZXMpKTsKICAgICAgICBpZiAhYWN0dWFsLmVxX2lnbm9yZV9hc2NpaV9jYXNlKCZzY3JpcHQuc2hhMjU2KSB7CiAgICAgICAgICAgIHJldHVybiBFcnIoQXBwRXJyb3I6Om5ldygKICAgICAgICAgICAgICAgIGF4dW06Omh0dHA6OlN0YXR1c0NvZGU6OklOVEVSTkFMX1NFUlZFUl9FUlJPUiwKICAgICAgICAgICAgICAgIENPREVfU0NSSVBUX0NIRUNLU1VNLAogICAgICAgICAgICAgICAgInNjcmlwdCBjaGVja3N1bSBtaXNtYXRjaCIsCiAgICAgICAgICAgICkKICAgICAgICAgICAgLndpdGhfZGV0YWlsKCJleHBlY3RlZCIsIHNjcmlwdC5zaGEyNTYuY2xvbmUoKSkKICAgICAgICAgICAgLndpdGhfZGV0YWlsKCJhY3R1YWwiLCBhY3R1YWwpCiAgICAgICAgICAgIC53aXRoX2RldGFpbCgidXJsIiwgdXJsKSk7CiAgICAgICAgfQogICAgfQoKICAgIHN0ZDo6ZnM6OmNyZWF0ZV9kaXJfYWxsKGRlc3RfZGlyKT87CiAgICBsZXQgdGFyZ2V0ID0gZGVzdF9kaXIuam9pbihmaWxlX25hbWUpOwogICAgc3RkOjpmczo6d3JpdGUoJnRhcmdldCwgJmJ5dGVzKT87CiAgICBPayh0YXJnZXQpCn0KCnB1YiBmbiB3cml0ZV9wbGFuKGRlc3RfZGlyOiAmUGF0aCwgcGxhbjogJlJlc29sdmVSZXNwb25zZSkgLT4gQXBwUmVzdWx0PFBhdGhCdWY+IHsKICAgIHN0ZDo6ZnM6OmNyZWF0ZV9kaXJfYWxsKGRlc3RfZGlyKT87CiAgICBsZXQgZmlsZSA9IGRlc3RfZGlyLmpvaW4oInBsYW4uanNvbiIpOwogICAgc3RkOjpmczo6d3JpdGUoJmZpbGUsIHNlcmRlX2pzb246OnRvX3ZlY19wcmV0dHkocGxhbik/KT87CiAgICBPayhmaWxlKQp9CgpwdWIgZm4gc2NyYXRjaF9kaXIoZGF0YV9kaXI6ICZQYXRoLCBqb2JfaWQ6ICZzdHIpIC0+IFBhdGhCdWYgewogICAgZGF0YV9kaXIuam9pbigiam9icyIpLmpvaW4oam9iX2lkKQp9Cg==
+//! 脚本下载与 sha256 校验（手册 §11 脚本供应链）。
+
+use crate::config::AppConfig;
+use crate::contracts::ResolveResponse;
+use crate::error::{AppError, AppResult, CODE_SCRIPT_CHECKSUM};
+use sha2::{Digest, Sha256};
+use std::path::{Path, PathBuf};
+
+pub async fn download(
+    config: &AppConfig,
+    script: &crate::contracts::ResolvedScript,
+    dest_dir: &Path,
+    file_name: &str,
+) -> AppResult<PathBuf> {
+    let base = config.scripts.base_url.trim_end_matches('/');
+    let url = format!(
+        "{}/{}/{}",
+        base,
+        script.script_ref,
+        script.path.trim_start_matches('/')
+    );
+    tracing::info!(url = %url, script_ref = %script.script_ref, "fetching pack script");
+
+    let response = reqwest::get(&url)
+        .await
+        .map_err(|e| AppError::internal(format!("script download failed: {e}")))?;
+    if !response.status().is_success() {
+        return Err(AppError::internal(format!(
+            "script download failed: HTTP {}",
+            response.status()
+        ))
+        .with_detail("url", url));
+    }
+    let bytes = response
+        .bytes()
+        .await
+        .map_err(|e| AppError::internal(format!("script read failed: {e}")))?;
+
+    if config.scripts.verify_sha256 {
+        let actual = hex::encode(Sha256::digest(&bytes));
+        if !actual.eq_ignore_ascii_case(&script.sha256) {
+            return Err(AppError::new(
+                axum::http::StatusCode::INTERNAL_SERVER_ERROR,
+                CODE_SCRIPT_CHECKSUM,
+                "script checksum mismatch",
+            )
+            .with_detail("expected", script.sha256.clone())
+            .with_detail("actual", actual)
+            .with_detail("url", url));
+        }
+    }
+
+    std::fs::create_dir_all(dest_dir)?;
+    let target = dest_dir.join(file_name);
+    std::fs::write(&target, &bytes)?;
+    Ok(target)
+}
+
+pub fn write_plan(dest_dir: &Path, plan: &ResolveResponse) -> AppResult<PathBuf> {
+    std::fs::create_dir_all(dest_dir)?;
+    let file = dest_dir.join("plan.json");
+    std::fs::write(&file, serde_json::to_vec_pretty(plan)?)?;
+    Ok(file)
+}
+
+pub fn scratch_dir(data_dir: &Path, job_id: &str) -> PathBuf {
+    data_dir.join("jobs").join(job_id)
+}

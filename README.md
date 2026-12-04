@@ -1,1 +1,71 @@
-IyBrbm9zaG9wCgrljZXmnLroh6rmiZjnrqHnmoTmnI3liqHlmajova/ku7blronoo4XlmajigJTigJQqKuaJp+ihjOS9kyoq77yI5Zub5Liq5LuT5bqT5LmL5LiA77yJ44CCCgrkuIDmnaHlkb3ku6Tlronoo4Xoh6rlt7HvvIhzeXN0ZW1kIOW4uOmpu+OAgeebkeWQrCA4ODk5IOerr+WPo++8ie+8jOaJk+W8gCBXZWIg5o6n5Yi25Y+w5a6M5oiQ6aaW5qyh5Yid5aeL5YyW77yb5Zyo5o6n5Yi25Y+w6YCJ5oup5pyN5Yqh5YyF77yIc3RhbmRhcmQgPSBuZ2lueCArIG5vZGUgKyBucG0gKyBqYXZhICsgZ2l077yJ5LiA6ZSu5a6J6KOF77yM5Y+v6JC95pys5py677yM5Lmf5Y+v6YCa6L+HIFNTSCDokL3liLDov5znqIvmnLrvvIjlhY0gQWdlbnTvvInjgIIKCj4g6YWN5aWX5LuT5bqT77yaYGtub3Nob3Atd2ViYO+8iOaOp+WItuWPsOWJjeerr++8ieOAgWBrbm9zaG9wLXNlcnZlcmDvvIjniYjmnKznn6Xor4bkuK3lj7DvvInjgIFga25vc2hvcC1zZXJ2ZXItd2ViYO+8iOS4reWPsOeuoeeQhuerr++8ieOAggoKIyMg5oqA5pyv5qCICgpSdXN077yIdG9raW8gKyBheHVtICsgcnVzcWxpdGUgKyBydXNzaO+8iSsgU1FMaXRl77yIV0FM77yJ44CC5pys5LuT5bqT5YaF5ZCr77yaCgotIGBjb250cmFjdHMvdHMvaW5kZXgudHNgIOKAlOKAlCDlm5vkvqflhbHkuqvnmoQgRFRPIOS4jumUmeivr+eggeWlkee6pu+8iOWNleS4gOS6i+Wunuadpea6kO+8jHdlYiDku5PlupPlhoXogZTlkIToh6rnmoTlrZDpm4bvvIkKLSBgc2NyaXB0cy9gIOKAlOKAlCDlronoo4XlvJXlr7zohJrmnKzkuI7mnI3liqHljIXohJrmnKzvvIjmiafooYzkvZPmjIkg5Lit5Y+w6L+U5Zue55qEIGByZXBvL3JlZi9wYXRoL3NoYTI1NmAg5ouJ5Y+W5bm25qCh6aqM77yJCgojIyDmnoTlu7oKCmBgYGJhc2gKY2FyZ28gYnVpbGQgLS1yZWxlYXNlCiMg5Lqn54mpOiB0YXJnZXQvcmVsZWFzZS9rbm9zaG9wKC5leGUpCmBgYAoKIyMg6L+Q6KGMCgpgYGBiYXNoCktTSE9QX0RBVEFfRElSPS4vLmRhdGEgY2FyZ28gcnVuIC0tIHNlcnZlIC0tZGV2IC0tcG9ydCA4ODk5CmBgYAoKfCDlkb3ku6QgfCDor7TmmI4gfAp8LS0tfC0tLXwKfCBga25vc2hvcCBzZXJ2ZSBbLS1jb25maWcgPHlhbWw+XSBbLS1wb3J0IDxuPl0gWy0taG9zdCA8YWRkcj5dIFstLWRldl1gIHwg5ZCv5YqoIFdlYiDmjqfliLblj7AgfAp8IGBrbm9zaG9wIGluc3RhbGwgLS1wYWNrIHN0YW5kYXJkIFstLXNlcnZlciBsb2NhbF1gIHwgQ0xJIOinpuWPkeWuieijheS9nOS4miB8CnwgYGtub3Nob3AgZG9jdG9yYCB8IOeOr+Wig+iHquajgO+8iHJvb3TjgIFzeXN0ZW1k44CB55uu5b2V44CB5Lit5Y+w6L+e6YCa77yJIHwKfCBga25vc2hvcCByZXNldC1wYXNzd29yZGAgfCDkuqTkupLlvI/ph43nva7nrqHnkIblkZjlr4bnoIEgfAp8IGBrbm9zaG9wIHZlcnNpb25gIHwg5omT5Y2w54mI5pysIHwKCummluasoeWQr+WKqOS8muWGmeWFpem7mOiupCBgY29uZmlnLnlhbWxg77yIYGNhdGFsb2cuYmFzZVVybGDjgIFgc2NyaXB0cy5yZWZgIOetie+8ie+8jOS/ruaUueWQjumHjeWQr+eUn+aViOOAggoKIyMg6YWN572u77yIWUFNTO+8iQoKYGBgeWFtbApzZXJ2ZXI6CiAgaG9zdDogMC4wLjAuMAogIHBvcnQ6IDg4OTkKY2F0YWxvZzoKICBiYXNlVXJsOiAiaHR0cDovL2xvY2FsaG9zdDo4MDgxIgogIGFwaUtleTogIiR7S1NIT1BfQ0FUQUxPR19LRVl9IgogIHRpbWVvdXRNczogNTAwMAogIGNhY2hlVHRsU2Vjb25kczogMzAwCiAgb2ZmbGluZUZhbGxiYWNrOiB0cnVlCnNjcmlwdHM6CiAgYmFzZVVybDogImh0dHBzOi8vcmF3LmdpdGh1YnVzZXJjb250ZW50LmNvbS9ndXdhbi9rbm9zaG9wIgogIHJlZjogInYwLjQuMiIKICB2ZXJpZnlTaGEyNTY6IHRydWUKc3RvcmFnZToKICBkYXRhRGlyOiAiL3Zhci9saWIva25vc2hvcCIKc2VjdXJpdHk6CiAgc2Vzc2lvblR0bEhvdXJzOiAxMgogIGxvZ2luUmF0ZUxpbWl0OiAiMTAvNW0iCmBgYAoKIyMg5a6J5YWoCgotIOWvhueggSBhcmdvbjJpZO+8m+S8muivnSBDb29raWUgSHR0cE9ubHkgKyBTYW1lU2l0ZT1TdHJpY3TvvIzlj4zmj5DkuqQgQ1NSRgotIFNTSCDlh63mja4gQUVTLTI1Ni1HQ00g6JC95bqT77yM5Li75a+G6ZKlIGBkYXRhRGlyL21hc3Rlci5rZXlg77yIMDYwMO+8ieaIliBgS1NIT1BfTUFTVEVSX0tFWWAKLSBTU0gg5by65Yi2IGhvc3Qga2V5IOaMh+e6ueagoemqjO+8iFNIQTI1Nu+8ie+8jOWPmOabtOWNs+aLkue7nSBgS1NILTMyMDJgCi0g6ISa5pys5Y+q5YWB6K645Zu65a6aIHJlZiArIHNoYTI1Nu+8jOagoemqjOWksei0peWNs+e7iOatouS9nOS4mgoKIyMgTGljZW5zZQoKQXBhY2hlLTIuMAo=
+# knoshop
+
+单机自托管的服务器软件安装器——**执行体**（四个仓库之一）。
+
+一条命令安装自己（systemd 常驻、监听 8899 端口），打开 Web 控制台完成首次初始化；在控制台选择服务包（standard = nginx + node + npm + java + git）一键安装，可落本机，也可通过 SSH 落到远程机（免 Agent）。
+
+> 配套仓库：`knoshop-web`（控制台前端）、`knoshop-server`（版本知识中台）、`knoshop-server-web`（中台管理端）。
+
+## 技术栈
+
+Rust（tokio + axum + rusqlite + russh）+ SQLite（WAL）。本仓库内含：
+
+- `contracts/ts/index.ts` —— 四侧共享的 DTO 与错误码契约（单一事实来源，web 仓库内联各自的子集）
+- `scripts/` —— 安装引导脚本与服务包脚本（执行体按 中台返回的 `repo/ref/path/sha256` 拉取并校验）
+
+## 构建
+
+```bash
+cargo build --release
+# 产物: target/release/knoshop(.exe)
+```
+
+## 运行
+
+```bash
+KSHOP_DATA_DIR=./.data cargo run -- serve --dev --port 8899
+```
+
+| 命令 | 说明 |
+|---|---|
+| `knoshop serve [--config <yaml>] [--port <n>] [--host <addr>] [--dev]` | 启动 Web 控制台 |
+| `knoshop install --pack standard [--server local]` | CLI 触发安装作业 |
+| `knoshop doctor` | 环境自检（root、systemd、目录、中台连通） |
+| `knoshop reset-password` | 交互式重置管理员密码 |
+| `knoshop version` | 打印版本 |
+
+首次启动会写入默认 `config.yaml`（`catalog.baseUrl`、`scripts.ref` 等），修改后重启生效。
+
+## 配置（YAML）
+
+```yaml
+server:
+  host: 0.0.0.0
+  port: 8899
+catalog:
+  baseUrl: "http://localhost:8081"
+  apiKey: "${KSHOP_CATALOG_KEY}"
+  timeoutMs: 5000
+  cacheTtlSeconds: 300
+  offlineFallback: true
+scripts:
+  baseUrl: "https://raw.githubusercontent.com/guwan/knoshop"
+  ref: "v0.4.2"
+  verifySha256: true
+storage:
+  dataDir: "/var/lib/knoshop"
+security:
+  sessionTtlHours: 12
+  loginRateLimit: "10/5m"
+```
+
+## 安全
+
+- 密码 argon2id；会话 Cookie HttpOnly + SameSite=Strict，双提交 CSRF
+- SSH 凭据 AES-256-GCM 落库，主密钥 `dataDir/master.key`（0600）或 `KSHOP_MASTER_KEY`
+- SSH 强制 host key 指纹校验（SHA256），变更即拒绝 `KSH-3202`
+- 脚本只允许固定 ref + sha256，校验失败即终止作业
+
+## License
+
+Apache-2.0

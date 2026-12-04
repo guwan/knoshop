@@ -1,1 +1,261 @@
-Ly8hIFlBTUwg6YWN572u5Yqg6L2977ya5pSv5oyBIGAke0VOVjpkZWZhdWx0fWAg5o+S5YC877yM6aaW5qyh5ZCv5Yqo6JC955uY6buY6K6k6YWN572u44CCCgp1c2Ugc2VyZGU6OntEZXNlcmlhbGl6ZSwgU2VyaWFsaXplfTsKdXNlIHN0ZDo6cGF0aDo6e1BhdGgsIFBhdGhCdWZ9Owp1c2Ugc3RkOjpzeW5jOjpBcmM7CgojW2Rlcml2ZShEZWJ1ZywgQ2xvbmUsIFNlcmlhbGl6ZSwgRGVzZXJpYWxpemUsIERlZmF1bHQpXQojW3NlcmRlKGRlZmF1bHQpXQpwdWIgc3RydWN0IFNlcnZlckNvbmZpZyB7CiAgICBwdWIgaG9zdDogU3RyaW5nLAogICAgcHViIHBvcnQ6IHUxNiwKICAgICNbc2VyZGUocmVuYW1lID0gInB1YmxpY1VybCIpXQogICAgcHViIHB1YmxpY191cmw6IFN0cmluZywKfQoKI1tkZXJpdmUoRGVidWcsIENsb25lLCBTZXJpYWxpemUsIERlc2VyaWFsaXplLCBEZWZhdWx0KV0KI1tzZXJkZShkZWZhdWx0KV0KcHViIHN0cnVjdCBDYXRhbG9nQ29uZmlnIHsKICAgICNbc2VyZGUocmVuYW1lID0gImJhc2VVcmwiKV0KICAgIHB1YiBiYXNlX3VybDogU3RyaW5nLAogICAgI1tzZXJkZShyZW5hbWUgPSAiYXBpS2V5IildCiAgICBwdWIgYXBpX2tleTogU3RyaW5nLAogICAgI1tzZXJkZShyZW5hbWUgPSAidGltZW91dE1zIildCiAgICBwdWIgdGltZW91dF9tczogdTY0LAogICAgI1tzZXJkZShyZW5hbWUgPSAiY2FjaGVUdGxTZWNvbmRzIildCiAgICBwdWIgY2FjaGVfdHRsX3NlY29uZHM6IHU2NCwKICAgICNbc2VyZGUocmVuYW1lID0gIm9mZmxpbmVGYWxsYmFjayIpXQogICAgcHViIG9mZmxpbmVfZmFsbGJhY2s6IGJvb2wsCn0KCiNbZGVyaXZlKERlYnVnLCBDbG9uZSwgU2VyaWFsaXplLCBEZXNlcmlhbGl6ZSwgRGVmYXVsdCldCiNbc2VyZGUoZGVmYXVsdCldCnB1YiBzdHJ1Y3QgU2NyaXB0c0NvbmZpZyB7CiAgICAjW3NlcmRlKHJlbmFtZSA9ICJiYXNlVXJsIildCiAgICBwdWIgYmFzZV91cmw6IFN0cmluZywKICAgICNbc2VyZGUocmVuYW1lID0gInJlZiIpXQogICAgcHViIHNjcmlwdF9yZWY6IFN0cmluZywKICAgICNbc2VyZGUocmVuYW1lID0gInZlcmlmeVNoYTI1NiIpXQogICAgcHViIHZlcmlmeV9zaGEyNTY6IGJvb2wsCn0KCiNbZGVyaXZlKERlYnVnLCBDbG9uZSwgU2VyaWFsaXplLCBEZXNlcmlhbGl6ZSwgRGVmYXVsdCldCiNbc2VyZGUoZGVmYXVsdCldCnB1YiBzdHJ1Y3QgU3RvcmFnZUNvbmZpZyB7CiAgICAjW3NlcmRlKHJlbmFtZSA9ICJkYXRhRGlyIildCiAgICBwdWIgZGF0YV9kaXI6IFBhdGhCdWYsCn0KCiNbZGVyaXZlKERlYnVnLCBDbG9uZSwgU2VyaWFsaXplLCBEZXNlcmlhbGl6ZSwgRGVmYXVsdCldCiNbc2VyZGUoZGVmYXVsdCldCnB1YiBzdHJ1Y3QgU2VjdXJpdHlDb25maWcgewogICAgI1tzZXJkZShyZW5hbWUgPSAic2Vzc2lvblR0bEhvdXJzIildCiAgICBwdWIgc2Vzc2lvbl90dGxfaG91cnM6IHU2NCwKICAgICNbc2VyZGUocmVuYW1lID0gImxvZ2luUmF0ZUxpbWl0IildCiAgICBwdWIgbG9naW5fcmF0ZV9saW1pdDogU3RyaW5nLAogICAgI1tzZXJkZShyZW5hbWUgPSAiYWxsb3dSZW1vdGVXaXRob3V0VGxzIildCiAgICBwdWIgYWxsb3dfcmVtb3RlX3dpdGhvdXRfdGxzOiBib29sLAp9CgojW2Rlcml2ZShEZWJ1ZywgQ2xvbmUsIFNlcmlhbGl6ZSwgRGVzZXJpYWxpemUsIERlZmF1bHQpXQojW3NlcmRlKGRlZmF1bHQpXQpwdWIgc3RydWN0IEFwcENvbmZpZyB7CiAgICBwdWIgc2VydmVyOiBTZXJ2ZXJDb25maWcsCiAgICBwdWIgY2F0YWxvZzogQ2F0YWxvZ0NvbmZpZywKICAgIHB1YiBzY3JpcHRzOiBTY3JpcHRzQ29uZmlnLAogICAgcHViIHN0b3JhZ2U6IFN0b3JhZ2VDb25maWcsCiAgICBwdWIgc2VjdXJpdHk6IFNlY3VyaXR5Q29uZmlnLAogICAgI1tzZXJkZShza2lwKV0KICAgIHB1YiBkZXY6IGJvb2wsCn0KCnB1YiBmbiBkZWZhdWx0cygpIC0+IEFwcENvbmZpZyB7CiAgICBsZXQgZGF0YV9kaXIgPSBzdGQ6OmVudjo6dmFyKCJLU0hPUF9EQVRBX0RJUiIpCiAgICAgICAgLm1hcChQYXRoQnVmOjpmcm9tKQogICAgICAgIC51bndyYXBfb3JfZWxzZSh8X3wgUGF0aEJ1Zjo6ZnJvbSgiLmRhdGEiKSk7CiAgICBBcHBDb25maWcgewogICAgICAgIHNlcnZlcjogU2VydmVyQ29uZmlnIHsKICAgICAgICAgICAgaG9zdDogIjAuMC4wLjAiLmludG8oKSwKICAgICAgICAgICAgcG9ydDogODg5OSwKICAgICAgICAgICAgcHVibGljX3VybDogU3RyaW5nOjpuZXcoKSwKICAgICAgICB9LAogICAgICAgIGNhdGFsb2c6IENhdGFsb2dDb25maWcgewogICAgICAgICAgICBiYXNlX3VybDogImh0dHBzOi8vY2F0YWxvZy5leGFtcGxlLmNvbSIuaW50bygpLAogICAgICAgICAgICBhcGlfa2V5OiBTdHJpbmc6Om5ldygpLAogICAgICAgICAgICB0aW1lb3V0X21zOiA1MDAwLAogICAgICAgICAgICBjYWNoZV90dGxfc2Vjb25kczogMzAwLAogICAgICAgICAgICBvZmZsaW5lX2ZhbGxiYWNrOiB0cnVlLAogICAgICAgIH0sCiAgICAgICAgc2NyaXB0czogU2NyaXB0c0NvbmZpZyB7CiAgICAgICAgICAgIGJhc2VfdXJsOiAiaHR0cHM6Ly9yYXcuZ2l0aHVidXNlcmNvbnRlbnQuY29tL2d1d2FuL2tub3Nob3AiLmludG8oKSwKICAgICAgICAgICAgc2NyaXB0X3JlZjogInYwLjQuMiIuaW50bygpLAogICAgICAgICAgICB2ZXJpZnlfc2hhMjU2OiB0cnVlLAogICAgICAgIH0sCiAgICAgICAgc3RvcmFnZTogU3RvcmFnZUNvbmZpZyB7CiAgICAgICAgICAgIGRhdGFfZGlyOiBkYXRhX2Rpci5jbG9uZSgpLAogICAgICAgIH0sCiAgICAgICAgc2VjdXJpdHk6IFNlY3VyaXR5Q29uZmlnIHsKICAgICAgICAgICAgc2Vzc2lvbl90dGxfaG91cnM6IDEyLAogICAgICAgICAgICBsb2dpbl9yYXRlX2xpbWl0OiAiMTAvNW0iLmludG8oKSwKICAgICAgICAgICAgYWxsb3dfcmVtb3RlX3dpdGhvdXRfdGxzOiBmYWxzZSwKICAgICAgICB9LAogICAgICAgIGRldjogZmFsc2UsCiAgICB9Cn0KCmZuIHN1YnN0aXR1dGVfZW52KHJhdzogJnN0cikgLT4gU3RyaW5nIHsKICAgIGxldCBtdXQgb3V0ID0gU3RyaW5nOjp3aXRoX2NhcGFjaXR5KHJhdy5sZW4oKSk7CiAgICBsZXQgYnl0ZXMgPSByYXcuYXNfYnl0ZXMoKTsKICAgIGxldCBtdXQgaSA9IDA7CiAgICB3aGlsZSBpIDwgYnl0ZXMubGVuKCkgewogICAgICAgIGlmIGJ5dGVzW2ldID09IGInJCcgJiYgaSArIDEgPCBieXRlcy5sZW4oKSAmJiBieXRlc1tpICsgMV0gPT0gYid7JyB7CiAgICAgICAgICAgIGlmIGxldCBTb21lKGVuZCkgPSByYXdbaSArIDIuLl0uZmluZCgnfScpIHsKICAgICAgICAgICAgICAgIGxldCBleHByID0gJnJhd1tpICsgMi4uaSArIDIgKyBlbmRdOwogICAgICAgICAgICAgICAgbGV0IChuYW1lLCBmYWxsYmFjaykgPSBtYXRjaCBleHByLnNwbGl0X29uY2UoJzonKSB7CiAgICAgICAgICAgICAgICAgICAgU29tZSgobiwgZikpID0+IChuLCBTb21lKGYpKSwKICAgICAgICAgICAgICAgICAgICBOb25lID0+IChleHByLCBOb25lKSwKICAgICAgICAgICAgICAgIH07CiAgICAgICAgICAgICAgICBtYXRjaCBzdGQ6OmVudjo6dmFyKG5hbWUpIHsKICAgICAgICAgICAgICAgICAgICBPayh2YWx1ZSkgPT4gb3V0LnB1c2hfc3RyKCZ2YWx1ZSksCiAgICAgICAgICAgICAgICAgICAgRXJyKF8pID0+IHsKICAgICAgICAgICAgICAgICAgICAgICAgaWYgbGV0IFNvbWUoZmFsbGJhY2spID0gZmFsbGJhY2sgewogICAgICAgICAgICAgICAgICAgICAgICAgICAgb3V0LnB1c2hfc3RyKGZhbGxiYWNrKTsKICAgICAgICAgICAgICAgICAgICAgICAgfQogICAgICAgICAgICAgICAgICAgIH0KICAgICAgICAgICAgICAgIH0KICAgICAgICAgICAgICAgIGkgKz0gMiArIGVuZCArIDE7CiAgICAgICAgICAgICAgICBjb250aW51ZTsKICAgICAgICAgICAgfQogICAgICAgIH0KICAgICAgICBsZXQgY2ggPSByYXdbaS4uXS5jaGFycygpLm5leHQoKS51bndyYXAoKTsKICAgICAgICBvdXQucHVzaChjaCk7CiAgICAgICAgaSArPSBjaC5sZW5fdXRmOCgpOwogICAgfQogICAgb3V0Cn0KCnB1YiBmbiBjb25maWdfcGF0aChleHBsaWNpdDogT3B0aW9uPCZzdHI+KSAtPiBQYXRoQnVmIHsKICAgIGlmIGxldCBTb21lKHApID0gZXhwbGljaXQgewogICAgICAgIHJldHVybiBQYXRoQnVmOjpmcm9tKHApOwogICAgfQogICAgaWYgbGV0IE9rKHApID0gc3RkOjplbnY6OnZhcigiS1NIT1BfQ09ORklHIikgewogICAgICAgIHJldHVybiBQYXRoQnVmOjpmcm9tKHApOwogICAgfQogICAgUGF0aDo6bmV3KCZkZWZhdWx0cygpLnN0b3JhZ2UuZGF0YV9kaXIpLmpvaW4oImNvbmZpZy55YW1sIikKfQoKcHViIGZuIGxvYWQoCiAgICBleHBsaWNpdDogT3B0aW9uPCZzdHI+LAogICAgb3ZlcnJpZGVzOiBBcHBDb25maWcsCikgLT4gY3JhdGU6OmVycm9yOjpBcHBSZXN1bHQ8QXJjPEFwcENvbmZpZz4+IHsKICAgIGxldCBwYXRoID0gY29uZmlnX3BhdGgoZXhwbGljaXQpOwogICAgbGV0IG11dCBjb25maWcgPSBkZWZhdWx0cygpOwogICAgaWYgcGF0aC5leGlzdHMoKSB7CiAgICAgICAgbGV0IHJhdyA9IHN0ZDo6ZnM6OnJlYWRfdG9fc3RyaW5nKCZwYXRoKT87CiAgICAgICAgbGV0IHN1YnN0aXR1dGVkID0gc3Vic3RpdHV0ZV9lbnYoJnJhdyk7CiAgICAgICAgbGV0IHBhcnNlZDogQXBwQ29uZmlnID0gc2VyZGVfeWFtbDo6ZnJvbV9zdHIoJnN1YnN0aXR1dGVkKT87CiAgICAgICAgY29uZmlnID0gbWVyZ2UoY29uZmlnLCBwYXJzZWQpOwogICAgfQogICAgY29uZmlnLnN0b3JhZ2UuZGF0YV9kaXIgPSBzdGQ6OmVudjo6dmFyKCJLU0hPUF9EQVRBX0RJUiIpCiAgICAgICAgLm1hcChQYXRoQnVmOjpmcm9tKQogICAgICAgIC51bndyYXBfb3IoY29uZmlnLnN0b3JhZ2UuZGF0YV9kaXIpOwogICAgY29uZmlnID0gbWVyZ2UoY29uZmlnLCBvdmVycmlkZXMpOwogICAgc3RkOjpmczo6Y3JlYXRlX2Rpcl9hbGwoJmNvbmZpZy5zdG9yYWdlLmRhdGFfZGlyKT87CiAgICBpZiAhcGF0aC5leGlzdHMoKSB7CiAgICAgICAgaWYgbGV0IFNvbWUocGFyZW50KSA9IHBhdGgucGFyZW50KCkgewogICAgICAgICAgICBzdGQ6OmZzOjpjcmVhdGVfZGlyX2FsbChwYXJlbnQpPzsKICAgICAgICB9CiAgICAgICAgc3RkOjpmczo6d3JpdGUoJnBhdGgsIHNlcmRlX3lhbWw6OnRvX3N0cmluZygmY29uZmlnKT8pPzsKICAgIH0KICAgIE9rKEFyYzo6bmV3KGNvbmZpZykpCn0KCmZuIG1lcmdlKGJhc2U6IEFwcENvbmZpZywgb3ZlcjogQXBwQ29uZmlnKSAtPiBBcHBDb25maWcgewogICAgQXBwQ29uZmlnIHsKICAgICAgICBzZXJ2ZXI6IFNlcnZlckNvbmZpZyB7CiAgICAgICAgICAgIGhvc3Q6IGlmIG92ZXIuc2VydmVyLmhvc3QuaXNfZW1wdHkoKSB7CiAgICAgICAgICAgICAgICBiYXNlLnNlcnZlci5ob3N0CiAgICAgICAgICAgIH0gZWxzZSB7CiAgICAgICAgICAgICAgICBvdmVyLnNlcnZlci5ob3N0CiAgICAgICAgICAgIH0sCiAgICAgICAgICAgIHBvcnQ6IGlmIG92ZXIuc2VydmVyLnBvcnQgPT0gMCB7CiAgICAgICAgICAgICAgICBiYXNlLnNlcnZlci5wb3J0CiAgICAgICAgICAgIH0gZWxzZSB7CiAgICAgICAgICAgICAgICBvdmVyLnNlcnZlci5wb3J0CiAgICAgICAgICAgIH0sCiAgICAgICAgICAgIHB1YmxpY191cmw6IG92ZXIuc2VydmVyLnB1YmxpY191cmwsCiAgICAgICAgfSwKICAgICAgICBjYXRhbG9nOiBDYXRhbG9nQ29uZmlnIHsKICAgICAgICAgICAgYmFzZV91cmw6IGlmIG92ZXIuY2F0YWxvZy5iYXNlX3VybC5pc19lbXB0eSgpIHsKICAgICAgICAgICAgICAgIGJhc2UuY2F0YWxvZy5iYXNlX3VybAogICAgICAgICAgICB9IGVsc2UgewogICAgICAgICAgICAgICAgb3Zlci5jYXRhbG9nLmJhc2VfdXJsCiAgICAgICAgICAgIH0sCiAgICAgICAgICAgIGFwaV9rZXk6IGlmIG92ZXIuY2F0YWxvZy5hcGlfa2V5LmlzX2VtcHR5KCkgewogICAgICAgICAgICAgICAgYmFzZS5jYXRhbG9nLmFwaV9rZXkKICAgICAgICAgICAgfSBlbHNlIHsKICAgICAgICAgICAgICAgIG92ZXIuY2F0YWxvZy5hcGlfa2V5CiAgICAgICAgICAgIH0sCiAgICAgICAgICAgIHRpbWVvdXRfbXM6IGlmIG92ZXIuY2F0YWxvZy50aW1lb3V0X21zID09IDAgewogICAgICAgICAgICAgICAgYmFzZS5jYXRhbG9nLnRpbWVvdXRfbXMKICAgICAgICAgICAgfSBlbHNlIHsKICAgICAgICAgICAgICAgIG92ZXIuY2F0YWxvZy50aW1lb3V0X21zCiAgICAgICAgICAgIH0sCiAgICAgICAgICAgIGNhY2hlX3R0bF9zZWNvbmRzOiBpZiBvdmVyLmNhdGFsb2cuY2FjaGVfdHRsX3NlY29uZHMgPT0gMCB7CiAgICAgICAgICAgICAgICBiYXNlLmNhdGFsb2cuY2FjaGVfdHRsX3NlY29uZHMKICAgICAgICAgICAgfSBlbHNlIHsKICAgICAgICAgICAgICAgIG92ZXIuY2F0YWxvZy5jYWNoZV90dGxfc2Vjb25kcwogICAgICAgICAgICB9LAogICAgICAgICAgICBvZmZsaW5lX2ZhbGxiYWNrOiBpZiAhb3Zlci5jYXRhbG9nLm9mZmxpbmVfZmFsbGJhY2sgewogICAgICAgICAgICAgICAgYmFzZS5jYXRhbG9nLm9mZmxpbmVfZmFsbGJhY2sKICAgICAgICAgICAgfSBlbHNlIHsKICAgICAgICAgICAgICAgIG92ZXIuY2F0YWxvZy5vZmZsaW5lX2ZhbGxiYWNrCiAgICAgICAgICAgIH0sCiAgICAgICAgfSwKICAgICAgICBzY3JpcHRzOiBTY3JpcHRzQ29uZmlnIHsKICAgICAgICAgICAgYmFzZV91cmw6IGlmIG92ZXIuc2NyaXB0cy5iYXNlX3VybC5pc19lbXB0eSgpIHsKICAgICAgICAgICAgICAgIGJhc2Uuc2NyaXB0cy5iYXNlX3VybAogICAgICAgICAgICB9IGVsc2UgewogICAgICAgICAgICAgICAgb3Zlci5zY3JpcHRzLmJhc2VfdXJsCiAgICAgICAgICAgIH0sCiAgICAgICAgICAgIHNjcmlwdF9yZWY6IGlmIG92ZXIuc2NyaXB0cy5zY3JpcHRfcmVmLmlzX2VtcHR5KCkgewogICAgICAgICAgICAgICAgYmFzZS5zY3JpcHRzLnNjcmlwdF9yZWYKICAgICAgICAgICAgfSBlbHNlIHsKICAgICAgICAgICAgICAgIG92ZXIuc2NyaXB0cy5zY3JpcHRfcmVmCiAgICAgICAgICAgIH0sCiAgICAgICAgICAgIHZlcmlmeV9zaGEyNTY6IGlmICFvdmVyLnNjcmlwdHMudmVyaWZ5X3NoYTI1NiB7CiAgICAgICAgICAgICAgICBiYXNlLnNjcmlwdHMudmVyaWZ5X3NoYTI1NgogICAgICAgICAgICB9IGVsc2UgewogICAgICAgICAgICAgICAgb3Zlci5zY3JpcHRzLnZlcmlmeV9zaGEyNTYKICAgICAgICAgICAgfSwKICAgICAgICB9LAogICAgICAgIHN0b3JhZ2U6IFN0b3JhZ2VDb25maWcgewogICAgICAgICAgICBkYXRhX2RpcjogaWYgb3Zlci5zdG9yYWdlLmRhdGFfZGlyLmFzX29zX3N0cigpLmlzX2VtcHR5KCkgewogICAgICAgICAgICAgICAgYmFzZS5zdG9yYWdlLmRhdGFfZGlyCiAgICAgICAgICAgIH0gZWxzZSB7CiAgICAgICAgICAgICAgICBvdmVyLnN0b3JhZ2UuZGF0YV9kaXIKICAgICAgICAgICAgfSwKICAgICAgICB9LAogICAgICAgIHNlY3VyaXR5OiBTZWN1cml0eUNvbmZpZyB7CiAgICAgICAgICAgIHNlc3Npb25fdHRsX2hvdXJzOiBpZiBvdmVyLnNlY3VyaXR5LnNlc3Npb25fdHRsX2hvdXJzID09IDAgewogICAgICAgICAgICAgICAgYmFzZS5zZWN1cml0eS5zZXNzaW9uX3R0bF9ob3VycwogICAgICAgICAgICB9IGVsc2UgewogICAgICAgICAgICAgICAgb3Zlci5zZWN1cml0eS5zZXNzaW9uX3R0bF9ob3VycwogICAgICAgICAgICB9LAogICAgICAgICAgICBsb2dpbl9yYXRlX2xpbWl0OiBpZiBvdmVyLnNlY3VyaXR5LmxvZ2luX3JhdGVfbGltaXQuaXNfZW1wdHkoKSB7CiAgICAgICAgICAgICAgICBiYXNlLnNlY3VyaXR5LmxvZ2luX3JhdGVfbGltaXQKICAgICAgICAgICAgfSBlbHNlIHsKICAgICAgICAgICAgICAgIG92ZXIuc2VjdXJpdHkubG9naW5fcmF0ZV9saW1pdAogICAgICAgICAgICB9LAogICAgICAgICAgICBhbGxvd19yZW1vdGVfd2l0aG91dF90bHM6IG92ZXIuc2VjdXJpdHkuYWxsb3dfcmVtb3RlX3dpdGhvdXRfdGxzCiAgICAgICAgICAgICAgICB8fCBiYXNlLnNlY3VyaXR5LmFsbG93X3JlbW90ZV93aXRob3V0X3RscywKICAgICAgICB9LAogICAgICAgIGRldjogb3Zlci5kZXYgfHwgYmFzZS5kZXYsCiAgICB9Cn0KCnB1YiBmbiBwZXJzaXN0KGNvbmZpZzogJkFwcENvbmZpZykgLT4gY3JhdGU6OmVycm9yOjpBcHBSZXN1bHQ8KCk+IHsKICAgIGxldCBwYXRoID0gY29uZmlnX3BhdGgoTm9uZSk7CiAgICBzdGQ6OmZzOjp3cml0ZShwYXRoLCBzZXJkZV95YW1sOjp0b19zdHJpbmcoY29uZmlnKT8pPzsKICAgIE9rKCgpKQp9Cg==
+//! YAML 配置加载：支持 `${ENV:default}` 插值，首次启动落盘默认配置。
+
+use serde::{Deserialize, Serialize};
+use std::path::{Path, PathBuf};
+use std::sync::Arc;
+
+#[derive(Debug, Clone, Serialize, Deserialize, Default)]
+#[serde(default)]
+pub struct ServerConfig {
+    pub host: String,
+    pub port: u16,
+    #[serde(rename = "publicUrl")]
+    pub public_url: String,
+}
+
+#[derive(Debug, Clone, Serialize, Deserialize, Default)]
+#[serde(default)]
+pub struct CatalogConfig {
+    #[serde(rename = "baseUrl")]
+    pub base_url: String,
+    #[serde(rename = "apiKey")]
+    pub api_key: String,
+    #[serde(rename = "timeoutMs")]
+    pub timeout_ms: u64,
+    #[serde(rename = "cacheTtlSeconds")]
+    pub cache_ttl_seconds: u64,
+    #[serde(rename = "offlineFallback")]
+    pub offline_fallback: bool,
+}
+
+#[derive(Debug, Clone, Serialize, Deserialize, Default)]
+#[serde(default)]
+pub struct ScriptsConfig {
+    #[serde(rename = "baseUrl")]
+    pub base_url: String,
+    #[serde(rename = "ref")]
+    pub script_ref: String,
+    #[serde(rename = "verifySha256")]
+    pub verify_sha256: bool,
+}
+
+#[derive(Debug, Clone, Serialize, Deserialize, Default)]
+#[serde(default)]
+pub struct StorageConfig {
+    #[serde(rename = "dataDir")]
+    pub data_dir: PathBuf,
+}
+
+#[derive(Debug, Clone, Serialize, Deserialize, Default)]
+#[serde(default)]
+pub struct SecurityConfig {
+    #[serde(rename = "sessionTtlHours")]
+    pub session_ttl_hours: u64,
+    #[serde(rename = "loginRateLimit")]
+    pub login_rate_limit: String,
+    #[serde(rename = "allowRemoteWithoutTls")]
+    pub allow_remote_without_tls: bool,
+}
+
+#[derive(Debug, Clone, Serialize, Deserialize, Default)]
+#[serde(default)]
+pub struct AppConfig {
+    pub server: ServerConfig,
+    pub catalog: CatalogConfig,
+    pub scripts: ScriptsConfig,
+    pub storage: StorageConfig,
+    pub security: SecurityConfig,
+    #[serde(skip)]
+    pub dev: bool,
+}
+
+pub fn defaults() -> AppConfig {
+    let data_dir = std::env::var("KSHOP_DATA_DIR")
+        .map(PathBuf::from)
+        .unwrap_or_else(|_| PathBuf::from(".data"));
+    AppConfig {
+        server: ServerConfig {
+            host: "0.0.0.0".into(),
+            port: 8899,
+            public_url: String::new(),
+        },
+        catalog: CatalogConfig {
+            base_url: "https://catalog.example.com".into(),
+            api_key: String::new(),
+            timeout_ms: 5000,
+            cache_ttl_seconds: 300,
+            offline_fallback: true,
+        },
+        scripts: ScriptsConfig {
+            base_url: "https://raw.githubusercontent.com/guwan/knoshop".into(),
+            script_ref: "v0.4.2".into(),
+            verify_sha256: true,
+        },
+        storage: StorageConfig {
+            data_dir: data_dir.clone(),
+        },
+        security: SecurityConfig {
+            session_ttl_hours: 12,
+            login_rate_limit: "10/5m".into(),
+            allow_remote_without_tls: false,
+        },
+        dev: false,
+    }
+}
+
+fn substitute_env(raw: &str) -> String {
+    let mut out = String::with_capacity(raw.len());
+    let bytes = raw.as_bytes();
+    let mut i = 0;
+    while i < bytes.len() {
+        if bytes[i] == b'$' && i + 1 < bytes.len() && bytes[i + 1] == b'{' {
+            if let Some(end) = raw[i + 2..].find('}') {
+                let expr = &raw[i + 2..i + 2 + end];
+                let (name, fallback) = match expr.split_once(':') {
+                    Some((n, f)) => (n, Some(f)),
+                    None => (expr, None),
+                };
+                match std::env::var(name) {
+                    Ok(value) => out.push_str(&value),
+                    Err(_) => {
+                        if let Some(fallback) = fallback {
+                            out.push_str(fallback);
+                        }
+                    }
+                }
+                i += 2 + end + 1;
+                continue;
+            }
+        }
+        let ch = raw[i..].chars().next().unwrap();
+        out.push(ch);
+        i += ch.len_utf8();
+    }
+    out
+}
+
+pub fn config_path(explicit: Option<&str>) -> PathBuf {
+    if let Some(p) = explicit {
+        return PathBuf::from(p);
+    }
+    if let Ok(p) = std::env::var("KSHOP_CONFIG") {
+        return PathBuf::from(p);
+    }
+    Path::new(&defaults().storage.data_dir).join("config.yaml")
+}
+
+pub fn load(
+    explicit: Option<&str>,
+    overrides: AppConfig,
+) -> crate::error::AppResult<Arc<AppConfig>> {
+    let path = config_path(explicit);
+    let mut config = defaults();
+    if path.exists() {
+        let raw = std::fs::read_to_string(&path)?;
+        let substituted = substitute_env(&raw);
+        let parsed: AppConfig = serde_yaml::from_str(&substituted)?;
+        config = merge(config, parsed);
+    }
+    config.storage.data_dir = std::env::var("KSHOP_DATA_DIR")
+        .map(PathBuf::from)
+        .unwrap_or(config.storage.data_dir);
+    config = merge(config, overrides);
+    std::fs::create_dir_all(&config.storage.data_dir)?;
+    if !path.exists() {
+        if let Some(parent) = path.parent() {
+            std::fs::create_dir_all(parent)?;
+        }
+        std::fs::write(&path, serde_yaml::to_string(&config)?)?;
+    }
+    Ok(Arc::new(config))
+}
+
+fn merge(base: AppConfig, over: AppConfig) -> AppConfig {
+    AppConfig {
+        server: ServerConfig {
+            host: if over.server.host.is_empty() {
+                base.server.host
+            } else {
+                over.server.host
+            },
+            port: if over.server.port == 0 {
+                base.server.port
+            } else {
+                over.server.port
+            },
+            public_url: over.server.public_url,
+        },
+        catalog: CatalogConfig {
+            base_url: if over.catalog.base_url.is_empty() {
+                base.catalog.base_url
+            } else {
+                over.catalog.base_url
+            },
+            api_key: if over.catalog.api_key.is_empty() {
+                base.catalog.api_key
+            } else {
+                over.catalog.api_key
+            },
+            timeout_ms: if over.catalog.timeout_ms == 0 {
+                base.catalog.timeout_ms
+            } else {
+                over.catalog.timeout_ms
+            },
+            cache_ttl_seconds: if over.catalog.cache_ttl_seconds == 0 {
+                base.catalog.cache_ttl_seconds
+            } else {
+                over.catalog.cache_ttl_seconds
+            },
+            offline_fallback: if !over.catalog.offline_fallback {
+                base.catalog.offline_fallback
+            } else {
+                over.catalog.offline_fallback
+            },
+        },
+        scripts: ScriptsConfig {
+            base_url: if over.scripts.base_url.is_empty() {
+                base.scripts.base_url
+            } else {
+                over.scripts.base_url
+            },
+            script_ref: if over.scripts.script_ref.is_empty() {
+                base.scripts.script_ref
+            } else {
+                over.scripts.script_ref
+            },
+            verify_sha256: if !over.scripts.verify_sha256 {
+                base.scripts.verify_sha256
+            } else {
+                over.scripts.verify_sha256
+            },
+        },
+        storage: StorageConfig {
+            data_dir: if over.storage.data_dir.as_os_str().is_empty() {
+                base.storage.data_dir
+            } else {
+                over.storage.data_dir
+            },
+        },
+        security: SecurityConfig {
+            session_ttl_hours: if over.security.session_ttl_hours == 0 {
+                base.security.session_ttl_hours
+            } else {
+                over.security.session_ttl_hours
+            },
+            login_rate_limit: if over.security.login_rate_limit.is_empty() {
+                base.security.login_rate_limit
+            } else {
+                over.security.login_rate_limit
+            },
+            allow_remote_without_tls: over.security.allow_remote_without_tls
+                || base.security.allow_remote_without_tls,
+        },
+        dev: over.dev || base.dev,
+    }
+}
+
+pub fn persist(config: &AppConfig) -> crate::error::AppResult<()> {
+    let path = config_path(None);
+    std::fs::write(path, serde_yaml::to_string(config)?)?;
+    Ok(())
+}

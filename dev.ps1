@@ -1,1 +1,76 @@
-IyBrbm9zaG9wIOacrOWcsOW8gOWPkeWQr+WKqOiEmuacrAojIOeUqOazle+8mgojICAgLlxkZXYucHMxICAgICAgICAgICAgIyDkuqTkupLor6Lpl67mmK/lkKbmiZPljIXliY3nq6/vvIjpu5jorqTmmK/vvInvvIznhLblkI7lkK/liqgKIyAgIC5cZGV2LnBzMSAtV2ViICAgICAgICMg6Lez6L+H6K+i6Zeu77yM55u05o6l5omT5YyF5YmN56uv5YaN5ZCv5YqoCiMgICAuXGRldi5wczEgLU5vV2ViICAgICAjIOi3s+i/h+ivoumXru+8jOS4jeaJk+WMhe+8jOebtOaOpeWQr+WKqAojICAgLlxkZXYucHMxIC1Qb3J0IDkwMDAgLUJpbmRIb3N0IDAuMC4wLjAKW0NtZGxldEJpbmRpbmcoKV0KcGFyYW0oCiAgICBbaW50XSRQb3J0ID0gODg5OSwKICAgIFtzdHJpbmddJEJpbmRIb3N0ID0gJzEyNy4wLjAuMScsCiAgICBbc3dpdGNoXSRXZWIsICAgICAjIOW8uuWItuaJk+WMheWJjeerrwogICAgW3N3aXRjaF0kTm9XZWIgICAgIyDlvLrliLbot7Pov4fliY3nq68KKQoKJEVycm9yQWN0aW9uUHJlZmVyZW5jZSA9ICdTdG9wJwokUmVwb1Jvb3QgID0gJFBTU2NyaXB0Um9vdAokV2ViRGlyICAgID0gSm9pbi1QYXRoIChTcGxpdC1QYXRoIC1QYXJlbnQgJFJlcG9Sb290KSAna25vc2hvcC13ZWInCiRBc3NldHNXZWIgPSBKb2luLVBhdGggJFJlcG9Sb290ICdhc3NldHNcd2ViJwpTZXQtTG9jYXRpb24gJFJlcG9Sb290CgpmdW5jdGlvbiBUZXN0LUNvbW1hbmQoW3N0cmluZ10kTmFtZSkgewogICAgW2Jvb2xdKEdldC1Db21tYW5kICROYW1lIC1FcnJvckFjdGlvbiBTaWxlbnRseUNvbnRpbnVlKQp9CgojIC0tLS0gMSkg5piv5ZCm5omT5YyFIGtub3Nob3Atd2ViIOi1hOa6kO+8iOm7mOiupOaYr++8iSAtLS0tCiRkb1dlYiA9ICR0cnVlCmlmICgkTm9XZWIpIHsKICAgICRkb1dlYiA9ICRmYWxzZQp9CmVsc2VpZiAoLW5vdCAkV2ViKSB7CiAgICAkYW5zd2VyID0gUmVhZC1Ib3N0ICfmmK/lkKbmiZPljIUga25vc2hvcC13ZWIg5YmN56uv6LWE5rqQ5YiwIGFzc2V0cy93ZWLvvJ9bWS9uXScKICAgIGlmICgkYW5zd2VyIC1tYXRjaCAnXltuTl0nKSB7ICRkb1dlYiA9ICRmYWxzZSB9Cn0KCmlmICgkZG9XZWIgLWFuZCAtbm90IChUZXN0LVBhdGggKEpvaW4tUGF0aCAkV2ViRGlyICdwYWNrYWdlLmpzb24nKSkpIHsKICAgIFdyaXRlLVdhcm5pbmcgIuacquaJvuWIsOWJjeerr+W3peeoiyAkV2ViRGlyIO+8jOi3s+i/h+aJk+WMhe+8iOWwhuS9v+eUqOeOsOaciSBhc3NldHMvd2Vi77yM6Iul5pyJ77yJIgogICAgJGRvV2ViID0gJGZhbHNlCn0KaWYgKCRkb1dlYiAtYW5kIC1ub3QgKFRlc3QtQ29tbWFuZCAncG5wbScpKSB7CiAgICBXcml0ZS1XYXJuaW5nICfmnKrmib7liLAgcG5wbSDlkb3ku6TvvIzot7Pov4fmiZPljIXvvIjlsIbkvb/nlKjnjrDmnIkgYXNzZXRzL3dlYu+8jOiLpeacie+8iScKICAgICRkb1dlYiA9ICRmYWxzZQp9CgppZiAoJGRvV2ViKSB7CiAgICBXcml0ZS1Ib3N0ICc9PT4gcG5wbSBidWlsZCAoa25vc2hvcC13ZWIpIC4uLicKICAgIFB1c2gtTG9jYXRpb24gJFdlYkRpcgogICAgdHJ5IHsKICAgICAgICBwbnBtIGJ1aWxkCiAgICAgICAgaWYgKCRMQVNURVhJVENPREUgLW5lIDApIHsgdGhyb3cgInBucG0gYnVpbGQg5aSx6LSl77yI6YCA5Ye656CBICRMQVNURVhJVENPREXvvIkiIH0KICAgIH0KICAgIGZpbmFsbHkgeyBQb3AtTG9jYXRpb24gfQoKICAgIGlmICgtbm90IChUZXN0LVBhdGggKEpvaW4tUGF0aCAkV2ViRGlyICdkaXN0XGluZGV4Lmh0bWwnKSkpIHsKICAgICAgICB0aHJvdyAn5YmN56uv5p6E5bu65Lqn54mp57y65aSx77yaa25vc2hvcC13ZWIvZGlzdC9pbmRleC5odG1sJwogICAgfQoKICAgIE5ldy1JdGVtIC1JdGVtVHlwZSBEaXJlY3RvcnkgLUZvcmNlIC1QYXRoICRBc3NldHNXZWIgfCBPdXQtTnVsbAogICAgR2V0LUNoaWxkSXRlbSAkQXNzZXRzV2ViIC1Gb3JjZSAtRXJyb3JBY3Rpb24gU2lsZW50bHlDb250aW51ZSB8CiAgICAgICAgRm9yRWFjaC1PYmplY3QgeyBSZW1vdmUtSXRlbSAtTGl0ZXJhbFBhdGggJF8uRnVsbE5hbWUgLVJlY3Vyc2UgLUZvcmNlIH0KICAgIENvcHktSXRlbSAoSm9pbi1QYXRoICRXZWJEaXIgJ2Rpc3RcKicpICRBc3NldHNXZWIgLVJlY3Vyc2UgLUZvcmNlCiAgICBXcml0ZS1Ib3N0ICI9PT4g5YmN56uv6LWE5rqQ5bey5omT5YyF5YiwICRBc3NldHNXZWIiCn0KCmlmICgtbm90IChUZXN0LVBhdGggKEpvaW4tUGF0aCAkQXNzZXRzV2ViICdpbmRleC5odG1sJykpKSB7CiAgICBXcml0ZS1XYXJuaW5nICdhc3NldHMvd2ViIOS4reayoeacieWJjeerr+i1hOa6kO+8jOacjeWKoeWPr+WQr+WKqOS9humhtemdoumcgOi1sOWJjeerryBkZXYgc2VydmVy77yIcG5wbSBkZXbvvIknCn0KCiMgLS0tLSAyKSDlkK/liqgga25vc2hvcCAtLS0tCmlmICgtbm90IChUZXN0LUNvbW1hbmQgJ2NhcmdvJykpIHsKICAgIFdyaXRlLUVycm9yICfmnKrmib7liLAgY2FyZ2/vvIzor7flhYjlronoo4UgUnVzdCDlt6Xlhbfpk77vvIhydXN0dXDvvIknCiAgICBleGl0IDEKfQoKV3JpdGUtSG9zdCAiPT0+IGNhcmdvIHJ1biAtLSBzZXJ2ZSAtLWRldiAtLWhvc3QgJEJpbmRIb3N0IC0tcG9ydCAkUG9ydCIKY2FyZ28gcnVuIC0tIHNlcnZlIC0tZGV2IC0taG9zdCAkQmluZEhvc3QgLS1wb3J0ICRQb3J0CmV4aXQgJExBU1RFWElUQ09ERQo=
+# knoshop 本地开发启动脚本
+# 用法：
+#   .\dev.ps1            # 交互询问是否打包前端（默认是），然后启动
+#   .\dev.ps1 -Web       # 跳过询问，直接打包前端再启动
+#   .\dev.ps1 -NoWeb     # 跳过询问，不打包，直接启动
+#   .\dev.ps1 -Port 9000 -BindHost 0.0.0.0
+[CmdletBinding()]
+param(
+    [int]$Port = 8899,
+    [string]$BindHost = '127.0.0.1',
+    [switch]$Web,     # 强制打包前端
+    [switch]$NoWeb    # 强制跳过前端
+)
+
+$ErrorActionPreference = 'Stop'
+$RepoRoot  = $PSScriptRoot
+$WebDir    = Join-Path (Split-Path -Parent $RepoRoot) 'knoshop-web'
+$AssetsWeb = Join-Path $RepoRoot 'assets\web'
+Set-Location $RepoRoot
+
+function Test-Command([string]$Name) {
+    [bool](Get-Command $Name -ErrorAction SilentlyContinue)
+}
+
+# ---- 1) 是否打包 knoshop-web 资源（默认是） ----
+$doWeb = $true
+if ($NoWeb) {
+    $doWeb = $false
+}
+elseif (-not $Web) {
+    $answer = Read-Host '是否打包 knoshop-web 前端资源到 assets/web？[Y/n]'
+    if ($answer -match '^[nN]') { $doWeb = $false }
+}
+
+if ($doWeb -and -not (Test-Path (Join-Path $WebDir 'package.json'))) {
+    Write-Warning "未找到前端工程 $WebDir ，跳过打包（将使用现有 assets/web，若有）"
+    $doWeb = $false
+}
+if ($doWeb -and -not (Test-Command 'pnpm')) {
+    Write-Warning '未找到 pnpm 命令，跳过打包（将使用现有 assets/web，若有）'
+    $doWeb = $false
+}
+
+if ($doWeb) {
+    Write-Host '==> pnpm build (knoshop-web) ...'
+    Push-Location $WebDir
+    try {
+        pnpm build
+        if ($LASTEXITCODE -ne 0) { throw "pnpm build 失败（退出码 $LASTEXITCODE）" }
+    }
+    finally { Pop-Location }
+
+    if (-not (Test-Path (Join-Path $WebDir 'dist\index.html'))) {
+        throw '前端构建产物缺失：knoshop-web/dist/index.html'
+    }
+
+    New-Item -ItemType Directory -Force -Path $AssetsWeb | Out-Null
+    Get-ChildItem $AssetsWeb -Force -ErrorAction SilentlyContinue |
+        ForEach-Object { Remove-Item -LiteralPath $_.FullName -Recurse -Force }
+    Copy-Item (Join-Path $WebDir 'dist\*') $AssetsWeb -Recurse -Force
+    Write-Host "==> 前端资源已打包到 $AssetsWeb"
+}
+
+if (-not (Test-Path (Join-Path $AssetsWeb 'index.html'))) {
+    Write-Warning 'assets/web 中没有前端资源，服务可启动但页面需走前端 dev server（pnpm dev）'
+}
+
+# ---- 2) 启动 knoshop ----
+if (-not (Test-Command 'cargo')) {
+    Write-Error '未找到 cargo，请先安装 Rust 工具链（rustup）'
+    exit 1
+}
+
+Write-Host "==> cargo run -- serve --dev --host $BindHost --port $Port"
+cargo run -- serve --dev --host $BindHost --port $Port
+exit $LASTEXITCODE

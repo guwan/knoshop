@@ -1,1 +1,34 @@
-Ly8hIOW6lOeUqOWFseS6q+S4iuS4i+aWh++8mumFjee9ruOAgeWtmOWCqOOAgeWKoOWvhuOAgeino+aekOWZqOOAgeS9nOS4muS6i+S7tumAmumBk+S4juW5tuWPkeaOp+WItuOAggoKdXNlIGNyYXRlOjpjb25maWc6OkFwcENvbmZpZzsKdXNlIGNyYXRlOjpzZWN1cml0eTo6e1JhdGVMaW1pdGVyLCBTZWNyZXRCb3h9Owp1c2UgY3JhdGU6OnN0b3JlOjpTdG9yZTsKdXNlIHN0ZDo6Y29sbGVjdGlvbnM6Okhhc2hNYXA7CnVzZSBzdGQ6OnN5bmM6OntBcmMsIE11dGV4LCBSd0xvY2t9Owp1c2Ugc3RkOjp0aW1lOjpJbnN0YW50Owp1c2UgdG9raW86OnN5bmM6Onticm9hZGNhc3QsIFNlbWFwaG9yZX07CgpwdWIgc3RydWN0IEN0eCB7CiAgICBwdWIgY29uZmlnOiBSd0xvY2s8QXJjPEFwcENvbmZpZz4+LAogICAgcHViIHN0b3JlOiBBcmM8U3RvcmU+LAogICAgcHViIHNlY3JldF9ib3g6IFNlY3JldEJveCwKICAgIHB1YiByZXNvbHZlcjogY3JhdGU6OmNvcmU6OnJlc29sdmVyOjpSZXNvbHZlciwKICAgIHB1YiBsb2dpbl9saW1pdGVyOiBSYXRlTGltaXRlciwKICAgIHB1YiBzdGFydGVkX2F0OiBJbnN0YW50LAogICAgLy8vIHNlcnZlcklkIOKGkiDmraPlnKjov5DooYznmoQgam9iSWTvvIjlkIzkuIDnm67moIfmnLrlkIzml7blj6rlhYHorrggMSDkuKrkvZzkuJrvvIzmiYvlhowgwqc0LjTvvIkKICAgIHB1YiBwZXJfc2VydmVyOiBNdXRleDxIYXNoTWFwPFN0cmluZywgU3RyaW5nPj4sCiAgICAvLy8g5YWo5bGA5bm25Y+R5LiK6ZmQIDQKICAgIHB1YiBnbG9iYWxfc2xvdHM6IEFyYzxTZW1hcGhvcmU+LAogICAgLy8vIGpvYklkIOKGkiBTU0Ug5bm/5pKt6YCa6YGTCiAgICBwdWIgc2VuZGVyczogTXV0ZXg8SGFzaE1hcDxTdHJpbmcsIGJyb2FkY2FzdDo6U2VuZGVyPGNyYXRlOjpjb250cmFjdHM6OkpvYkV2ZW50Pj4+LAogICAgLy8vIGpvYklkIOKGkiDlj5bmtojpgJrnn6UKICAgIHB1YiBjYW5jZWxzOiBNdXRleDxIYXNoTWFwPFN0cmluZywgQXJjPHRva2lvOjpzeW5jOjpOb3RpZnk+Pj4sCn0KCnB1YiB0eXBlIEFwcFN0YXRlID0gQXJjPEN0eD47CgppbXBsIEN0eCB7CiAgICBwdWIgZm4gY29uZmlnKCZzZWxmKSAtPiBBcmM8QXBwQ29uZmlnPiB7CiAgICAgICAgc2VsZi5jb25maWcucmVhZCgpLnVud3JhcCgpLmNsb25lKCkKICAgIH0KfQo=
+//! 应用共享上下文：配置、存储、加密、解析器、作业事件通道与并发控制。
+
+use crate::config::AppConfig;
+use crate::security::{RateLimiter, SecretBox};
+use crate::store::Store;
+use std::collections::HashMap;
+use std::sync::{Arc, Mutex, RwLock};
+use std::time::Instant;
+use tokio::sync::{broadcast, Semaphore};
+
+pub struct Ctx {
+    pub config: RwLock<Arc<AppConfig>>,
+    pub store: Arc<Store>,
+    pub secret_box: SecretBox,
+    pub resolver: crate::core::resolver::Resolver,
+    pub login_limiter: RateLimiter,
+    pub started_at: Instant,
+    /// serverId → 正在运行的 jobId（同一目标机同时只允许 1 个作业，手册 §4.4）
+    pub per_server: Mutex<HashMap<String, String>>,
+    /// 全局并发上限 4
+    pub global_slots: Arc<Semaphore>,
+    /// jobId → SSE 广播通道
+    pub senders: Mutex<HashMap<String, broadcast::Sender<crate::contracts::JobEvent>>>,
+    /// jobId → 取消通知
+    pub cancels: Mutex<HashMap<String, Arc<tokio::sync::Notify>>>,
+}
+
+pub type AppState = Arc<Ctx>;
+
+impl Ctx {
+    pub fn config(&self) -> Arc<AppConfig> {
+        self.config.read().unwrap().clone()
+    }
+}

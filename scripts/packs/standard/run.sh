@@ -1,1 +1,13 @@
-IyEvdXNyL2Jpbi9lbnYgYmFzaApzZXQgLUVldW8gcGlwZWZhaWwKCiMg6L+c56iL5omn6KGM5YWl5Y+j5qih5p2/77ya55SxIGtub3Nob3Ag6YCa6L+HIFNGVFAg5LiK5Lyg5YiwIC90bXAva25vc2hvcC08am9iSWQ+LyDlkI7miafooYzjgIIKY2QgIi90bXAva25vc2hvcC0ke0tTSE9QX0pPQl9JRH0iCmV4cG9ydCBLU0hPUF9KT0JfSUQgS1NIT1BfUEFDS19DT0RFIEtTSE9QX1BMQU5fRklMRT0uL3BsYW4uanNvbgpleHBvcnQgS1NIT1BfT1NfRkFNSUxZIEtTSE9QX09TX1ZFUlNJT04gS1NIT1BfQVJDSCBLU0hPUF9EUllfUlVOIEtTSE9QX0ZPUkNFCgppZiBbICIke0tTSE9QX1NVRE9fTU9ERTotbm9wYXNzd2R9IiA9ICJwYXNzd29yZCIgXTsgdGhlbgogICMg5a+G56CB5Y+q57uPIHN0ZGluIOS8oOWFpeWGheWtmO+8jOS4jeiQveebmOOAgeS4jei/m+aXpeW/l+OAggogIGV4ZWMgc3VkbyAtUyBiYXNoIC4vaW5zdGFsbC5zaApmaQpleGVjIHN1ZG8gLW4gYmFzaCAuL2luc3RhbGwuc2gK
+#!/usr/bin/env bash
+set -Eeuo pipefail
+
+# 远程执行入口模板：由 knoshop 通过 SFTP 上传到 /tmp/knoshop-<jobId>/ 后执行。
+cd "/tmp/knoshop-${KSHOP_JOB_ID}"
+export KSHOP_JOB_ID KSHOP_PACK_CODE KSHOP_PLAN_FILE=./plan.json
+export KSHOP_OS_FAMILY KSHOP_OS_VERSION KSHOP_ARCH KSHOP_DRY_RUN KSHOP_FORCE
+
+if [ "${KSHOP_SUDO_MODE:-nopasswd}" = "password" ]; then
+  # 密码只经 stdin 传入内存，不落盘、不进日志。
+  exec sudo -S bash ./install.sh
+fi
+exec sudo -n bash ./install.sh

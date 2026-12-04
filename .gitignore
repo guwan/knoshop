@@ -1,1 +1,9 @@
-L3RhcmdldAovLmRhdGEKL2RhdGEKYXNzZXRzL3dlYi8KKi5kYgoqLmRiLXNobQoqLmRiLXdhbAptYXN0ZXIua2V5CmZpcnN0LXJ1bi50b2tlbgo=
+/target
+/.data
+/data
+assets/web/
+*.db
+*.db-shm
+*.db-wal
+master.key
+first-run.token

@@ -1,1 +1,211 @@
-Ly8hIOeJiOacrOino+aekO+8muiwg+eUqOS4reWPsCAvYXBpL3YxL3Jlc29sdmXvvIzluKblhoXlrZggVFRMIOe8k+WtmOS4jiBTUUxpdGUg56a757q/5b+r54Wn6ZmN57qn44CCCgp1c2UgY3JhdGU6OmNvbmZpZzo6QXBwQ29uZmlnOwp1c2UgY3JhdGU6OmNvbnRyYWN0czo6e09zRmluZ2VycHJpbnQsIFBhY2tJbmZvLCBSZXNvbHZlUmVzcG9uc2V9Owp1c2UgY3JhdGU6OmVycm9yOjp7QXBwRXJyb3IsIEFwcFJlc3VsdCwgQ09ERV9DQVRBTE9HX1VOQVZBSUxBQkxFfTsKdXNlIGNyYXRlOjpzdG9yZTo6U3RvcmU7CnVzZSBzdGQ6OmNvbGxlY3Rpb25zOjpIYXNoTWFwOwp1c2Ugc3RkOjpzeW5jOjp7QXJjLCBNdXRleH07CnVzZSBzdGQ6OnRpbWU6OntEdXJhdGlvbiwgSW5zdGFudH07CgpwdWIgc3RydWN0IFJlc29sdmVyIHsKICAgIG1lbW9yeTogTXV0ZXg8SGFzaE1hcDxTdHJpbmcsIChSZXNvbHZlUmVzcG9uc2UsIEluc3RhbnQpPj4sCiAgICBzdG9yZTogQXJjPFN0b3JlPiwKICAgIGh0dHA6IHJlcXdlc3Q6OkNsaWVudCwKfQoKcHViIGZuIG5vcm1hbGl6ZV9hcmNoKGFyY2g6ICZzdHIpIC0+ICYnc3RhdGljIHN0ciB7CiAgICBtYXRjaCBhcmNoIHsKICAgICAgICAiYWFyY2g2NCIgfCAiYXJtNjQiID0+ICJhcm02NCIsCiAgICAgICAgIng4Nl82NCIgfCAiYW1kNjQiID0+ICJ4ODZfNjQiLAogICAgICAgIF8gPT4gImFueSIsCiAgICB9Cn0KCmltcGwgUmVzb2x2ZXIgewogICAgcHViIGZuIG5ldyhzdG9yZTogQXJjPFN0b3JlPikgLT4gU2VsZiB7CiAgICAgICAgU2VsZiB7CiAgICAgICAgICAgIG1lbW9yeTogTXV0ZXg6Om5ldyhIYXNoTWFwOjpuZXcoKSksCiAgICAgICAgICAgIHN0b3JlLAogICAgICAgICAgICBodHRwOiByZXF3ZXN0OjpDbGllbnQ6Om5ldygpLAogICAgICAgIH0KICAgIH0KCiAgICBwdWIgYXN5bmMgZm4gcmVzb2x2ZSgKICAgICAgICAmc2VsZiwKICAgICAgICBjb25maWc6ICZBcHBDb25maWcsCiAgICAgICAgZmluZ2VycHJpbnQ6ICZPc0ZpbmdlcnByaW50LAogICAgICAgIHBhY2tfY29kZTogJnN0ciwKICAgICAgICBvdmVycmlkZXM6ICZIYXNoTWFwPFN0cmluZywgU3RyaW5nPiwKICAgICkgLT4gQXBwUmVzdWx0PFJlc29sdmVSZXNwb25zZT4gewogICAgICAgIGxldCBrZXkgPSBTZWxmOjpjYWNoZV9rZXkoZmluZ2VycHJpbnQsIHBhY2tfY29kZSwgb3ZlcnJpZGVzKTsKICAgICAgICBsZXQgdHRsID0gRHVyYXRpb246OmZyb21fc2Vjcyhjb25maWcuY2F0YWxvZy5jYWNoZV90dGxfc2Vjb25kcy5tYXgoMSkpOwoKICAgICAgICBpZiBsZXQgU29tZSgodmFsdWUsIGF0KSkgPSBzZWxmLm1lbW9yeS5sb2NrKCkudW53cmFwKCkuZ2V0KCZrZXkpIHsKICAgICAgICAgICAgaWYgYXQuZWxhcHNlZCgpIDwgdHRsIHsKICAgICAgICAgICAgICAgIGxldCBtdXQgY2FjaGVkID0gdmFsdWUuY2xvbmUoKTsKICAgICAgICAgICAgICAgIGNhY2hlZC5jYWNoZWQgPSB0cnVlOwogICAgICAgICAgICAgICAgcmV0dXJuIE9rKGNhY2hlZCk7CiAgICAgICAgICAgIH0KICAgICAgICB9CgogICAgICAgIG1hdGNoIHNlbGYuZmV0Y2goY29uZmlnLCBmaW5nZXJwcmludCwgcGFja19jb2RlLCBvdmVycmlkZXMpLmF3YWl0IHsKICAgICAgICAgICAgT2sodmFsdWUpID0+IHsKICAgICAgICAgICAgICAgIHNlbGYubWVtb3J5CiAgICAgICAgICAgICAgICAgICAgLmxvY2soKQogICAgICAgICAgICAgICAgICAgIC51bndyYXAoKQogICAgICAgICAgICAgICAgICAgIC5pbnNlcnQoa2V5LmNsb25lKCksICh2YWx1ZS5jbG9uZSgpLCBJbnN0YW50Ojpub3coKSkpOwogICAgICAgICAgICAgICAgbGV0IF8gPSBzZWxmLnN0b3JlLnB1dF9yZXNvbHZlX3NuYXBzaG90KAogICAgICAgICAgICAgICAgICAgICZrZXksCiAgICAgICAgICAgICAgICAgICAgJnNlcmRlX2pzb246OnRvX3N0cmluZygmdmFsdWUpPywKICAgICAgICAgICAgICAgICAgICAmY3JhdGU6OnN0b3JlOjpub3dfaXNvKCksCiAgICAgICAgICAgICAgICApOwogICAgICAgICAgICAgICAgT2sodmFsdWUpCiAgICAgICAgICAgIH0KICAgICAgICAgICAgRXJyKGVycm9yKSA9PiB7CiAgICAgICAgICAgICAgICB0cmFjaW5nOjp3YXJuIShrZXkgPSAla2V5LCBlcnJvciA9ICVlcnJvciwgImNhdGFsb2cgcmVzb2x2ZSBmYWlsZWQiKTsKICAgICAgICAgICAgICAgIGlmIGNvbmZpZy5jYXRhbG9nLm9mZmxpbmVfZmFsbGJhY2sgewogICAgICAgICAgICAgICAgICAgIGlmIGxldCBTb21lKCh2YWx1ZSwgXykpID0gc2VsZi5tZW1vcnkubG9jaygpLnVud3JhcCgpLmdldCgma2V5KSB7CiAgICAgICAgICAgICAgICAgICAgICAgIGxldCBtdXQgY2FjaGVkID0gdmFsdWUuY2xvbmUoKTsKICAgICAgICAgICAgICAgICAgICAgICAgY2FjaGVkLmNhY2hlZCA9IHRydWU7CiAgICAgICAgICAgICAgICAgICAgICAgIHJldHVybiBPayhjYWNoZWQpOwogICAgICAgICAgICAgICAgICAgIH0KICAgICAgICAgICAgICAgICAgICBpZiBsZXQgT2soU29tZShzbmFwc2hvdCkpID0gc2VsZi5zdG9yZS5nZXRfcmVzb2x2ZV9zbmFwc2hvdCgma2V5KSB7CiAgICAgICAgICAgICAgICAgICAgICAgIGlmIGxldCBPayh2YWx1ZSkgPSBzZXJkZV9qc29uOjpmcm9tX3N0cjo6PFJlc29sdmVSZXNwb25zZT4oJnNuYXBzaG90KSB7CiAgICAgICAgICAgICAgICAgICAgICAgICAgICBsZXQgbXV0IGNhY2hlZCA9IHZhbHVlOwogICAgICAgICAgICAgICAgICAgICAgICAgICAgY2FjaGVkLmNhY2hlZCA9IHRydWU7CiAgICAgICAgICAgICAgICAgICAgICAgICAgICByZXR1cm4gT2soY2FjaGVkKTsKICAgICAgICAgICAgICAgICAgICAgICAgfQogICAgICAgICAgICAgICAgICAgIH0KICAgICAgICAgICAgICAgIH0KICAgICAgICAgICAgICAgIEVycihlcnJvcikKICAgICAgICAgICAgfQogICAgICAgIH0KICAgIH0KCiAgICBhc3luYyBmbiBmZXRjaCgKICAgICAgICAmc2VsZiwKICAgICAgICBjb25maWc6ICZBcHBDb25maWcsCiAgICAgICAgZmluZ2VycHJpbnQ6ICZPc0ZpbmdlcnByaW50LAogICAgICAgIHBhY2tfY29kZTogJnN0ciwKICAgICAgICBvdmVycmlkZXM6ICZIYXNoTWFwPFN0cmluZywgU3RyaW5nPiwKICAgICkgLT4gQXBwUmVzdWx0PFJlc29sdmVSZXNwb25zZT4gewogICAgICAgIGxldCBiYXNlID0gcmVxd2VzdDo6VXJsOjpwYXJzZSgmY29uZmlnLmNhdGFsb2cuYmFzZV91cmwpCiAgICAgICAgICAgIC5tYXBfZXJyKHxlfCBBcHBFcnJvcjo6aW50ZXJuYWwoZm9ybWF0ISgiaW52YWxpZCBjYXRhbG9nIGJhc2VVcmw6IHtlfSIpKSk/OwogICAgICAgIGxldCBtdXQgdXJsID0gYmFzZS5qb2luKCIvYXBpL3YxL3Jlc29sdmUiKT87CiAgICAgICAgdXJsLnF1ZXJ5X3BhaXJzX211dCgpCiAgICAgICAgICAgIC5hcHBlbmRfcGFpcigib3NGYW1pbHkiLCAmZmluZ2VycHJpbnQuZmFtaWx5KQogICAgICAgICAgICAuYXBwZW5kX3BhaXIoIm9zVmVyc2lvbiIsICZmaW5nZXJwcmludC52ZXJzaW9uKQogICAgICAgICAgICAuYXBwZW5kX3BhaXIoImFyY2giLCAmbm9ybWFsaXplX2FyY2goJmZpbmdlcnByaW50LmFyY2gpKQogICAgICAgICAgICAuYXBwZW5kX3BhaXIoInBhY2tDb2RlIiwgcGFja19jb2RlKTsKICAgICAgICBpZiAhb3ZlcnJpZGVzLmlzX2VtcHR5KCkgewogICAgICAgICAgICB1cmwucXVlcnlfcGFpcnNfbXV0KCkKICAgICAgICAgICAgICAgIC5hcHBlbmRfcGFpcigib3ZlcnJpZGVzIiwgJnNlcmRlX2pzb246OnRvX3N0cmluZyhvdmVycmlkZXMpPyk7CiAgICAgICAgfQoKICAgICAgICBsZXQgcmVzcG9uc2UgPSBzZWxmCiAgICAgICAgICAgIC5odHRwCiAgICAgICAgICAgIC5nZXQodXJsKQogICAgICAgICAgICAudGltZW91dChEdXJhdGlvbjo6ZnJvbV9taWxsaXMoY29uZmlnLmNhdGFsb2cudGltZW91dF9tcy5tYXgoMSkpKQogICAgICAgICAgICAuaGVhZGVyKCJYLUFwaS1LZXkiLCAmY29uZmlnLmNhdGFsb2cuYXBpX2tleSkKICAgICAgICAgICAgLnNlbmQoKQogICAgICAgICAgICAuYXdhaXQ7CgogICAgICAgIGxldCByZXNwb25zZSA9IG1hdGNoIHJlc3BvbnNlIHsKICAgICAgICAgICAgT2socmVzcG9uc2UpID0+IHJlc3BvbnNlLAogICAgICAgICAgICBFcnIoZXJyb3IpID0+IHsKICAgICAgICAgICAgICAgIHJldHVybiBFcnIoQXBwRXJyb3I6Om5ldygKICAgICAgICAgICAgICAgICAgICBheHVtOjpodHRwOjpTdGF0dXNDb2RlOjpTRVJWSUNFX1VOQVZBSUxBQkxFLAogICAgICAgICAgICAgICAgICAgIENPREVfQ0FUQUxPR19VTkFWQUlMQUJMRSwKICAgICAgICAgICAgICAgICAgICBmb3JtYXQhKCJjYXRhbG9nIHVucmVhY2hhYmxlOiB7ZXJyb3J9IiksCiAgICAgICAgICAgICAgICApKQogICAgICAgICAgICB9CiAgICAgICAgfTsKCiAgICAgICAgaWYgIXJlc3BvbnNlLnN0YXR1cygpLmlzX3N1Y2Nlc3MoKSB7CiAgICAgICAgICAgIGxldCBzdGF0dXMgPSByZXNwb25zZS5zdGF0dXMoKTsKICAgICAgICAgICAgbGV0IGJvZHk6IFJlc3VsdDxzZXJkZV9qc29uOjpWYWx1ZSwgXz4gPSByZXNwb25zZS5qc29uKCkuYXdhaXQ7CiAgICAgICAgICAgIGxldCAoY29kZSwgbWVzc2FnZSkgPSBtYXRjaCBib2R5IHsKICAgICAgICAgICAgICAgIE9rKHZhbHVlKSA9PiAoCiAgICAgICAgICAgICAgICAgICAgdmFsdWUKICAgICAgICAgICAgICAgICAgICAgICAgLmdldCgiY29kZSIpCiAgICAgICAgICAgICAgICAgICAgICAgIC5hbmRfdGhlbih8dnwgdi5hc19zdHIoKSkKICAgICAgICAgICAgICAgICAgICAgICAgLnVud3JhcF9vcigiS1NILTUzMDEiKQogICAgICAgICAgICAgICAgICAgICAgICAudG9fc3RyaW5nKCksCiAgICAgICAgICAgICAgICAgICAgdmFsdWUKICAgICAgICAgICAgICAgICAgICAgICAgLmdldCgibWVzc2FnZSIpCiAgICAgICAgICAgICAgICAgICAgICAgIC5hbmRfdGhlbih8dnwgdi5hc19zdHIoKSkKICAgICAgICAgICAgICAgICAgICAgICAgLnVud3JhcF9vcigiY2F0YWxvZyBlcnJvciIpCiAgICAgICAgICAgICAgICAgICAgICAgIC50b19zdHJpbmcoKSwKICAgICAgICAgICAgICAgICksCiAgICAgICAgICAgICAgICBFcnIoXykgPT4gKCJLU0gtNTMwMSIudG9fc3RyaW5nKCksIGZvcm1hdCEoImNhdGFsb2cgcmV0dXJuZWQge3N0YXR1c30iKSksCiAgICAgICAgICAgIH07CiAgICAgICAgICAgIGxldCBodHRwX3N0YXR1cyA9IGF4dW06Omh0dHA6OlN0YXR1c0NvZGU6OmZyb21fdTE2KHN0YXR1cy5hc191MTYoKSkKICAgICAgICAgICAgICAgIC51bndyYXBfb3IoYXh1bTo6aHR0cDo6U3RhdHVzQ29kZTo6QkFEX0dBVEVXQVkpOwogICAgICAgICAgICByZXR1cm4gRXJyKAogICAgICAgICAgICAgICAgQXBwRXJyb3I6Om5ldyhodHRwX3N0YXR1cywgJmNvZGUsIG1lc3NhZ2UpLndpdGhfZGV0YWlsKCJwYWNrQ29kZSIsIHBhY2tfY29kZSkKICAgICAgICAgICAgKTsKICAgICAgICB9CgogICAgICAgIHJlc3BvbnNlCiAgICAgICAgICAgIC5qc29uOjo8UmVzb2x2ZVJlc3BvbnNlPigpCiAgICAgICAgICAgIC5hd2FpdAogICAgICAgICAgICAubWFwX2Vycih8ZXwgQXBwRXJyb3I6OmludGVybmFsKGZvcm1hdCEoImludmFsaWQgcmVzb2x2ZSBwYXlsb2FkOiB7ZX0iKSkpCiAgICB9CgogICAgcHViIGFzeW5jIGZuIGxpc3RfcGFja3MoJnNlbGYsIGNvbmZpZzogJkFwcENvbmZpZykgLT4gVmVjPFBhY2tJbmZvPiB7CiAgICAgICAgbGV0IGJhc2UgPSBtYXRjaCByZXF3ZXN0OjpVcmw6OnBhcnNlKCZjb25maWcuY2F0YWxvZy5iYXNlX3VybCkgewogICAgICAgICAgICBPayhiYXNlKSA9PiBiYXNlLAogICAgICAgICAgICBFcnIoXykgPT4gewogICAgICAgICAgICAgICAgcmV0dXJuIHZlYyFbZmFsbGJhY2tfcGFjaygpXTsKICAgICAgICAgICAgfQogICAgICAgIH07CiAgICAgICAgbGV0IHVybCA9IG1hdGNoIGJhc2Uuam9pbigiL2FwaS92MS9wYWNrcyIpIHsKICAgICAgICAgICAgT2sodXJsKSA9PiB1cmwsCiAgICAgICAgICAgIEVycihfKSA9PiByZXR1cm4gdmVjIVtmYWxsYmFja19wYWNrKCldLAogICAgICAgIH07CiAgICAgICAgbGV0IHJlc3BvbnNlID0gc2VsZgogICAgICAgICAgICAuaHR0cAogICAgICAgICAgICAuZ2V0KHVybCkKICAgICAgICAgICAgLnRpbWVvdXQoRHVyYXRpb246OmZyb21fbWlsbGlzKGNvbmZpZy5jYXRhbG9nLnRpbWVvdXRfbXMubWF4KDEpKSkKICAgICAgICAgICAgLmhlYWRlcigiWC1BcGktS2V5IiwgJmNvbmZpZy5jYXRhbG9nLmFwaV9rZXkpCiAgICAgICAgICAgIC5zZW5kKCkKICAgICAgICAgICAgLmF3YWl0OwogICAgICAgIG1hdGNoIHJlc3BvbnNlIHsKICAgICAgICAgICAgT2socmVzcG9uc2UpIGlmIHJlc3BvbnNlLnN0YXR1cygpLmlzX3N1Y2Nlc3MoKSA9PiByZXNwb25zZQogICAgICAgICAgICAgICAgLmpzb246OjxWZWM8UGFja0luZm8+PigpCiAgICAgICAgICAgICAgICAuYXdhaXQKICAgICAgICAgICAgICAgIC51bndyYXBfb3JfZWxzZSh8X3wgdmVjIVtmYWxsYmFja19wYWNrKCldKSwKICAgICAgICAgICAgXyA9PiB2ZWMhW2ZhbGxiYWNrX3BhY2soKV0sCiAgICAgICAgfQogICAgfQoKICAgIHB1YiBmbiBjbGVhcigmc2VsZikgewogICAgICAgIHNlbGYubWVtb3J5LmxvY2soKS51bndyYXAoKS5jbGVhcigpOwogICAgfQoKICAgIGZuIGNhY2hlX2tleSgKICAgICAgICBmaW5nZXJwcmludDogJk9zRmluZ2VycHJpbnQsCiAgICAgICAgcGFja19jb2RlOiAmc3RyLAogICAgICAgIG92ZXJyaWRlczogJkhhc2hNYXA8U3RyaW5nLCBTdHJpbmc+LAogICAgKSAtPiBTdHJpbmcgewogICAgICAgIGxldCBtdXQgc3VmZml4OiBWZWM8U3RyaW5nPiA9IG92ZXJyaWRlcy5pdGVyKCkubWFwKHwoaywgdil8IGZvcm1hdCEoIntrfT17dn0iKSkuY29sbGVjdCgpOwogICAgICAgIHN1ZmZpeC5zb3J0KCk7CiAgICAgICAgZm9ybWF0ISgKICAgICAgICAgICAgInt9fHt9fHt9fHt9fHt9IiwKICAgICAgICAgICAgZmluZ2VycHJpbnQuZmFtaWx5LnRvX2xvd2VyY2FzZSgpLAogICAgICAgICAgICBmaW5nZXJwcmludC52ZXJzaW9uLAogICAgICAgICAgICBub3JtYWxpemVfYXJjaCgmZmluZ2VycHJpbnQuYXJjaCksCiAgICAgICAgICAgIHBhY2tfY29kZS50b19sb3dlcmNhc2UoKSwKICAgICAgICAgICAgc3VmZml4LmpvaW4oIiwiKQogICAgICAgICkKICAgIH0KfQoKZm4gZmFsbGJhY2tfcGFjaygpIC0+IFBhY2tJbmZvIHsKICAgIFBhY2tJbmZvIHsKICAgICAgICBjb2RlOiAic3RhbmRhcmQiLmludG8oKSwKICAgICAgICBuYW1lOiAi5qCH5YeGIFdlYiDmnI3liqHljIUiLmludG8oKSwKICAgICAgICBkZXNjcmlwdGlvbjogU29tZSgibmdpbnggKyBub2RlICsgbnBtICsgamF2YSArIGdpdCIuaW50bygpKSwKICAgIH0KfQo=
+//! 版本解析：调用中台 /api/v1/resolve，带内存 TTL 缓存与 SQLite 离线快照降级。
+
+use crate::config::AppConfig;
+use crate::contracts::{OsFingerprint, PackInfo, ResolveResponse};
+use crate::error::{AppError, AppResult, CODE_CATALOG_UNAVAILABLE};
+use crate::store::Store;
+use std::collections::HashMap;
+use std::sync::{Arc, Mutex};
+use std::time::{Duration, Instant};
+
+pub struct Resolver {
+    memory: Mutex<HashMap<String, (ResolveResponse, Instant)>>,
+    store: Arc<Store>,
+    http: reqwest::Client,
+}
+
+pub fn normalize_arch(arch: &str) -> &'static str {
+    match arch {
+        "aarch64" | "arm64" => "arm64",
+        "x86_64" | "amd64" => "x86_64",
+        _ => "any",
+    }
+}
+
+impl Resolver {
+    pub fn new(store: Arc<Store>) -> Self {
+        Self {
+            memory: Mutex::new(HashMap::new()),
+            store,
+            http: reqwest::Client::new(),
+        }
+    }
+
+    pub async fn resolve(
+        &self,
+        config: &AppConfig,
+        fingerprint: &OsFingerprint,
+        pack_code: &str,
+        overrides: &HashMap<String, String>,
+    ) -> AppResult<ResolveResponse> {
+        let key = Self::cache_key(fingerprint, pack_code, overrides);
+        let ttl = Duration::from_secs(config.catalog.cache_ttl_seconds.max(1));
+
+        if let Some((value, at)) = self.memory.lock().unwrap().get(&key) {
+            if at.elapsed() < ttl {
+                let mut cached = value.clone();
+                cached.cached = true;
+                return Ok(cached);
+            }
+        }
+
+        match self.fetch(config, fingerprint, pack_code, overrides).await {
+            Ok(value) => {
+                self.memory
+                    .lock()
+                    .unwrap()
+                    .insert(key.clone(), (value.clone(), Instant::now()));
+                let _ = self.store.put_resolve_snapshot(
+                    &key,
+                    &serde_json::to_string(&value)?,
+                    &crate::store::now_iso(),
+                );
+                Ok(value)
+            }
+            Err(error) => {
+                tracing::warn!(key = %key, error = %error, "catalog resolve failed");
+                if config.catalog.offline_fallback {
+                    if let Some((value, _)) = self.memory.lock().unwrap().get(&key) {
+                        let mut cached = value.clone();
+                        cached.cached = true;
+                        return Ok(cached);
+                    }
+                    if let Ok(Some(snapshot)) = self.store.get_resolve_snapshot(&key) {
+                        if let Ok(value) = serde_json::from_str::<ResolveResponse>(&snapshot) {
+                            let mut cached = value;
+                            cached.cached = true;
+                            return Ok(cached);
+                        }
+                    }
+                }
+                Err(error)
+            }
+        }
+    }
+
+    async fn fetch(
+        &self,
+        config: &AppConfig,
+        fingerprint: &OsFingerprint,
+        pack_code: &str,
+        overrides: &HashMap<String, String>,
+    ) -> AppResult<ResolveResponse> {
+        let base = reqwest::Url::parse(&config.catalog.base_url)
+            .map_err(|e| AppError::internal(format!("invalid catalog baseUrl: {e}")))?;
+        let mut url = base.join("/api/v1/resolve")?;
+        url.query_pairs_mut()
+            .append_pair("osFamily", &fingerprint.family)
+            .append_pair("osVersion", &fingerprint.version)
+            .append_pair("arch", &normalize_arch(&fingerprint.arch))
+            .append_pair("packCode", pack_code);
+        if !overrides.is_empty() {
+            url.query_pairs_mut()
+                .append_pair("overrides", &serde_json::to_string(overrides)?);
+        }
+
+        let response = self
+            .http
+            .get(url)
+            .timeout(Duration::from_millis(config.catalog.timeout_ms.max(1)))
+            .header("X-Api-Key", &config.catalog.api_key)
+            .send()
+            .await;
+
+        let response = match response {
+            Ok(response) => response,
+            Err(error) => {
+                return Err(AppError::new(
+                    axum::http::StatusCode::SERVICE_UNAVAILABLE,
+                    CODE_CATALOG_UNAVAILABLE,
+                    format!("catalog unreachable: {error}"),
+                ))
+            }
+        };
+
+        if !response.status().is_success() {
+            let status = response.status();
+            let body: Result<serde_json::Value, _> = response.json().await;
+            let (code, message) = match body {
+                Ok(value) => (
+                    value
+                        .get("code")
+                        .and_then(|v| v.as_str())
+                        .unwrap_or("KSH-5301")
+                        .to_string(),
+                    value
+                        .get("message")
+                        .and_then(|v| v.as_str())
+                        .unwrap_or("catalog error")
+                        .to_string(),
+                ),
+                Err(_) => ("KSH-5301".to_string(), format!("catalog returned {status}")),
+            };
+            let http_status = axum::http::StatusCode::from_u16(status.as_u16())
+                .unwrap_or(axum::http::StatusCode::BAD_GATEWAY);
+            return Err(
+                AppError::new(http_status, &code, message).with_detail("packCode", pack_code)
+            );
+        }
+
+        response
+            .json::<ResolveResponse>()
+            .await
+            .map_err(|e| AppError::internal(format!("invalid resolve payload: {e}")))
+    }
+
+    pub async fn list_packs(&self, config: &AppConfig) -> Vec<PackInfo> {
+        let base = match reqwest::Url::parse(&config.catalog.base_url) {
+            Ok(base) => base,
+            Err(_) => {
+                return vec![fallback_pack()];
+            }
+        };
+        let url = match base.join("/api/v1/packs") {
+            Ok(url) => url,
+            Err(_) => return vec![fallback_pack()],
+        };
+        let response = self
+            .http
+            .get(url)
+            .timeout(Duration::from_millis(config.catalog.timeout_ms.max(1)))
+            .header("X-Api-Key", &config.catalog.api_key)
+            .send()
+            .await;
+        match response {
+            Ok(response) if response.status().is_success() => response
+                .json::<Vec<PackInfo>>()
+                .await
+                .unwrap_or_else(|_| vec![fallback_pack()]),
+            _ => vec![fallback_pack()],
+        }
+    }
+
+    pub fn clear(&self) {
+        self.memory.lock().unwrap().clear();
+    }
+
+    fn cache_key(
+        fingerprint: &OsFingerprint,
+        pack_code: &str,
+        overrides: &HashMap<String, String>,
+    ) -> String {
+        let mut suffix: Vec<String> = overrides.iter().map(|(k, v)| format!("{k}={v}")).collect();
+        suffix.sort();
+        format!(
+            "{}|{}|{}|{}|{}",
+            fingerprint.family.to_lowercase(),
+            fingerprint.version,
+            normalize_arch(&fingerprint.arch),
+            pack_code.to_lowercase(),
+            suffix.join(",")
+        )
+    }
+}
+
+fn fallback_pack() -> PackInfo {
+    PackInfo {
+        code: "standard".into(),
+        name: "标准 Web 服务包".into(),
+        description: Some("nginx + node + npm + java + git".into()),
+    }
+}

@@ -1,1 +1,625 @@
-Ly8hIFNRTGl0ZSDlrZjlgqjvvIhXQUzvvInvvJrotKblj7fjgIHkvJror53jgIHmnI3liqHlmajjgIHkvZzkuJrjgIHml6Xlv5fjgIHorr7nva7jgIHlrqHorqHkuI7op6PmnpDlv6vnhafjgIIKCnVzZSBjcmF0ZTo6Y29udHJhY3RzOjp7Sm9iSW5mbywgSm9iU3RhdHVzLCBKb2JTdGVwLCBMb2dFdmVudCwgU2VydmVySW5mb307CnVzZSBjcmF0ZTo6ZXJyb3I6OkFwcFJlc3VsdDsKdXNlIHJ1c3FsaXRlOjp7cGFyYW1zLCBDb25uZWN0aW9uLCBPcHRpb25hbEV4dGVuc2lvbiwgUm93fTsKdXNlIHN0ZDo6cGF0aDo6UGF0aDsKdXNlIHN0ZDo6c3luYzo6TXV0ZXg7Cgpjb25zdCBEREw6ICZzdHIgPSByIyIKQ1JFQVRFIFRBQkxFIElGIE5PVCBFWElTVFMgdXNlciAoCiAgaWQgVEVYVCBQUklNQVJZIEtFWSwgdXNlcm5hbWUgVEVYVCBOT1QgTlVMTCBVTklRVUUsIHBhc3N3b3JkX2hhc2ggVEVYVCBOT1QgTlVMTCwKICByb2xlIFRFWFQgTk9UIE5VTEwgREVGQVVMVCAnYWRtaW4nLCBjcmVhdGVkX2F0IFRFWFQgTk9UIE5VTEwKKTsKQ1JFQVRFIFRBQkxFIElGIE5PVCBFWElTVFMgc2Vzc2lvbiAoCiAgaWQgVEVYVCBQUklNQVJZIEtFWSwgdXNlcl9pZCBURVhUIE5PVCBOVUxMIFJFRkVSRU5DRVMgdXNlcihpZCksIHRva2VuX2hhc2ggVEVYVCBOT1QgTlVMTCBVTklRVUUsCiAgZXhwaXJlc19hdCBURVhUIE5PVCBOVUxMLCBpcCBURVhULCB1YSBURVhUCik7CkNSRUFURSBUQUJMRSBJRiBOT1QgRVhJU1RTIHNlcnZlciAoCiAgaWQgVEVYVCBQUklNQVJZIEtFWSwgbmFtZSBURVhUIE5PVCBOVUxMLCBraW5kIFRFWFQgTk9UIE5VTEwsIGhvc3QgVEVYVCBOT1QgTlVMTCBERUZBVUxUICcnLAogIHBvcnQgSU5URUdFUiBOT1QgTlVMTCBERUZBVUxUIDIyLCB1c2VybmFtZSBURVhUIE5PVCBOVUxMIERFRkFVTFQgJycsIGF1dGhfdHlwZSBURVhUIE5PVCBOVUxMIERFRkFVTFQgJ25vbmUnLAogIHNlY3JldF9lbmMgVEVYVCwgc3Vkb19tb2RlIFRFWFQgTk9UIE5VTEwgREVGQVVMVCAnbm9wYXNzd2QnLCBob3N0X2tleV9mcCBURVhULAogIHN0YXR1cyBURVhUIE5PVCBOVUxMIERFRkFVTFQgJ3Vua25vd24nLCBsYXN0X2NoZWNrZWRfYXQgVEVYVCwgdGFncyBURVhUIE5PVCBOVUxMIERFRkFVTFQgJ1tdJywKICBmaW5nZXJwcmludCBURVhULCBjcmVhdGVkX2F0IFRFWFQgTk9UIE5VTEwKKTsKQ1JFQVRFIFRBQkxFIElGIE5PVCBFWElTVFMgam9iICgKICBpZCBURVhUIFBSSU1BUlkgS0VZLCBzZXJ2ZXJfaWQgVEVYVCBOT1QgTlVMTCBSRUZFUkVOQ0VTIHNlcnZlcihpZCksIHBhY2tfY29kZSBURVhUIE5PVCBOVUxMLAogIHN0YXR1cyBURVhUIE5PVCBOVUxMIERFRkFVTFQgJ3F1ZXVlZCcsIHBhcmFtc19qc29uIFRFWFQgTk9UIE5VTEwgREVGQVVMVCAne30nLCBleGl0X2NvZGUgSU5URUdFUiwKICBlcnJvciBURVhULCBjcmVhdGVkX2J5IFRFWFQgTk9UIE5VTEwsIGNyZWF0ZWRfYXQgVEVYVCBOT1QgTlVMTCwgc3RhcnRlZF9hdCBURVhULCBmaW5pc2hlZF9hdCBURVhUCik7CkNSRUFURSBUQUJMRSBJRiBOT1QgRVhJU1RTIGpvYl9zdGVwICgKICBpZCBURVhUIFBSSU1BUlkgS0VZLCBqb2JfaWQgVEVYVCBOT1QgTlVMTCBSRUZFUkVOQ0VTIGpvYihpZCksIHNlcSBJTlRFR0VSIE5PVCBOVUxMLAogIGtleSBURVhUIE5PVCBOVUxMLCBsYWJlbCBURVhUIE5PVCBOVUxMLCBzdGF0dXMgVEVYVCBOT1QgTlVMTCBERUZBVUxUICdwZW5kaW5nJywKICBzdGFydGVkX2F0IFRFWFQsIGZpbmlzaGVkX2F0IFRFWFQsIFVOSVFVRShqb2JfaWQsIHNlcSkKKTsKQ1JFQVRFIFRBQkxFIElGIE5PVCBFWElTVFMgam9iX2xvZyAoCiAgaWQgSU5URUdFUiBQUklNQVJZIEtFWSBBVVRPSU5DUkVNRU5ULCBqb2JfaWQgVEVYVCBOT1QgTlVMTCBSRUZFUkVOQ0VTIGpvYihpZCksIHNlcSBJTlRFR0VSIE5PVCBOVUxMLAogIHN0cmVhbSBURVhUIE5PVCBOVUxMLCBsaW5lIFRFWFQgTk9UIE5VTEwsIGxldmVsIFRFWFQsIHRzIFRFWFQgTk9UIE5VTEwsIFVOSVFVRShqb2JfaWQsIHNlcSkKKTsKQ1JFQVRFIElOREVYIElGIE5PVCBFWElTVFMgaWR4X2pvYl9sb2dfam9iIE9OIGpvYl9sb2coam9iX2lkKTsKQ1JFQVRFIElOREVYIElGIE5PVCBFWElTVFMgaWR4X2pvYl9zZXJ2ZXIgT04gam9iKHNlcnZlcl9pZCk7CkNSRUFURSBUQUJMRSBJRiBOT1QgRVhJU1RTIHNldHRpbmcgKGtleSBURVhUIFBSSU1BUlkgS0VZLCB2YWx1ZSBURVhUIE5PVCBOVUxMKTsKQ1JFQVRFIFRBQkxFIElGIE5PVCBFWElTVFMgYXVkaXRfbG9nICgKICBpZCBURVhUIFBSSU1BUlkgS0VZLCBhY3RvciBURVhUIE5PVCBOVUxMLCBhY3Rpb24gVEVYVCBOT1QgTlVMTCwgdGFyZ2V0IFRFWFQgTk9UIE5VTEwsCiAgZGV0YWlsX2pzb24gVEVYVCwgdHMgVEVYVCBOT1QgTlVMTAopOwpDUkVBVEUgVEFCTEUgSUYgTk9UIEVYSVNUUyByZXNvbHZlX2NhY2hlICgKICBrZXkgVEVYVCBQUklNQVJZIEtFWSwgcGF5bG9hZCBURVhUIE5PVCBOVUxMLCBmZXRjaGVkX2F0IFRFWFQgTk9UIE5VTEwKKTsKIiM7CgpwdWIgc3RydWN0IFVzZXJSb3cgewogICAgcHViIGlkOiBTdHJpbmcsCiAgICBwdWIgdXNlcm5hbWU6IFN0cmluZywKICAgIHB1YiBwYXNzd29yZF9oYXNoOiBTdHJpbmcsCiAgICBwdWIgcm9sZTogU3RyaW5nLAogICAgcHViIGNyZWF0ZWRfYXQ6IFN0cmluZywKfQoKI1tkZXJpdmUoQ2xvbmUpXQpwdWIgc3RydWN0IFNlcnZlclJvdyB7CiAgICBwdWIgaWQ6IFN0cmluZywKICAgIHB1YiBuYW1lOiBTdHJpbmcsCiAgICBwdWIga2luZDogU3RyaW5nLAogICAgcHViIGhvc3Q6IFN0cmluZywKICAgIHB1YiBwb3J0OiBpNjQsCiAgICBwdWIgdXNlcm5hbWU6IFN0cmluZywKICAgIHB1YiBhdXRoX3R5cGU6IFN0cmluZywKICAgIHB1YiBzZWNyZXRfZW5jOiBPcHRpb248U3RyaW5nPiwKICAgIHB1YiBzdWRvX21vZGU6IFN0cmluZywKICAgIHB1YiBob3N0X2tleV9mcDogT3B0aW9uPFN0cmluZz4sCiAgICBwdWIgc3RhdHVzOiBTdHJpbmcsCiAgICBwdWIgbGFzdF9jaGVja2VkX2F0OiBPcHRpb248U3RyaW5nPiwKICAgIHB1YiB0YWdzOiBTdHJpbmcsCiAgICBwdWIgZmluZ2VycHJpbnQ6IE9wdGlvbjxTdHJpbmc+LAogICAgcHViIGNyZWF0ZWRfYXQ6IFN0cmluZywKfQoKcHViIHN0cnVjdCBTdG9yZSB7CiAgICBjb25uOiBNdXRleDxDb25uZWN0aW9uPiwKfQoKZm4gcGFyc2Vfam9iX3N0YXR1cyh2YWx1ZTogJnN0cikgLT4gSm9iU3RhdHVzIHsKICAgIG1hdGNoIHZhbHVlIHsKICAgICAgICAicXVldWVkIiA9PiBKb2JTdGF0dXM6OlF1ZXVlZCwKICAgICAgICAicnVubmluZyIgPT4gSm9iU3RhdHVzOjpSdW5uaW5nLAogICAgICAgICJzdWNjZWVkZWQiID0+IEpvYlN0YXR1czo6U3VjY2VlZGVkLAogICAgICAgICJjYW5jZWxsZWQiID0+IEpvYlN0YXR1czo6Q2FuY2VsbGVkLAogICAgICAgIF8gPT4gSm9iU3RhdHVzOjpGYWlsZWQsCiAgICB9Cn0KCmltcGwgU3RvcmUgewogICAgcHViIGZuIG9wZW4oZGF0YV9kaXI6ICZQYXRoKSAtPiBBcHBSZXN1bHQ8U2VsZj4gewogICAgICAgIHN0ZDo6ZnM6OmNyZWF0ZV9kaXJfYWxsKGRhdGFfZGlyKT87CiAgICAgICAgbGV0IGNvbm4gPSBDb25uZWN0aW9uOjpvcGVuKGRhdGFfZGlyLmpvaW4oImtub3Nob3AuZGIiKSk/OwogICAgICAgIGNvbm4ucHJhZ21hX3VwZGF0ZShOb25lLCAiam91cm5hbF9tb2RlIiwgIldBTCIpPzsKICAgICAgICBjb25uLnByYWdtYV91cGRhdGUoTm9uZSwgImZvcmVpZ25fa2V5cyIsICJPTiIpPzsKICAgICAgICBjb25uLnByYWdtYV91cGRhdGUoTm9uZSwgImJ1c3lfdGltZW91dCIsIDUwMDApPzsKICAgICAgICBjb25uLmV4ZWN1dGVfYmF0Y2goRERMKT87CiAgICAgICAgT2soU2VsZiB7CiAgICAgICAgICAgIGNvbm46IE11dGV4OjpuZXcoY29ubiksCiAgICAgICAgfSkKICAgIH0KCiAgICAvLyAtLS0tLS0tLS0tIHVzZXJzICYgc2Vzc2lvbnMgLS0tLS0tLS0tLQoKICAgIHB1YiBmbiB1c2VyX2NvdW50KCZzZWxmKSAtPiBBcHBSZXN1bHQ8aTY0PiB7CiAgICAgICAgbGV0IGNvbm4gPSBzZWxmLmNvbm4ubG9jaygpLnVud3JhcCgpOwogICAgICAgIE9rKGNvbm4ucXVlcnlfcm93KCJTRUxFQ1QgQ09VTlQoKikgRlJPTSB1c2VyIiwgW10sIHxyfCByLmdldCgwKSk/KQogICAgfQoKICAgIHB1YiBmbiBnZXRfdXNlcl9ieV91c2VybmFtZSgmc2VsZiwgdXNlcm5hbWU6ICZzdHIpIC0+IEFwcFJlc3VsdDxPcHRpb248VXNlclJvdz4+IHsKICAgICAgICBsZXQgY29ubiA9IHNlbGYuY29ubi5sb2NrKCkudW53cmFwKCk7CiAgICAgICAgT2soY29ubgogICAgICAgICAgICAucXVlcnlfcm93KAogICAgICAgICAgICAgICAgIlNFTEVDVCBpZCwgdXNlcm5hbWUsIHBhc3N3b3JkX2hhc2gsIHJvbGUsIGNyZWF0ZWRfYXQgRlJPTSB1c2VyIFdIRVJFIHVzZXJuYW1lID0gPzEiLAogICAgICAgICAgICAgICAgcGFyYW1zIVt1c2VybmFtZV0sCiAgICAgICAgICAgICAgICB8cnwgT2soVXNlclJvdyB7CiAgICAgICAgICAgICAgICAgICAgaWQ6IHIuZ2V0KDApPywKICAgICAgICAgICAgICAgICAgICB1c2VybmFtZTogci5nZXQoMSk/LAogICAgICAgICAgICAgICAgICAgIHBhc3N3b3JkX2hhc2g6IHIuZ2V0KDIpPywKICAgICAgICAgICAgICAgICAgICByb2xlOiByLmdldCgzKT8sCiAgICAgICAgICAgICAgICAgICAgY3JlYXRlZF9hdDogci5nZXQoNCk/LAogICAgICAgICAgICAgICAgfSksCiAgICAgICAgICAgICkKICAgICAgICAgICAgLm9wdGlvbmFsKCk/KQogICAgfQoKICAgIHB1YiBmbiBpbnNlcnRfdXNlcigKICAgICAgICAmc2VsZiwKICAgICAgICBpZDogJnN0ciwKICAgICAgICB1c2VybmFtZTogJnN0ciwKICAgICAgICBwYXNzd29yZF9oYXNoOiAmc3RyLAogICAgICAgIGNyZWF0ZWRfYXQ6ICZzdHIsCiAgICApIC0+IEFwcFJlc3VsdDwoKT4gewogICAgICAgIGxldCBjb25uID0gc2VsZi5jb25uLmxvY2soKS51bndyYXAoKTsKICAgICAgICBjb25uLmV4ZWN1dGUoCiAgICAgICAgICAgICJJTlNFUlQgSU5UTyB1c2VyIChpZCwgdXNlcm5hbWUsIHBhc3N3b3JkX2hhc2gsIHJvbGUsIGNyZWF0ZWRfYXQpIFZBTFVFUyAoPzEsID8yLCA/MywgJ2FkbWluJywgPzQpIiwKICAgICAgICAgICAgcGFyYW1zIVtpZCwgdXNlcm5hbWUsIHBhc3N3b3JkX2hhc2gsIGNyZWF0ZWRfYXRdLAogICAgICAgICk/OwogICAgICAgIE9rKCgpKQogICAgfQoKICAgIHB1YiBmbiB1cGRhdGVfcGFzc3dvcmQoJnNlbGYsIHVzZXJfaWQ6ICZzdHIsIHBhc3N3b3JkX2hhc2g6ICZzdHIpIC0+IEFwcFJlc3VsdDwoKT4gewogICAgICAgIGxldCBjb25uID0gc2VsZi5jb25uLmxvY2soKS51bndyYXAoKTsKICAgICAgICBjb25uLmV4ZWN1dGUoCiAgICAgICAgICAgICJVUERBVEUgdXNlciBTRVQgcGFzc3dvcmRfaGFzaCA9ID8yIFdIRVJFIGlkID0gPzEiLAogICAgICAgICAgICBwYXJhbXMhW3VzZXJfaWQsIHBhc3N3b3JkX2hhc2hdLAogICAgICAgICk/OwogICAgICAgIE9rKCgpKQogICAgfQoKICAgIHB1YiBmbiBpbnNlcnRfc2Vzc2lvbigKICAgICAgICAmc2VsZiwKICAgICAgICBpZDogJnN0ciwKICAgICAgICB1c2VyX2lkOiAmc3RyLAogICAgICAgIHRva2VuX2hhc2g6ICZzdHIsCiAgICAgICAgZXhwaXJlc19hdDogJnN0ciwKICAgICAgICBpcDogJnN0ciwKICAgICAgICB1YTogJnN0ciwKICAgICkgLT4gQXBwUmVzdWx0PCgpPiB7CiAgICAgICAgbGV0IGNvbm4gPSBzZWxmLmNvbm4ubG9jaygpLnVud3JhcCgpOwogICAgICAgIGNvbm4uZXhlY3V0ZSgKICAgICAgICAgICAgIklOU0VSVCBJTlRPIHNlc3Npb24gKGlkLCB1c2VyX2lkLCB0b2tlbl9oYXNoLCBleHBpcmVzX2F0LCBpcCwgdWEpIFZBTFVFUyAoPzEsID8yLCA/MywgPzQsID81LCA/NikiLAogICAgICAgICAgICBwYXJhbXMhW2lkLCB1c2VyX2lkLCB0b2tlbl9oYXNoLCBleHBpcmVzX2F0LCBpcCwgdWFdLAogICAgICAgICk/OwogICAgICAgIE9rKCgpKQogICAgfQoKICAgIHB1YiBmbiBmaW5kX3Nlc3Npb25fdXNlcigmc2VsZiwgdG9rZW5faGFzaDogJnN0cikgLT4gQXBwUmVzdWx0PE9wdGlvbjxVc2VyUm93Pj4gewogICAgICAgIGxldCBjb25uID0gc2VsZi5jb25uLmxvY2soKS51bndyYXAoKTsKICAgICAgICBPayhjb25uCiAgICAgICAgICAgIC5xdWVyeV9yb3coCiAgICAgICAgICAgICAgICAiU0VMRUNUIHUuaWQsIHUudXNlcm5hbWUsIHUucGFzc3dvcmRfaGFzaCwgdS5yb2xlLCB1LmNyZWF0ZWRfYXQgRlJPTSBzZXNzaW9uIHMKICAgICAgICAgICAgICAgICBKT0lOIHVzZXIgdSBPTiB1LmlkID0gcy51c2VyX2lkCiAgICAgICAgICAgICAgICAgV0hFUkUgcy50b2tlbl9oYXNoID0gPzEgQU5EIHMuZXhwaXJlc19hdCA+ID8yIiwKICAgICAgICAgICAgICAgIHBhcmFtcyFbdG9rZW5faGFzaCwgY2hyb25vOjpVdGM6Om5vdygpLnRvX3JmYzMzMzkoKV0sCiAgICAgICAgICAgICAgICB8cnwgewogICAgICAgICAgICAgICAgICAgIE9rKFVzZXJSb3cgewogICAgICAgICAgICAgICAgICAgICAgICBpZDogci5nZXQoMCk/LAogICAgICAgICAgICAgICAgICAgICAgICB1c2VybmFtZTogci5nZXQoMSk/LAogICAgICAgICAgICAgICAgICAgICAgICBwYXNzd29yZF9oYXNoOiByLmdldCgyKT8sCiAgICAgICAgICAgICAgICAgICAgICAgIHJvbGU6IHIuZ2V0KDMpPywKICAgICAgICAgICAgICAgICAgICAgICAgY3JlYXRlZF9hdDogci5nZXQoNCk/LAogICAgICAgICAgICAgICAgICAgIH0pCiAgICAgICAgICAgICAgICB9LAogICAgICAgICAgICApCiAgICAgICAgICAgIC5vcHRpb25hbCgpPykKICAgIH0KCiAgICBwdWIgZm4gZGVsZXRlX3Nlc3Npb24oJnNlbGYsIHRva2VuX2hhc2g6ICZzdHIpIC0+IEFwcFJlc3VsdDwoKT4gewogICAgICAgIGxldCBjb25uID0gc2VsZi5jb25uLmxvY2soKS51bndyYXAoKTsKICAgICAgICBjb25uLmV4ZWN1dGUoCiAgICAgICAgICAgICJERUxFVEUgRlJPTSBzZXNzaW9uIFdIRVJFIHRva2VuX2hhc2ggPSA/MSIsCiAgICAgICAgICAgIHBhcmFtcyFbdG9rZW5faGFzaF0sCiAgICAgICAgKT87CiAgICAgICAgT2soKCkpCiAgICB9CgogICAgcHViIGZuIGRlbGV0ZV9zZXNzaW9uc19mb3JfdXNlcigmc2VsZiwgdXNlcl9pZDogJnN0cikgLT4gQXBwUmVzdWx0PCgpPiB7CiAgICAgICAgbGV0IGNvbm4gPSBzZWxmLmNvbm4ubG9jaygpLnVud3JhcCgpOwogICAgICAgIGNvbm4uZXhlY3V0ZSgiREVMRVRFIEZST00gc2Vzc2lvbiBXSEVSRSB1c2VyX2lkID0gPzEiLCBwYXJhbXMhW3VzZXJfaWRdKT87CiAgICAgICAgT2soKCkpCiAgICB9CgogICAgLy8gLS0tLS0tLS0tLSBzZXJ2ZXJzIC0tLS0tLS0tLS0KCiAgICBwdWIgZm4gbGlzdF9zZXJ2ZXJzKCZzZWxmKSAtPiBBcHBSZXN1bHQ8VmVjPFNlcnZlckluZm8+PiB7CiAgICAgICAgbGV0IGNvbm4gPSBzZWxmLmNvbm4ubG9jaygpLnVud3JhcCgpOwogICAgICAgIGxldCBtdXQgc3RtdCA9IGNvbm4ucHJlcGFyZSgiU0VMRUNUICogRlJPTSBzZXJ2ZXIgT1JERVIgQlkgY3JlYXRlZF9hdCBERVNDIik/OwogICAgICAgIGxldCByb3dzOiBWZWM8U2VydmVyUm93PiA9IHN0bXQKICAgICAgICAgICAgLnF1ZXJ5X21hcChbXSwgbWFwX3NlcnZlcik/CiAgICAgICAgICAgIC5jb2xsZWN0Ojo8UmVzdWx0PFZlYzxfPiwgXz4+KCk/OwogICAgICAgIE9rKHJvd3MuaXRlcigpLm1hcCh0b19zZXJ2ZXJfaW5mbykuY29sbGVjdCgpKQogICAgfQoKICAgIHB1YiBmbiBnZXRfc2VydmVyKCZzZWxmLCBpZDogJnN0cikgLT4gQXBwUmVzdWx0PE9wdGlvbjxTZXJ2ZXJSb3c+PiB7CiAgICAgICAgbGV0IGNvbm4gPSBzZWxmLmNvbm4ubG9jaygpLnVud3JhcCgpOwogICAgICAgIE9rKGNvbm4KICAgICAgICAgICAgLnF1ZXJ5X3JvdygKICAgICAgICAgICAgICAgICJTRUxFQ1QgKiBGUk9NIHNlcnZlciBXSEVSRSBpZCA9ID8xIiwKICAgICAgICAgICAgICAgIHBhcmFtcyFbaWRdLAogICAgICAgICAgICAgICAgbWFwX3NlcnZlciwKICAgICAgICAgICAgKQogICAgICAgICAgICAub3B0aW9uYWwoKT8pCiAgICB9CgogICAgI1thbGxvdyhjbGlwcHk6OnRvb19tYW55X2FyZ3VtZW50cyldCiAgICBwdWIgZm4gaW5zZXJ0X3NlcnZlcigKICAgICAgICAmc2VsZiwKICAgICAgICBpZDogJnN0ciwKICAgICAgICBuYW1lOiAmc3RyLAogICAgICAgIGtpbmQ6ICZzdHIsCiAgICAgICAgaG9zdDogJnN0ciwKICAgICAgICBwb3J0OiBpNjQsCiAgICAgICAgdXNlcm5hbWU6ICZzdHIsCiAgICAgICAgYXV0aF90eXBlOiAmc3RyLAogICAgICAgIHNlY3JldF9lbmM6IE9wdGlvbjwmc3RyPiwKICAgICAgICBzdWRvX21vZGU6ICZzdHIsCiAgICAgICAgaG9zdF9rZXlfZnA6IE9wdGlvbjwmc3RyPiwKICAgICAgICB0YWdzOiAmc3RyLAogICAgICAgIGNyZWF0ZWRfYXQ6ICZzdHIsCiAgICApIC0+IEFwcFJlc3VsdDwoKT4gewogICAgICAgIGxldCBjb25uID0gc2VsZi5jb25uLmxvY2soKS51bndyYXAoKTsKICAgICAgICBjb25uLmV4ZWN1dGUoCiAgICAgICAgICAgICJJTlNFUlQgSU5UTyBzZXJ2ZXIgKGlkLCBuYW1lLCBraW5kLCBob3N0LCBwb3J0LCB1c2VybmFtZSwgYXV0aF90eXBlLCBzZWNyZXRfZW5jLCBzdWRvX21vZGUsIGhvc3Rfa2V5X2ZwLCB0YWdzLCBjcmVhdGVkX2F0KQogICAgICAgICAgICAgVkFMVUVTICg/MSwgPzIsID8zLCA/NCwgPzUsID82LCA/NywgPzgsID85LCA/MTAsID8xMSwgPzEyKSIsCiAgICAgICAgICAgIHBhcmFtcyFbaWQsIG5hbWUsIGtpbmQsIGhvc3QsIHBvcnQsIHVzZXJuYW1lLCBhdXRoX3R5cGUsIHNlY3JldF9lbmMsIHN1ZG9fbW9kZSwgaG9zdF9rZXlfZnAsIHRhZ3MsIGNyZWF0ZWRfYXRdLAogICAgICAgICk/OwogICAgICAgIE9rKCgpKQogICAgfQoKICAgICNbYWxsb3coY2xpcHB5Ojp0b29fbWFueV9hcmd1bWVudHMpXQogICAgcHViIGZuIHVwZGF0ZV9zZXJ2ZXIoCiAgICAgICAgJnNlbGYsCiAgICAgICAgaWQ6ICZzdHIsCiAgICAgICAgbmFtZTogJnN0ciwKICAgICAgICBob3N0OiAmc3RyLAogICAgICAgIHBvcnQ6IGk2NCwKICAgICAgICB1c2VybmFtZTogJnN0ciwKICAgICAgICBhdXRoX3R5cGU6ICZzdHIsCiAgICAgICAgc2VjcmV0X2VuYzogT3B0aW9uPCZzdHI+LAogICAgICAgIHN1ZG9fbW9kZTogJnN0ciwKICAgICAgICBob3N0X2tleV9mcDogT3B0aW9uPCZzdHI+LAogICAgICAgIHRhZ3M6ICZzdHIsCiAgICApIC0+IEFwcFJlc3VsdDwoKT4gewogICAgICAgIGxldCBjb25uID0gc2VsZi5jb25uLmxvY2soKS51bndyYXAoKTsKICAgICAgICBjb25uLmV4ZWN1dGUoCiAgICAgICAgICAgICJVUERBVEUgc2VydmVyIFNFVCBuYW1lPT8yLCBob3N0PT8zLCBwb3J0PT80LCB1c2VybmFtZT0/NSwgYXV0aF90eXBlPT82LCBzZWNyZXRfZW5jPT83LCBzdWRvX21vZGU9PzgsIGhvc3Rfa2V5X2ZwPT85LCB0YWdzPT8xMCBXSEVSRSBpZD0/MSIsCiAgICAgICAgICAgIHBhcmFtcyFbaWQsIG5hbWUsIGhvc3QsIHBvcnQsIHVzZXJuYW1lLCBhdXRoX3R5cGUsIHNlY3JldF9lbmMsIHN1ZG9fbW9kZSwgaG9zdF9rZXlfZnAsIHRhZ3NdLAogICAgICAgICk/OwogICAgICAgIE9rKCgpKQogICAgfQoKICAgIHB1YiBmbiBkZWxldGVfc2VydmVyKCZzZWxmLCBpZDogJnN0cikgLT4gQXBwUmVzdWx0PCgpPiB7CiAgICAgICAgbGV0IGNvbm4gPSBzZWxmLmNvbm4ubG9jaygpLnVud3JhcCgpOwogICAgICAgIGNvbm4uZXhlY3V0ZSgiREVMRVRFIEZST00gc2VydmVyIFdIRVJFIGlkID0gPzEiLCBwYXJhbXMhW2lkXSk/OwogICAgICAgIE9rKCgpKQogICAgfQoKICAgIHB1YiBmbiB1cGRhdGVfc2VydmVyX2NoZWNrKAogICAgICAgICZzZWxmLAogICAgICAgIGlkOiAmc3RyLAogICAgICAgIHN0YXR1czogJnN0ciwKICAgICAgICBsYXN0X2NoZWNrZWRfYXQ6ICZzdHIsCiAgICAgICAgaG9zdF9rZXlfZnA6IE9wdGlvbjwmc3RyPiwKICAgICAgICBmaW5nZXJwcmludDogT3B0aW9uPCZzdHI+LAogICAgKSAtPiBBcHBSZXN1bHQ8KCk+IHsKICAgICAgICBsZXQgY29ubiA9IHNlbGYuY29ubi5sb2NrKCkudW53cmFwKCk7CiAgICAgICAgY29ubi5leGVjdXRlKAogICAgICAgICAgICAiVVBEQVRFIHNlcnZlciBTRVQgc3RhdHVzPT8yLCBsYXN0X2NoZWNrZWRfYXQ9PzMsCiAgICAgICAgICAgICBob3N0X2tleV9mcCA9IENPQUxFU0NFKD80LCBob3N0X2tleV9mcCksCiAgICAgICAgICAgICBmaW5nZXJwcmludCA9IENPQUxFU0NFKD81LCBmaW5nZXJwcmludCkgV0hFUkUgaWQ9PzEiLAogICAgICAgICAgICBwYXJhbXMhW2lkLCBzdGF0dXMsIGxhc3RfY2hlY2tlZF9hdCwgaG9zdF9rZXlfZnAsIGZpbmdlcnByaW50XSwKICAgICAgICApPzsKICAgICAgICBPaygoKSkKICAgIH0KCiAgICAvLyAtLS0tLS0tLS0tIGpvYnMgLS0tLS0tLS0tLQoKICAgICNbYWxsb3coY2xpcHB5Ojp0b29fbWFueV9hcmd1bWVudHMpXQogICAgcHViIGZuIGluc2VydF9qb2IoCiAgICAgICAgJnNlbGYsCiAgICAgICAgaWQ6ICZzdHIsCiAgICAgICAgc2VydmVyX2lkOiAmc3RyLAogICAgICAgIHBhY2tfY29kZTogJnN0ciwKICAgICAgICBwYXJhbXNfanNvbjogJnN0ciwKICAgICAgICBjcmVhdGVkX2J5OiAmc3RyLAogICAgICAgIGNyZWF0ZWRfYXQ6ICZzdHIsCiAgICApIC0+IEFwcFJlc3VsdDwoKT4gewogICAgICAgIGxldCBjb25uID0gc2VsZi5jb25uLmxvY2soKS51bndyYXAoKTsKICAgICAgICBjb25uLmV4ZWN1dGUoCiAgICAgICAgICAgICJJTlNFUlQgSU5UTyBqb2IgKGlkLCBzZXJ2ZXJfaWQsIHBhY2tfY29kZSwgc3RhdHVzLCBwYXJhbXNfanNvbiwgY3JlYXRlZF9ieSwgY3JlYXRlZF9hdCkKICAgICAgICAgICAgIFZBTFVFUyAoPzEsID8yLCA/MywgJ3F1ZXVlZCcsID80LCA/NSwgPzYpIiwKICAgICAgICAgICAgcGFyYW1zIVtpZCwgc2VydmVyX2lkLCBwYWNrX2NvZGUsIHBhcmFtc19qc29uLCBjcmVhdGVkX2J5LCBjcmVhdGVkX2F0XSwKICAgICAgICApPzsKICAgICAgICBPaygoKSkKICAgIH0KCiAgICBwdWIgZm4gc2V0X2pvYl9zdGF0dXMoCiAgICAgICAgJnNlbGYsCiAgICAgICAgaWQ6ICZzdHIsCiAgICAgICAgc3RhdHVzOiAmc3RyLAogICAgICAgIHN0YXJ0ZWRfYXQ6IE9wdGlvbjwmc3RyPiwKICAgICAgICBmaW5pc2hlZF9hdDogT3B0aW9uPCZzdHI+LAogICAgICAgIGV4aXRfY29kZTogT3B0aW9uPGk2ND4sCiAgICAgICAgZXJyb3I6IE9wdGlvbjwmc3RyPiwKICAgICkgLT4gQXBwUmVzdWx0PCgpPiB7CiAgICAgICAgbGV0IGNvbm4gPSBzZWxmLmNvbm4ubG9jaygpLnVud3JhcCgpOwogICAgICAgIGNvbm4uZXhlY3V0ZSgKICAgICAgICAgICAgIlVQREFURSBqb2IgU0VUIHN0YXR1cz0/MiwKICAgICAgICAgICAgIHN0YXJ0ZWRfYXQgPSBDT0FMRVNDRSg/Mywgc3RhcnRlZF9hdCksCiAgICAgICAgICAgICBmaW5pc2hlZF9hdCA9IENPQUxFU0NFKD80LCBmaW5pc2hlZF9hdCksCiAgICAgICAgICAgICBleGl0X2NvZGUgPSBDT0FMRVNDRSg/NSwgZXhpdF9jb2RlKSwKICAgICAgICAgICAgIGVycm9yID0gQ09BTEVTQ0UoPzYsIGVycm9yKSBXSEVSRSBpZD0/MSIsCiAgICAgICAgICAgIHBhcmFtcyFbaWQsIHN0YXR1cywgc3RhcnRlZF9hdCwgZmluaXNoZWRfYXQsIGV4aXRfY29kZSwgZXJyb3JdLAogICAgICAgICk/OwogICAgICAgIE9rKCgpKQogICAgfQoKICAgIHB1YiBmbiBnZXRfam9iKCZzZWxmLCBpZDogJnN0cikgLT4gQXBwUmVzdWx0PE9wdGlvbjxKb2JJbmZvPj4gewogICAgICAgIGxldCBjb25uID0gc2VsZi5jb25uLmxvY2soKS51bndyYXAoKTsKICAgICAgICBsZXQgam9iID0gY29ubgogICAgICAgICAgICAucXVlcnlfcm93KCJTRUxFQ1QgKiBGUk9NIGpvYiBXSEVSRSBpZCA9ID8xIiwgcGFyYW1zIVtpZF0sIG1hcF9qb2IpCiAgICAgICAgICAgIC5vcHRpb25hbCgpPzsKICAgICAgICBtYXRjaCBqb2IgewogICAgICAgICAgICBTb21lKHJvdykgPT4gT2soU29tZShzZWxmX2pvYl9pbmZvKCZjb25uLCByb3cpPykpLAogICAgICAgICAgICBOb25lID0+IE9rKE5vbmUpLAogICAgICAgIH0KICAgIH0KCiAgICBwdWIgZm4gbGlzdF9qb2JzKCZzZWxmLCBsaW1pdDogaTY0KSAtPiBBcHBSZXN1bHQ8VmVjPEpvYkluZm8+PiB7CiAgICAgICAgbGV0IGNvbm4gPSBzZWxmLmNvbm4ubG9jaygpLnVud3JhcCgpOwogICAgICAgIGxldCBtdXQgc3RtdCA9IGNvbm4ucHJlcGFyZSgiU0VMRUNUICogRlJPTSBqb2IgT1JERVIgQlkgY3JlYXRlZF9hdCBERVNDIExJTUlUID8xIik/OwogICAgICAgIGxldCByb3dzOiBWZWM8Sm9iUm93PiA9IHN0bXQKICAgICAgICAgICAgLnF1ZXJ5X21hcChwYXJhbXMhW2xpbWl0XSwgbWFwX2pvYik/CiAgICAgICAgICAgIC5jb2xsZWN0Ojo8UmVzdWx0PFZlYzxfPiwgXz4+KCk/OwogICAgICAgIGxldCBtdXQgcmVzdWx0ID0gVmVjOjp3aXRoX2NhcGFjaXR5KHJvd3MubGVuKCkpOwogICAgICAgIGZvciByb3cgaW4gcm93cyB7CiAgICAgICAgICAgIHJlc3VsdC5wdXNoKHNlbGZfam9iX2luZm8oJmNvbm4sIHJvdyk/KTsKICAgICAgICB9CiAgICAgICAgT2socmVzdWx0KQogICAgfQoKICAgIC8vIC0tLS0tLS0tLS0gam9iIHN0ZXBzIC0tLS0tLS0tLS0KCiAgICBwdWIgZm4gbmV4dF9zdGVwX3NlcSgmc2VsZiwgam9iX2lkOiAmc3RyKSAtPiBBcHBSZXN1bHQ8aTY0PiB7CiAgICAgICAgbGV0IGNvbm4gPSBzZWxmLmNvbm4ubG9jaygpLnVud3JhcCgpOwogICAgICAgIGxldCBzZXE6IGk2NCA9IGNvbm4ucXVlcnlfcm93KAogICAgICAgICAgICAiU0VMRUNUIENPQUxFU0NFKE1BWChzZXEpLCAwKSBGUk9NIGpvYl9zdGVwIFdIRVJFIGpvYl9pZCA9ID8xIiwKICAgICAgICAgICAgcGFyYW1zIVtqb2JfaWRdLAogICAgICAgICAgICB8cnwgci5nZXQoMCksCiAgICAgICAgKT87CiAgICAgICAgT2soc2VxICsgMSkKICAgIH0KCiAgICBwdWIgZm4gaW5zZXJ0X3N0ZXAoCiAgICAgICAgJnNlbGYsCiAgICAgICAgam9iX2lkOiAmc3RyLAogICAgICAgIHNlcTogaTY0LAogICAgICAgIGtleTogJnN0ciwKICAgICAgICBsYWJlbDogJnN0ciwKICAgICAgICBzdGFydGVkX2F0OiAmc3RyLAogICAgKSAtPiBBcHBSZXN1bHQ8KCk+IHsKICAgICAgICBsZXQgY29ubiA9IHNlbGYuY29ubi5sb2NrKCkudW53cmFwKCk7CiAgICAgICAgY29ubi5leGVjdXRlKAogICAgICAgICAgICAiSU5TRVJUIElOVE8gam9iX3N0ZXAgKGlkLCBqb2JfaWQsIHNlcSwga2V5LCBsYWJlbCwgc3RhdHVzLCBzdGFydGVkX2F0KSBWQUxVRVMgKD8xLCA/MiwgPzMsID80LCA/NSwgJ3J1bm5pbmcnLCA/NikiLAogICAgICAgICAgICBwYXJhbXMhW3V1aWQ6OlV1aWQ6Om5vd192NygpLnRvX3N0cmluZygpLCBqb2JfaWQsIHNlcSwga2V5LCBsYWJlbCwgc3RhcnRlZF9hdF0sCiAgICAgICAgKT87CiAgICAgICAgT2soKCkpCiAgICB9CgogICAgcHViIGZuIGZpbmlzaF9zdGVwKAogICAgICAgICZzZWxmLAogICAgICAgIGpvYl9pZDogJnN0ciwKICAgICAgICBrZXk6ICZzdHIsCiAgICAgICAgc3RhdHVzOiAmc3RyLAogICAgICAgIGZpbmlzaGVkX2F0OiAmc3RyLAogICAgKSAtPiBBcHBSZXN1bHQ8KCk+IHsKICAgICAgICBsZXQgY29ubiA9IHNlbGYuY29ubi5sb2NrKCkudW53cmFwKCk7CiAgICAgICAgY29ubi5leGVjdXRlKAogICAgICAgICAgICAiVVBEQVRFIGpvYl9zdGVwIFNFVCBzdGF0dXM9PzMsIGZpbmlzaGVkX2F0PT80IFdIRVJFIGpvYl9pZD0/MSBBTkQga2V5PT8yIiwKICAgICAgICAgICAgcGFyYW1zIVtqb2JfaWQsIGtleSwgc3RhdHVzLCBmaW5pc2hlZF9hdF0sCiAgICAgICAgKT87CiAgICAgICAgT2soKCkpCiAgICB9CgogICAgLy8gLS0tLS0tLS0tLSBqb2IgbG9ncyAtLS0tLS0tLS0tCgogICAgcHViIGZuIGxhc3RfbG9nX3NlcSgmc2VsZiwgam9iX2lkOiAmc3RyKSAtPiBBcHBSZXN1bHQ8aTY0PiB7CiAgICAgICAgbGV0IGNvbm4gPSBzZWxmLmNvbm4ubG9jaygpLnVud3JhcCgpOwogICAgICAgIGxldCBzZXE6IGk2NCA9IGNvbm4ucXVlcnlfcm93KAogICAgICAgICAgICAiU0VMRUNUIENPQUxFU0NFKE1BWChzZXEpLCAwKSBGUk9NIGpvYl9sb2cgV0hFUkUgam9iX2lkID0gPzEiLAogICAgICAgICAgICBwYXJhbXMhW2pvYl9pZF0sCiAgICAgICAgICAgIHxyfCByLmdldCgwKSwKICAgICAgICApPzsKICAgICAgICBPayhzZXEpCiAgICB9CgogICAgcHViIGZuIGFwcGVuZF9sb2coCiAgICAgICAgJnNlbGYsCiAgICAgICAgam9iX2lkOiAmc3RyLAogICAgICAgIHNlcTogaTY0LAogICAgICAgIHN0cmVhbTogJnN0ciwKICAgICAgICBsaW5lOiAmc3RyLAogICAgICAgIGxldmVsOiBPcHRpb248JnN0cj4sCiAgICAgICAgdHM6ICZzdHIsCiAgICApIC0+IEFwcFJlc3VsdDwoKT4gewogICAgICAgIGxldCBjb25uID0gc2VsZi5jb25uLmxvY2soKS51bndyYXAoKTsKICAgICAgICBjb25uLmV4ZWN1dGUoCiAgICAgICAgICAgICJJTlNFUlQgSU5UTyBqb2JfbG9nIChqb2JfaWQsIHNlcSwgc3RyZWFtLCBsaW5lLCBsZXZlbCwgdHMpIFZBTFVFUyAoPzEsID8yLCA/MywgPzQsID81LCA/NikiLAogICAgICAgICAgICBwYXJhbXMhW2pvYl9pZCwgc2VxLCBzdHJlYW0sIGxpbmUsIGxldmVsLCB0c10sCiAgICAgICAgKT87CiAgICAgICAgT2soKCkpCiAgICB9CgogICAgcHViIGZuIGxvZ3NfYWZ0ZXIoJnNlbGYsIGpvYl9pZDogJnN0ciwgYWZ0ZXJfc2VxOiBpNjQsIGxpbWl0OiBpNjQpIC0+IEFwcFJlc3VsdDxWZWM8TG9nRXZlbnQ+PiB7CiAgICAgICAgbGV0IGNvbm4gPSBzZWxmLmNvbm4ubG9jaygpLnVud3JhcCgpOwogICAgICAgIGxldCBtdXQgc3RtdCA9IGNvbm4ucHJlcGFyZSgKICAgICAgICAgICAgIlNFTEVDVCBzZXEsIHN0cmVhbSwgbGluZSwgbGV2ZWwsIHRzIEZST00gam9iX2xvZyBXSEVSRSBqb2JfaWQgPSA/MSBBTkQgc2VxID4gPzIgT1JERVIgQlkgc2VxIExJTUlUID8zIiwKICAgICAgICApPzsKICAgICAgICBsZXQgcm93cyA9IHN0bXQKICAgICAgICAgICAgLnF1ZXJ5X21hcChwYXJhbXMhW2pvYl9pZCwgYWZ0ZXJfc2VxLCBsaW1pdF0sIHxyfCB7CiAgICAgICAgICAgICAgICBPayhMb2dFdmVudCB7CiAgICAgICAgICAgICAgICAgICAgc2VxOiByLmdldCgwKT8sCiAgICAgICAgICAgICAgICAgICAgc3RyZWFtOiByLmdldCgxKT8sCiAgICAgICAgICAgICAgICAgICAgbGluZTogci5nZXQoMik/LAogICAgICAgICAgICAgICAgICAgIGxldmVsOiByLmdldCgzKT8sCiAgICAgICAgICAgICAgICAgICAgdHM6IHIuZ2V0KDQpPywKICAgICAgICAgICAgICAgIH0pCiAgICAgICAgICAgIH0pPwogICAgICAgICAgICAuY29sbGVjdDo6PFJlc3VsdDxWZWM8Xz4sIF8+PigpPzsKICAgICAgICBPayhyb3dzKQogICAgfQoKICAgIC8vIC0tLS0tLS0tLS0gc2V0dGluZ3MsIGF1ZGl0LCByZXNvbHZlIGNhY2hlIC0tLS0tLS0tLS0KCiAgICBwdWIgZm4gZ2V0X3NldHRpbmcoJnNlbGYsIGtleTogJnN0cikgLT4gQXBwUmVzdWx0PE9wdGlvbjxTdHJpbmc+PiB7CiAgICAgICAgbGV0IGNvbm4gPSBzZWxmLmNvbm4ubG9jaygpLnVud3JhcCgpOwogICAgICAgIE9rKGNvbm4KICAgICAgICAgICAgLnF1ZXJ5X3JvdygKICAgICAgICAgICAgICAgICJTRUxFQ1QgdmFsdWUgRlJPTSBzZXR0aW5nIFdIRVJFIGtleSA9ID8xIiwKICAgICAgICAgICAgICAgIHBhcmFtcyFba2V5XSwKICAgICAgICAgICAgICAgIHxyfCByLmdldDo6PF8sIFN0cmluZz4oMCksCiAgICAgICAgICAgICkKICAgICAgICAgICAgLm9wdGlvbmFsKCk/KQogICAgfQoKICAgIHB1YiBmbiBhdWRpdCgKICAgICAgICAmc2VsZiwKICAgICAgICBhY3RvcjogJnN0ciwKICAgICAgICBhY3Rpb246ICZzdHIsCiAgICAgICAgdGFyZ2V0OiAmc3RyLAogICAgICAgIGRldGFpbF9qc29uOiBPcHRpb248JnN0cj4sCiAgICApIC0+IEFwcFJlc3VsdDwoKT4gewogICAgICAgIGxldCBjb25uID0gc2VsZi5jb25uLmxvY2soKS51bndyYXAoKTsKICAgICAgICBjb25uLmV4ZWN1dGUoCiAgICAgICAgICAgICJJTlNFUlQgSU5UTyBhdWRpdF9sb2cgKGlkLCBhY3RvciwgYWN0aW9uLCB0YXJnZXQsIGRldGFpbF9qc29uLCB0cykgVkFMVUVTICg/MSwgPzIsID8zLCA/NCwgPzUsID82KSIsCiAgICAgICAgICAgIHBhcmFtcyFbCiAgICAgICAgICAgICAgICB1dWlkOjpVdWlkOjpub3dfdjcoKS50b19zdHJpbmcoKSwKICAgICAgICAgICAgICAgIGFjdG9yLAogICAgICAgICAgICAgICAgYWN0aW9uLAogICAgICAgICAgICAgICAgdGFyZ2V0LAogICAgICAgICAgICAgICAgZGV0YWlsX2pzb24sCiAgICAgICAgICAgICAgICBjaHJvbm86OlV0Yzo6bm93KCkudG9fcmZjMzMzOSgpCiAgICAgICAgICAgIF0sCiAgICAgICAgKT87CiAgICAgICAgT2soKCkpCiAgICB9CgogICAgcHViIGZuIHB1dF9yZXNvbHZlX3NuYXBzaG90KAogICAgICAgICZzZWxmLAogICAgICAgIGtleTogJnN0ciwKICAgICAgICBwYXlsb2FkOiAmc3RyLAogICAgICAgIGZldGNoZWRfYXQ6ICZzdHIsCiAgICApIC0+IEFwcFJlc3VsdDwoKT4gewogICAgICAgIGxldCBjb25uID0gc2VsZi5jb25uLmxvY2soKS51bndyYXAoKTsKICAgICAgICBjb25uLmV4ZWN1dGUoCiAgICAgICAgICAgICJJTlNFUlQgSU5UTyByZXNvbHZlX2NhY2hlIChrZXksIHBheWxvYWQsIGZldGNoZWRfYXQpIFZBTFVFUyAoPzEsID8yLCA/MykKICAgICAgICAgICAgIE9OIENPTkZMSUNUKGtleSkgRE8gVVBEQVRFIFNFVCBwYXlsb2FkID0gPzIsIGZldGNoZWRfYXQgPSA/MyIsCiAgICAgICAgICAgIHBhcmFtcyFba2V5LCBwYXlsb2FkLCBmZXRjaGVkX2F0XSwKICAgICAgICApPzsKICAgICAgICBPaygoKSkKICAgIH0KCiAgICBwdWIgZm4gZ2V0X3Jlc29sdmVfc25hcHNob3QoJnNlbGYsIGtleTogJnN0cikgLT4gQXBwUmVzdWx0PE9wdGlvbjxTdHJpbmc+PiB7CiAgICAgICAgbGV0IGNvbm4gPSBzZWxmLmNvbm4ubG9jaygpLnVud3JhcCgpOwogICAgICAgIE9rKGNvbm4KICAgICAgICAgICAgLnF1ZXJ5X3JvdygKICAgICAgICAgICAgICAgICJTRUxFQ1QgcGF5bG9hZCBGUk9NIHJlc29sdmVfY2FjaGUgV0hFUkUga2V5ID0gPzEiLAogICAgICAgICAgICAgICAgcGFyYW1zIVtrZXldLAogICAgICAgICAgICAgICAgfHJ8IHIuZ2V0Ojo8XywgU3RyaW5nPigwKSwKICAgICAgICAgICAgKQogICAgICAgICAgICAub3B0aW9uYWwoKT8pCiAgICB9Cn0KCi8vIC0tLS0tLS0tLS0gcm93IG1hcHBpbmcgLS0tLS0tLS0tLQoKcHViIHN0cnVjdCBKb2JSb3cgewogICAgcHViIGlkOiBTdHJpbmcsCiAgICBwdWIgc2VydmVyX2lkOiBTdHJpbmcsCiAgICBwdWIgcGFja19jb2RlOiBTdHJpbmcsCiAgICBwdWIgc3RhdHVzOiBTdHJpbmcsCiAgICBwdWIgcGFyYW1zX2pzb246IFN0cmluZywKICAgIHB1YiBleGl0X2NvZGU6IE9wdGlvbjxpNjQ+LAogICAgcHViIGVycm9yOiBPcHRpb248U3RyaW5nPiwKICAgIHB1YiBjcmVhdGVkX2J5OiBTdHJpbmcsCiAgICBwdWIgY3JlYXRlZF9hdDogU3RyaW5nLAogICAgcHViIHN0YXJ0ZWRfYXQ6IE9wdGlvbjxTdHJpbmc+LAogICAgcHViIGZpbmlzaGVkX2F0OiBPcHRpb248U3RyaW5nPiwKfQoKZm4gbWFwX3NlcnZlcihyOiAmUm93PCdfPikgLT4gcnVzcWxpdGU6OlJlc3VsdDxTZXJ2ZXJSb3c+IHsKICAgIE9rKFNlcnZlclJvdyB7CiAgICAgICAgaWQ6IHIuZ2V0KCJpZCIpPywKICAgICAgICBuYW1lOiByLmdldCgibmFtZSIpPywKICAgICAgICBraW5kOiByLmdldCgia2luZCIpPywKICAgICAgICBob3N0OiByLmdldCgiaG9zdCIpPywKICAgICAgICBwb3J0OiByLmdldCgicG9ydCIpPywKICAgICAgICB1c2VybmFtZTogci5nZXQoInVzZXJuYW1lIik/LAogICAgICAgIGF1dGhfdHlwZTogci5nZXQoImF1dGhfdHlwZSIpPywKICAgICAgICBzZWNyZXRfZW5jOiByLmdldCgic2VjcmV0X2VuYyIpPywKICAgICAgICBzdWRvX21vZGU6IHIuZ2V0KCJzdWRvX21vZGUiKT8sCiAgICAgICAgaG9zdF9rZXlfZnA6IHIuZ2V0KCJob3N0X2tleV9mcCIpPywKICAgICAgICBzdGF0dXM6IHIuZ2V0KCJzdGF0dXMiKT8sCiAgICAgICAgbGFzdF9jaGVja2VkX2F0OiByLmdldCgibGFzdF9jaGVja2VkX2F0Iik/LAogICAgICAgIHRhZ3M6IHIuZ2V0KCJ0YWdzIik/LAogICAgICAgIGZpbmdlcnByaW50OiByLmdldCgiZmluZ2VycHJpbnQiKT8sCiAgICAgICAgY3JlYXRlZF9hdDogci5nZXQoImNyZWF0ZWRfYXQiKT8sCiAgICB9KQp9CgpmbiB0b19zZXJ2ZXJfaW5mbyhyb3c6ICZTZXJ2ZXJSb3cpIC0+IFNlcnZlckluZm8gewogICAgU2VydmVySW5mbyB7CiAgICAgICAgaWQ6IHJvdy5pZC5jbG9uZSgpLAogICAgICAgIG5hbWU6IHJvdy5uYW1lLmNsb25lKCksCiAgICAgICAga2luZDogcm93LmtpbmQuY2xvbmUoKSwKICAgICAgICBob3N0OiByb3cuaG9zdC5jbG9uZSgpLAogICAgICAgIHBvcnQ6IHJvdy5wb3J0LAogICAgICAgIHVzZXJuYW1lOiByb3cudXNlcm5hbWUuY2xvbmUoKSwKICAgICAgICBhdXRoX3R5cGU6IHJvdy5hdXRoX3R5cGUuY2xvbmUoKSwKICAgICAgICBzdWRvX21vZGU6IHJvdy5zdWRvX21vZGUuY2xvbmUoKSwKICAgICAgICBob3N0X2tleV9mcDogcm93Lmhvc3Rfa2V5X2ZwLmNsb25lKCksCiAgICAgICAgc3RhdHVzOiByb3cuc3RhdHVzLmNsb25lKCksCiAgICAgICAgbGFzdF9jaGVja2VkX2F0OiByb3cubGFzdF9jaGVja2VkX2F0LmNsb25lKCksCiAgICAgICAgZmluZ2VycHJpbnQ6IHJvdwogICAgICAgICAgICAuZmluZ2VycHJpbnQKICAgICAgICAgICAgLmFzX3JlZigpCiAgICAgICAgICAgIC5hbmRfdGhlbih8cmF3fCBzZXJkZV9qc29uOjpmcm9tX3N0cihyYXcpLm9rKCkpLAogICAgICAgIHRhZ3M6IHNlcmRlX2pzb246OmZyb21fc3RyKCZyb3cudGFncykudW53cmFwX29yX2RlZmF1bHQoKSwKICAgICAgICBjcmVhdGVkX2F0OiByb3cuY3JlYXRlZF9hdC5jbG9uZSgpLAogICAgfQp9CgpmbiBtYXBfam9iKHI6ICZSb3c8J18+KSAtPiBydXNxbGl0ZTo6UmVzdWx0PEpvYlJvdz4gewogICAgT2soSm9iUm93IHsKICAgICAgICBpZDogci5nZXQoImlkIik/LAogICAgICAgIHNlcnZlcl9pZDogci5nZXQoInNlcnZlcl9pZCIpPywKICAgICAgICBwYWNrX2NvZGU6IHIuZ2V0KCJwYWNrX2NvZGUiKT8sCiAgICAgICAgc3RhdHVzOiByLmdldCgic3RhdHVzIik/LAogICAgICAgIHBhcmFtc19qc29uOiByLmdldCgicGFyYW1zX2pzb24iKT8sCiAgICAgICAgZXhpdF9jb2RlOiByLmdldCgiZXhpdF9jb2RlIik/LAogICAgICAgIGVycm9yOiByLmdldCgiZXJyb3IiKT8sCiAgICAgICAgY3JlYXRlZF9ieTogci5nZXQoImNyZWF0ZWRfYnkiKT8sCiAgICAgICAgY3JlYXRlZF9hdDogci5nZXQoImNyZWF0ZWRfYXQiKT8sCiAgICAgICAgc3RhcnRlZF9hdDogci5nZXQoInN0YXJ0ZWRfYXQiKT8sCiAgICAgICAgZmluaXNoZWRfYXQ6IHIuZ2V0KCJmaW5pc2hlZF9hdCIpPywKICAgIH0pCn0KCmZuIHNlbGZfam9iX2luZm8oY29ubjogJkNvbm5lY3Rpb24sIHJvdzogSm9iUm93KSAtPiBydXNxbGl0ZTo6UmVzdWx0PEpvYkluZm8+IHsKICAgIGxldCBtdXQgc3RtdCA9IGNvbm4ucHJlcGFyZSgiU0VMRUNUIGpvYl9pZCwgc2VxLCBrZXksIGxhYmVsLCBzdGF0dXMsIHN0YXJ0ZWRfYXQsIGZpbmlzaGVkX2F0IEZST00gam9iX3N0ZXAgV0hFUkUgam9iX2lkID0gPzEgT1JERVIgQlkgc2VxIik/OwogICAgbGV0IHN0ZXBzOiBWZWM8Sm9iU3RlcD4gPSBzdG10CiAgICAgICAgLnF1ZXJ5X21hcChwYXJhbXMhW3Jvdy5pZF0sIHxyfCB7CiAgICAgICAgICAgIE9rKEpvYlN0ZXAgewogICAgICAgICAgICAgICAgam9iX2lkOiByLmdldCgwKT8sCiAgICAgICAgICAgICAgICBzZXE6IHIuZ2V0KDEpPywKICAgICAgICAgICAgICAgIGtleTogci5nZXQoMik/LAogICAgICAgICAgICAgICAgbGFiZWw6IHIuZ2V0KDMpPywKICAgICAgICAgICAgICAgIHN0YXR1czogci5nZXQoNCk/LAogICAgICAgICAgICAgICAgc3RhcnRlZF9hdDogci5nZXQoNSk/LAogICAgICAgICAgICAgICAgZmluaXNoZWRfYXQ6IHIuZ2V0KDYpPywKICAgICAgICAgICAgfSkKICAgICAgICB9KT8KICAgICAgICAuY29sbGVjdDo6PFJlc3VsdDxWZWM8Xz4sIF8+PigpPzsKICAgIE9rKEpvYkluZm8gewogICAgICAgIGlkOiByb3cuaWQsCiAgICAgICAgc2VydmVyX2lkOiByb3cuc2VydmVyX2lkLAogICAgICAgIHBhY2tfY29kZTogcm93LnBhY2tfY29kZSwKICAgICAgICBzdGF0dXM6IHBhcnNlX2pvYl9zdGF0dXMoJnJvdy5zdGF0dXMpLAogICAgICAgIHBhcmFtczogc2VyZGVfanNvbjo6ZnJvbV9zdHIoJnJvdy5wYXJhbXNfanNvbikudW53cmFwX29yKHNlcmRlX2pzb246OlZhbHVlOjpOdWxsKSwKICAgICAgICBleGl0X2NvZGU6IHJvdy5leGl0X2NvZGUsCiAgICAgICAgZXJyb3I6IHJvdy5lcnJvciwKICAgICAgICBjcmVhdGVkX2J5OiByb3cuY3JlYXRlZF9ieSwKICAgICAgICBjcmVhdGVkX2F0OiByb3cuY3JlYXRlZF9hdCwKICAgICAgICBzdGFydGVkX2F0OiByb3cuc3RhcnRlZF9hdCwKICAgICAgICBmaW5pc2hlZF9hdDogcm93LmZpbmlzaGVkX2F0LAogICAgICAgIHN0ZXBzLAogICAgfSkKfQoKcHViIGZuIG5vd19pc28oKSAtPiBTdHJpbmcgewogICAgY2hyb25vOjpVdGM6Om5vdygpLnRvX3JmYzMzMzkoKQp9Cg==
+//! SQLite 存储（WAL）：账号、会话、服务器、作业、日志、设置、审计与解析快照。
+
+use crate::contracts::{JobInfo, JobStatus, JobStep, LogEvent, ServerInfo};
+use crate::error::AppResult;
+use rusqlite::{params, Connection, OptionalExtension, Row};
+use std::path::Path;
+use std::sync::Mutex;
+
+const DDL: &str = r#"
+CREATE TABLE IF NOT EXISTS user (
+  id TEXT PRIMARY KEY, username TEXT NOT NULL UNIQUE, password_hash TEXT NOT NULL,
+  role TEXT NOT NULL DEFAULT 'admin', created_at TEXT NOT NULL
+);
+CREATE TABLE IF NOT EXISTS session (
+  id TEXT PRIMARY KEY, user_id TEXT NOT NULL REFERENCES user(id), token_hash TEXT NOT NULL UNIQUE,
+  expires_at TEXT NOT NULL, ip TEXT, ua TEXT
+);
+CREATE TABLE IF NOT EXISTS server (
+  id TEXT PRIMARY KEY, name TEXT NOT NULL, kind TEXT NOT NULL, host TEXT NOT NULL DEFAULT '',
+  port INTEGER NOT NULL DEFAULT 22, username TEXT NOT NULL DEFAULT '', auth_type TEXT NOT NULL DEFAULT 'none',
+  secret_enc TEXT, sudo_mode TEXT NOT NULL DEFAULT 'nopasswd', host_key_fp TEXT,
+  status TEXT NOT NULL DEFAULT 'unknown', last_checked_at TEXT, tags TEXT NOT NULL DEFAULT '[]',
+  fingerprint TEXT, created_at TEXT NOT NULL
+);
+CREATE TABLE IF NOT EXISTS job (
+  id TEXT PRIMARY KEY, server_id TEXT NOT NULL REFERENCES server(id), pack_code TEXT NOT NULL,
+  status TEXT NOT NULL DEFAULT 'queued', params_json TEXT NOT NULL DEFAULT '{}', exit_code INTEGER,
+  error TEXT, created_by TEXT NOT NULL, created_at TEXT NOT NULL, started_at TEXT, finished_at TEXT
+);
+CREATE TABLE IF NOT EXISTS job_step (
+  id TEXT PRIMARY KEY, job_id TEXT NOT NULL REFERENCES job(id), seq INTEGER NOT NULL,
+  key TEXT NOT NULL, label TEXT NOT NULL, status TEXT NOT NULL DEFAULT 'pending',
+  started_at TEXT, finished_at TEXT, UNIQUE(job_id, seq)
+);
+CREATE TABLE IF NOT EXISTS job_log (
+  id INTEGER PRIMARY KEY AUTOINCREMENT, job_id TEXT NOT NULL REFERENCES job(id), seq INTEGER NOT NULL,
+  stream TEXT NOT NULL, line TEXT NOT NULL, level TEXT, ts TEXT NOT NULL, UNIQUE(job_id, seq)
+);
+CREATE INDEX IF NOT EXISTS idx_job_log_job ON job_log(job_id);
+CREATE INDEX IF NOT EXISTS idx_job_server ON job(server_id);
+CREATE TABLE IF NOT EXISTS setting (key TEXT PRIMARY KEY, value TEXT NOT NULL);
+CREATE TABLE IF NOT EXISTS audit_log (
+  id TEXT PRIMARY KEY, actor TEXT NOT NULL, action TEXT NOT NULL, target TEXT NOT NULL,
+  detail_json TEXT, ts TEXT NOT NULL
+);
+CREATE TABLE IF NOT EXISTS resolve_cache (
+  key TEXT PRIMARY KEY, payload TEXT NOT NULL, fetched_at TEXT NOT NULL
+);
+"#;
+
+pub struct UserRow {
+    pub id: String,
+    pub username: String,
+    pub password_hash: String,
+    pub role: String,
+    pub created_at: String,
+}
+
+#[derive(Clone)]
+pub struct ServerRow {
+    pub id: String,
+    pub name: String,
+    pub kind: String,
+    pub host: String,
+    pub port: i64,
+    pub username: String,
+    pub auth_type: String,
+    pub secret_enc: Option<String>,
+    pub sudo_mode: String,
+    pub host_key_fp: Option<String>,
+    pub status: String,
+    pub last_checked_at: Option<String>,
+    pub tags: String,
+    pub fingerprint: Option<String>,
+    pub created_at: String,
+}
+
+pub struct Store {
+    conn: Mutex<Connection>,
+}
+
+fn parse_job_status(value: &str) -> JobStatus {
+    match value {
+        "queued" => JobStatus::Queued,
+        "running" => JobStatus::Running,
+        "succeeded" => JobStatus::Succeeded,
+        "cancelled" => JobStatus::Cancelled,
+        _ => JobStatus::Failed,
+    }
+}
+
+impl Store {
+    pub fn open(data_dir: &Path) -> AppResult<Self> {
+        std::fs::create_dir_all(data_dir)?;
+        let conn = Connection::open(data_dir.join("knoshop.db"))?;
+        conn.pragma_update(None, "journal_mode", "WAL")?;
+        conn.pragma_update(None, "foreign_keys", "ON")?;
+        conn.pragma_update(None, "busy_timeout", 5000)?;
+        conn.execute_batch(DDL)?;
+        Ok(Self {
+            conn: Mutex::new(conn),
+        })
+    }
+
+    // ---------- users & sessions ----------
+
+    pub fn user_count(&self) -> AppResult<i64> {
+        let conn = self.conn.lock().unwrap();
+        Ok(conn.query_row("SELECT COUNT(*) FROM user", [], |r| r.get(0))?)
+    }
+
+    pub fn get_user_by_username(&self, username: &str) -> AppResult<Option<UserRow>> {
+        let conn = self.conn.lock().unwrap();
+        Ok(conn
+            .query_row(
+                "SELECT id, username, password_hash, role, created_at FROM user WHERE username = ?1",
+                params![username],
+                |r| Ok(UserRow {
+                    id: r.get(0)?,
+                    username: r.get(1)?,
+                    password_hash: r.get(2)?,
+                    role: r.get(3)?,
+                    created_at: r.get(4)?,
+                }),
+            )
+            .optional()?)
+    }
+
+    pub fn insert_user(
+        &self,
+        id: &str,
+        username: &str,
+        password_hash: &str,
+        created_at: &str,
+    ) -> AppResult<()> {
+        let conn = self.conn.lock().unwrap();
+        conn.execute(
+            "INSERT INTO user (id, username, password_hash, role, created_at) VALUES (?1, ?2, ?3, 'admin', ?4)",
+            params![id, username, password_hash, created_at],
+        )?;
+        Ok(())
+    }
+
+    pub fn update_password(&self, user_id: &str, password_hash: &str) -> AppResult<()> {
+        let conn = self.conn.lock().unwrap();
+        conn.execute(
+            "UPDATE user SET password_hash = ?2 WHERE id = ?1",
+            params![user_id, password_hash],
+        )?;
+        Ok(())
+    }
+
+    pub fn insert_session(
+        &self,
+        id: &str,
+        user_id: &str,
+        token_hash: &str,
+        expires_at: &str,
+        ip: &str,
+        ua: &str,
+    ) -> AppResult<()> {
+        let conn = self.conn.lock().unwrap();
+        conn.execute(
+            "INSERT INTO session (id, user_id, token_hash, expires_at, ip, ua) VALUES (?1, ?2, ?3, ?4, ?5, ?6)",
+            params![id, user_id, token_hash, expires_at, ip, ua],
+        )?;
+        Ok(())
+    }
+
+    pub fn find_session_user(&self, token_hash: &str) -> AppResult<Option<UserRow>> {
+        let conn = self.conn.lock().unwrap();
+        Ok(conn
+            .query_row(
+                "SELECT u.id, u.username, u.password_hash, u.role, u.created_at FROM session s
+                 JOIN user u ON u.id = s.user_id
+                 WHERE s.token_hash = ?1 AND s.expires_at > ?2",
+                params![token_hash, chrono::Utc::now().to_rfc3339()],
+                |r| {
+                    Ok(UserRow {
+                        id: r.get(0)?,
+                        username: r.get(1)?,
+                        password_hash: r.get(2)?,
+                        role: r.get(3)?,
+                        created_at: r.get(4)?,
+                    })
+                },
+            )
+            .optional()?)
+    }
+
+    pub fn delete_session(&self, token_hash: &str) -> AppResult<()> {
+        let conn = self.conn.lock().unwrap();
+        conn.execute(
+            "DELETE FROM session WHERE token_hash = ?1",
+            params![token_hash],
+        )?;
+        Ok(())
+    }
+
+    pub fn delete_sessions_for_user(&self, user_id: &str) -> AppResult<()> {
+        let conn = self.conn.lock().unwrap();
+        conn.execute("DELETE FROM session WHERE user_id = ?1", params![user_id])?;
+        Ok(())
+    }
+
+    // ---------- servers ----------
+
+    pub fn list_servers(&self) -> AppResult<Vec<ServerInfo>> {
+        let conn = self.conn.lock().unwrap();
+        let mut stmt = conn.prepare("SELECT * FROM server ORDER BY created_at DESC")?;
+        let rows: Vec<ServerRow> = stmt
+            .query_map([], map_server)?
+            .collect::<Result<Vec<_>, _>>()?;
+        Ok(rows.iter().map(to_server_info).collect())
+    }
+
+    pub fn get_server(&self, id: &str) -> AppResult<Option<ServerRow>> {
+        let conn = self.conn.lock().unwrap();
+        Ok(conn
+            .query_row(
+                "SELECT * FROM server WHERE id = ?1",
+                params![id],
+                map_server,
+            )
+            .optional()?)
+    }
+
+    #[allow(clippy::too_many_arguments)]
+    pub fn insert_server(
+        &self,
+        id: &str,
+        name: &str,
+        kind: &str,
+        host: &str,
+        port: i64,
+        username: &str,
+        auth_type: &str,
+        secret_enc: Option<&str>,
+        sudo_mode: &str,
+        host_key_fp: Option<&str>,
+        tags: &str,
+        created_at: &str,
+    ) -> AppResult<()> {
+        let conn = self.conn.lock().unwrap();
+        conn.execute(
+            "INSERT INTO server (id, name, kind, host, port, username, auth_type, secret_enc, sudo_mode, host_key_fp, tags, created_at)
+             VALUES (?1, ?2, ?3, ?4, ?5, ?6, ?7, ?8, ?9, ?10, ?11, ?12)",
+            params![id, name, kind, host, port, username, auth_type, secret_enc, sudo_mode, host_key_fp, tags, created_at],
+        )?;
+        Ok(())
+    }
+
+    #[allow(clippy::too_many_arguments)]
+    pub fn update_server(
+        &self,
+        id: &str,
+        name: &str,
+        host: &str,
+        port: i64,
+        username: &str,
+        auth_type: &str,
+        secret_enc: Option<&str>,
+        sudo_mode: &str,
+        host_key_fp: Option<&str>,
+        tags: &str,
+    ) -> AppResult<()> {
+        let conn = self.conn.lock().unwrap();
+        conn.execute(
+            "UPDATE server SET name=?2, host=?3, port=?4, username=?5, auth_type=?6, secret_enc=?7, sudo_mode=?8, host_key_fp=?9, tags=?10 WHERE id=?1",
+            params![id, name, host, port, username, auth_type, secret_enc, sudo_mode, host_key_fp, tags],
+        )?;
+        Ok(())
+    }
+
+    pub fn delete_server(&self, id: &str) -> AppResult<()> {
+        let conn = self.conn.lock().unwrap();
+        conn.execute("DELETE FROM server WHERE id = ?1", params![id])?;
+        Ok(())
+    }
+
+    pub fn update_server_check(
+        &self,
+        id: &str,
+        status: &str,
+        last_checked_at: &str,
+        host_key_fp: Option<&str>,
+        fingerprint: Option<&str>,
+    ) -> AppResult<()> {
+        let conn = self.conn.lock().unwrap();
+        conn.execute(
+            "UPDATE server SET status=?2, last_checked_at=?3,
+             host_key_fp = COALESCE(?4, host_key_fp),
+             fingerprint = COALESCE(?5, fingerprint) WHERE id=?1",
+            params![id, status, last_checked_at, host_key_fp, fingerprint],
+        )?;
+        Ok(())
+    }
+
+    // ---------- jobs ----------
+
+    #[allow(clippy::too_many_arguments)]
+    pub fn insert_job(
+        &self,
+        id: &str,
+        server_id: &str,
+        pack_code: &str,
+        params_json: &str,
+        created_by: &str,
+        created_at: &str,
+    ) -> AppResult<()> {
+        let conn = self.conn.lock().unwrap();
+        conn.execute(
+            "INSERT INTO job (id, server_id, pack_code, status, params_json, created_by, created_at)
+             VALUES (?1, ?2, ?3, 'queued', ?4, ?5, ?6)",
+            params![id, server_id, pack_code, params_json, created_by, created_at],
+        )?;
+        Ok(())
+    }
+
+    pub fn set_job_status(
+        &self,
+        id: &str,
+        status: &str,
+        started_at: Option<&str>,
+        finished_at: Option<&str>,
+        exit_code: Option<i64>,
+        error: Option<&str>,
+    ) -> AppResult<()> {
+        let conn = self.conn.lock().unwrap();
+        conn.execute(
+            "UPDATE job SET status=?2,
+             started_at = COALESCE(?3, started_at),
+             finished_at = COALESCE(?4, finished_at),
+             exit_code = COALESCE(?5, exit_code),
+             error = COALESCE(?6, error) WHERE id=?1",
+            params![id, status, started_at, finished_at, exit_code, error],
+        )?;
+        Ok(())
+    }
+
+    pub fn get_job(&self, id: &str) -> AppResult<Option<JobInfo>> {
+        let conn = self.conn.lock().unwrap();
+        let job = conn
+            .query_row("SELECT * FROM job WHERE id = ?1", params![id], map_job)
+            .optional()?;
+        match job {
+            Some(row) => Ok(Some(self_job_info(&conn, row)?)),
+            None => Ok(None),
+        }
+    }
+
+    pub fn list_jobs(&self, limit: i64) -> AppResult<Vec<JobInfo>> {
+        let conn = self.conn.lock().unwrap();
+        let mut stmt = conn.prepare("SELECT * FROM job ORDER BY created_at DESC LIMIT ?1")?;
+        let rows: Vec<JobRow> = stmt
+            .query_map(params![limit], map_job)?
+            .collect::<Result<Vec<_>, _>>()?;
+        let mut result = Vec::with_capacity(rows.len());
+        for row in rows {
+            result.push(self_job_info(&conn, row)?);
+        }
+        Ok(result)
+    }
+
+    // ---------- job steps ----------
+
+    pub fn next_step_seq(&self, job_id: &str) -> AppResult<i64> {
+        let conn = self.conn.lock().unwrap();
+        let seq: i64 = conn.query_row(
+            "SELECT COALESCE(MAX(seq), 0) FROM job_step WHERE job_id = ?1",
+            params![job_id],
+            |r| r.get(0),
+        )?;
+        Ok(seq + 1)
+    }
+
+    pub fn insert_step(
+        &self,
+        job_id: &str,
+        seq: i64,
+        key: &str,
+        label: &str,
+        started_at: &str,
+    ) -> AppResult<()> {
+        let conn = self.conn.lock().unwrap();
+        conn.execute(
+            "INSERT INTO job_step (id, job_id, seq, key, label, status, started_at) VALUES (?1, ?2, ?3, ?4, ?5, 'running', ?6)",
+            params![uuid::Uuid::now_v7().to_string(), job_id, seq, key, label, started_at],
+        )?;
+        Ok(())
+    }
+
+    pub fn finish_step(
+        &self,
+        job_id: &str,
+        key: &str,
+        status: &str,
+        finished_at: &str,
+    ) -> AppResult<()> {
+        let conn = self.conn.lock().unwrap();
+        conn.execute(
+            "UPDATE job_step SET status=?3, finished_at=?4 WHERE job_id=?1 AND key=?2",
+            params![job_id, key, status, finished_at],
+        )?;
+        Ok(())
+    }
+
+    // ---------- job logs ----------
+
+    pub fn last_log_seq(&self, job_id: &str) -> AppResult<i64> {
+        let conn = self.conn.lock().unwrap();
+        let seq: i64 = conn.query_row(
+            "SELECT COALESCE(MAX(seq), 0) FROM job_log WHERE job_id = ?1",
+            params![job_id],
+            |r| r.get(0),
+        )?;
+        Ok(seq)
+    }
+
+    pub fn append_log(
+        &self,
+        job_id: &str,
+        seq: i64,
+        stream: &str,
+        line: &str,
+        level: Option<&str>,
+        ts: &str,
+    ) -> AppResult<()> {
+        let conn = self.conn.lock().unwrap();
+        conn.execute(
+            "INSERT INTO job_log (job_id, seq, stream, line, level, ts) VALUES (?1, ?2, ?3, ?4, ?5, ?6)",
+            params![job_id, seq, stream, line, level, ts],
+        )?;
+        Ok(())
+    }
+
+    pub fn logs_after(&self, job_id: &str, after_seq: i64, limit: i64) -> AppResult<Vec<LogEvent>> {
+        let conn = self.conn.lock().unwrap();
+        let mut stmt = conn.prepare(
+            "SELECT seq, stream, line, level, ts FROM job_log WHERE job_id = ?1 AND seq > ?2 ORDER BY seq LIMIT ?3",
+        )?;
+        let rows = stmt
+            .query_map(params![job_id, after_seq, limit], |r| {
+                Ok(LogEvent {
+                    seq: r.get(0)?,
+                    stream: r.get(1)?,
+                    line: r.get(2)?,
+                    level: r.get(3)?,
+                    ts: r.get(4)?,
+                })
+            })?
+            .collect::<Result<Vec<_>, _>>()?;
+        Ok(rows)
+    }
+
+    // ---------- settings, audit, resolve cache ----------
+
+    pub fn get_setting(&self, key: &str) -> AppResult<Option<String>> {
+        let conn = self.conn.lock().unwrap();
+        Ok(conn
+            .query_row(
+                "SELECT value FROM setting WHERE key = ?1",
+                params![key],
+                |r| r.get::<_, String>(0),
+            )
+            .optional()?)
+    }
+
+    pub fn audit(
+        &self,
+        actor: &str,
+        action: &str,
+        target: &str,
+        detail_json: Option<&str>,
+    ) -> AppResult<()> {
+        let conn = self.conn.lock().unwrap();
+        conn.execute(
+            "INSERT INTO audit_log (id, actor, action, target, detail_json, ts) VALUES (?1, ?2, ?3, ?4, ?5, ?6)",
+            params![
+                uuid::Uuid::now_v7().to_string(),
+                actor,
+                action,
+                target,
+                detail_json,
+                chrono::Utc::now().to_rfc3339()
+            ],
+        )?;
+        Ok(())
+    }
+
+    pub fn put_resolve_snapshot(
+        &self,
+        key: &str,
+        payload: &str,
+        fetched_at: &str,
+    ) -> AppResult<()> {
+        let conn = self.conn.lock().unwrap();
+        conn.execute(
+            "INSERT INTO resolve_cache (key, payload, fetched_at) VALUES (?1, ?2, ?3)
+             ON CONFLICT(key) DO UPDATE SET payload = ?2, fetched_at = ?3",
+            params![key, payload, fetched_at],
+        )?;
+        Ok(())
+    }
+
+    pub fn get_resolve_snapshot(&self, key: &str) -> AppResult<Option<String>> {
+        let conn = self.conn.lock().unwrap();
+        Ok(conn
+            .query_row(
+                "SELECT payload FROM resolve_cache WHERE key = ?1",
+                params![key],
+                |r| r.get::<_, String>(0),
+            )
+            .optional()?)
+    }
+}
+
+// ---------- row mapping ----------
+
+pub struct JobRow {
+    pub id: String,
+    pub server_id: String,
+    pub pack_code: String,
+    pub status: String,
+    pub params_json: String,
+    pub exit_code: Option<i64>,
+    pub error: Option<String>,
+    pub created_by: String,
+    pub created_at: String,
+    pub started_at: Option<String>,
+    pub finished_at: Option<String>,
+}
+
+fn map_server(r: &Row<'_>) -> rusqlite::Result<ServerRow> {
+    Ok(ServerRow {
+        id: r.get("id")?,
+        name: r.get("name")?,
+        kind: r.get("kind")?,
+        host: r.get("host")?,
+        port: r.get("port")?,
+        username: r.get("username")?,
+        auth_type: r.get("auth_type")?,
+        secret_enc: r.get("secret_enc")?,
+        sudo_mode: r.get("sudo_mode")?,
+        host_key_fp: r.get("host_key_fp")?,
+        status: r.get("status")?,
+        last_checked_at: r.get("last_checked_at")?,
+        tags: r.get("tags")?,
+        fingerprint: r.get("fingerprint")?,
+        created_at: r.get("created_at")?,
+    })
+}
+
+fn to_server_info(row: &ServerRow) -> ServerInfo {
+    ServerInfo {
+        id: row.id.clone(),
+        name: row.name.clone(),
+        kind: row.kind.clone(),
+        host: row.host.clone(),
+        port: row.port,
+        username: row.username.clone(),
+        auth_type: row.auth_type.clone(),
+        sudo_mode: row.sudo_mode.clone(),
+        host_key_fp: row.host_key_fp.clone(),
+        status: row.status.clone(),
+        last_checked_at: row.last_checked_at.clone(),
+        fingerprint: row
+            .fingerprint
+            .as_ref()
+            .and_then(|raw| serde_json::from_str(raw).ok()),
+        tags: serde_json::from_str(&row.tags).unwrap_or_default(),
+        created_at: row.created_at.clone(),
+    }
+}
+
+fn map_job(r: &Row<'_>) -> rusqlite::Result<JobRow> {
+    Ok(JobRow {
+        id: r.get("id")?,
+        server_id: r.get("server_id")?,
+        pack_code: r.get("pack_code")?,
+        status: r.get("status")?,
+        params_json: r.get("params_json")?,
+        exit_code: r.get("exit_code")?,
+        error: r.get("error")?,
+        created_by: r.get("created_by")?,
+        created_at: r.get("created_at")?,
+        started_at: r.get("started_at")?,
+        finished_at: r.get("finished_at")?,
+    })
+}
+
+fn self_job_info(conn: &Connection, row: JobRow) -> rusqlite::Result<JobInfo> {
+    let mut stmt = conn.prepare("SELECT job_id, seq, key, label, status, started_at, finished_at FROM job_step WHERE job_id = ?1 ORDER BY seq")?;
+    let steps: Vec<JobStep> = stmt
+        .query_map(params![row.id], |r| {
+            Ok(JobStep {
+                job_id: r.get(0)?,
+                seq: r.get(1)?,
+                key: r.get(2)?,
+                label: r.get(3)?,
+                status: r.get(4)?,
+                started_at: r.get(5)?,
+                finished_at: r.get(6)?,
+            })
+        })?
+        .collect::<Result<Vec<_>, _>>()?;
+    Ok(JobInfo {
+        id: row.id,
+        server_id: row.server_id,
+        pack_code: row.pack_code,
+        status: parse_job_status(&row.status),
+        params: serde_json::from_str(&row.params_json).unwrap_or(serde_json::Value::Null),
+        exit_code: row.exit_code,
+        error: row.error,
+        created_by: row.created_by,
+        created_at: row.created_at,
+        started_at: row.started_at,
+        finished_at: row.finished_at,
+        steps,
+    })
+}
+
+pub fn now_iso() -> String {
+    chrono::Utc::now().to_rfc3339()
+}

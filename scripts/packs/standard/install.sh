@@ -1,1 +1,165 @@
-IyEvdXNyL2Jpbi9lbnYgYmFzaApzZXQgLUVldW8gcGlwZWZhaWwKCiMg5qCH5YeG5pyN5Yqh5YyF5a6J6KOF6ISa5pys44CC54mI5pys5LiA5b6L5LuOIEtTSE9QX1BMQU5fRklMRSDor7vlj5bvvIznpoHmraLnoaznvJbnoIHjgIIKIyDovpPlhaXvvJpLU0hPUF9KT0JfSUQgLyBLU0hPUF9QQUNLX0NPREUgLyBLU0hPUF9PU19GQU1JTFkgLyBLU0hPUF9PU19WRVJTSU9OIC8KIyAgICAgICBLU0hPUF9BUkNIIC8gS1NIT1BfUExBTl9GSUxFIC8gS1NIT1BfRFJZX1JVTiAvIEtTSE9QX0ZPUkNFCiMg6L6T5Ye677yaOjprbm9zaG9wOnN0ZXA6YmVnaW46PGtleT46PGxhYmVsPiAvIDo6a25vc2hvcDpsb2c6PGxldmVsPjo8bXNnPiAvCiMgICAgICAgOjprbm9zaG9wOnN0ZXA6ZW5kOjxrZXk+Ojxva3xza2lwfGZhaWw+Cgo6ICIke0tTSE9QX0pPQl9JRDo/S1NIT1BfSk9CX0lEIGlzIHJlcXVpcmVkfSIKOiAiJHtLU0hPUF9QQUNLX0NPREU6P0tTSE9QX1BBQ0tfQ09ERSBpcyByZXF1aXJlZH0iCjogIiR7S1NIT1BfUExBTl9GSUxFOj9LU0hPUF9QTEFOX0ZJTEUgaXMgcmVxdWlyZWR9Igo6ICIke0tTSE9QX09TX0ZBTUlMWTo/S1NIT1BfT1NfRkFNSUxZIGlzIHJlcXVpcmVkfSIKOiAiJHtLU0hPUF9PU19WRVJTSU9OOj9LU0hPUF9PU19WRVJTSU9OIGlzIHJlcXVpcmVkfSIKOiAiJHtLU0hPUF9BUkNIOj9LU0hPUF9BUkNIIGlzIHJlcXVpcmVkfSIKCmV4cG9ydCBERUJJQU5fRlJPTlRFTkQ9bm9uaW50ZXJhY3RpdmUKQkFDS1VQX0RJUj0iL3Zhci9saWIva25vc2hvcC9wYWNrcy8ke0tTSE9QX1BBQ0tfQ09ERX0vYmFja3VwLyQoZGF0ZSAtdSArJVklbSVkVCVIJU0lU1opIgpEUllfUlVOPSIke0tTSE9QX0RSWV9SVU46LTB9IgpGT1JDRT0iJHtLU0hPUF9GT1JDRTotMH0iCgpzdGVwX2JlZ2luKCkgeyBwcmludGYgJzo6a25vc2hvcDpzdGVwOmJlZ2luOiVzOiVzXG4nICIkMSIgIiQyIjsgfQpzdGVwX2VuZCgpICAgeyBwcmludGYgJzo6a25vc2hvcDpzdGVwOmVuZDolczolc1xuJyAiJDEiICIkMiI7IH0KbG9nX2luZm8oKSAgIHsgcHJpbnRmICc6Omtub3Nob3A6bG9nOmluZm86JXNcbicgIiQxIjsgfQpsb2dfd2FybigpICAgeyBwcmludGYgJzo6a25vc2hvcDpsb2c6d2Fybjolc1xuJyAiJDEiOyB9CmxvZ19lcnJvcigpICB7IHByaW50ZiAnOjprbm9zaG9wOmxvZzplcnJvcjolc1xuJyAiJDEiID4mMjsgfQoKZGllX3N0ZXAoKSB7CiAgbG9jYWwga2V5PSIkMSIKICBzaGlmdAogIGxvZ19lcnJvciAiJCoiCiAgc3RlcF9lbmQgIiRrZXkiIGZhaWwKICBleGl0ICIkezI6LTE0fSIKfQoKcGxhbl9pdGVtKCkgewogIHB5dGhvbjMgLSAiJEtTSE9QX1BMQU5fRklMRSIgIiQxIiAiJDIiIDw8J1BZJwppbXBvcnQganNvbiwgc3lzCnBsYW4gPSBqc29uLmxvYWQob3BlbihzeXMuYXJndlsxXSwgZW5jb2Rpbmc9InV0Zi04IikpCmtleSwgZmllbGQgPSBzeXMuYXJndlsyXSwgc3lzLmFyZ3ZbM10KaXRlbSA9IG5leHQoKGkgZm9yIGkgaW4gcGxhbi5nZXQoIml0ZW1zIiwgW10pIGlmIGkuZ2V0KCJrZXkiKSA9PSBrZXkpLCB7fSkKdmFsdWUgPSBpdGVtLmdldChmaWVsZCwgIiIpCmlmIGlzaW5zdGFuY2UodmFsdWUsIGxpc3QpOgogICAgcHJpbnQoIiwiLmpvaW4oc3RyKHYpIGZvciB2IGluIHZhbHVlKSkKZWxzZToKICAgIHByaW50KHZhbHVlKQpQWQp9CgpyZXF1aXJlX3Jvb3QoKSB7CiAgaWYgWyAiJChpZCAtdSkiIC1uZSAwIF07IHRoZW4KICAgIGRpZV9zdGVwICIkMSIgInJvb3QgcHJpdmlsZWdlcyBhcmUgcmVxdWlyZWQiIDQKICBmaQp9CgpydW5fY21kKCkgewogIGlmIFsgIiREUllfUlVOIiA9ICIxIiBdOyB0aGVuCiAgICBsb2dfaW5mbyAiW2RyeS1ydW5dICQqIgogIGVsc2UKICAgICIkQCIKICBmaQp9CgpiYWNrdXBfZmlsZSgpIHsKICBsb2NhbCBwYXRoPSIkMSIKICBpZiBbIC1lICIkcGF0aCIgXSAmJiBbICIkRFJZX1JVTiIgIT0gIjEiIF07IHRoZW4KICAgIG1rZGlyIC1wICIkQkFDS1VQX0RJUiIKICAgIGNwIC1hICIkcGF0aCIgIiRCQUNLVVBfRElSLyIKICAgIGxvZ19pbmZvICJiYWNrZWQgdXAgJHBhdGgiCiAgZmkKfQoKZG9fY2hlY2tfb3MoKSB7CiAgc3RlcF9iZWdpbiBzMCAi5qOA5p+l57O757uf5LiO5L6d6LWWIgogIGNhc2UgIiRLU0hPUF9PU19GQU1JTFkiIGluCiAgICB1YnVudHV8ZGViaWFuKSA7OwogICAgKikgZGllX3N0ZXAgczAgInVuc3VwcG9ydGVkIE9TIGZhbWlseTogJEtTSE9QX09TX0ZBTUlMWSIgMTAgOzsKICBlc2FjCiAgY29tbWFuZCAtdiBweXRob24zID4vZGV2L251bGwgMj4mMSB8fCBkaWVfc3RlcCBzMCAicHl0aG9uMyBpcyByZXF1aXJlZCB0byByZWFkIHRoZSBpbnN0YWxsIHBsYW4iIDE0CiAgcmVxdWlyZV9yb290IHMwCiAgc3RlcF9lbmQgczAgb2sKfQoKZG9fYXB0X2luc3RhbGwoKSB7CiAgbG9jYWwga2V5PSIkMSIKICBsb2NhbCBsYWJlbD0iJDIiCiAgbG9jYWwgcGFja2FnZT0iJDMiCiAgc3RlcF9iZWdpbiAiJGtleSIgIiRsYWJlbCIKICBpZiBjb21tYW5kIC12ICIkNCIgPi9kZXYvbnVsbCAyPiYxICYmIFsgIiRGT1JDRSIgIT0gIjEiIF07IHRoZW4KICAgIGxvZ19pbmZvICIkNCBhbHJlYWR5IGluc3RhbGxlZDsgc2tpcHBlZCIKICAgIHN0ZXBfZW5kICIka2V5IiBza2lwCiAgICByZXR1cm4KICBmaQogIHJ1bl9jbWQgYXB0LWdldCB1cGRhdGUgLXkKICBydW5fY21kIGFwdC1nZXQgaW5zdGFsbCAteSAtLW5vLWluc3RhbGwtcmVjb21tZW5kcyAiJHBhY2thZ2UiCiAgc3RlcF9lbmQgIiRrZXkiIG9rCn0KCmRvX3RhcmJhbGxfaW5zdGFsbCgpIHsKICBsb2NhbCBrZXk9IiQxIgogIGxvY2FsIGxhYmVsPSIkMiIKICBsb2NhbCBiaW5hcnk9IiQzIgogIGxvY2FsIHZlcnNpb24KICBsb2NhbCBzb3VyY2UKICBsb2NhbCBhcmNoCiAgdmVyc2lvbj0iJChwbGFuX2l0ZW0gIiRrZXkiIHZlcnNpb24pIgogIHNvdXJjZT0iJChwbGFuX2l0ZW0gIiRrZXkiIHNvdXJjZSkiCiAgYXJjaD0iJEtTSE9QX0FSQ0giCiAgc3RlcF9iZWdpbiAiJGtleSIgIiRsYWJlbCIKCiAgaWYgWyAteiAiJHZlcnNpb24iIF0gfHwgWyAteiAiJHNvdXJjZSIgXTsgdGhlbgogICAgZGllX3N0ZXAgIiRrZXkiICJubyAka2V5IHZlcnNpb24gaW4gaW5zdGFsbCBwbGFuIiAxNAogIGZpCgogIGlmIGNvbW1hbmQgLXYgIiRiaW5hcnkiID4vZGV2L251bGwgMj4mMSAmJiBbICIkRk9SQ0UiICE9ICIxIiBdOyB0aGVuCiAgICBsb2NhbCBjdXJyZW50CiAgICBjdXJyZW50PSIkKCIkYmluYXJ5IiAtLXZlcnNpb24gMj4mMSB8IGhlYWQgLW4gMSB8fCB0cnVlKSIKICAgIGNhc2UgIiRjdXJyZW50IiBpbgogICAgICAqIiR2ZXJzaW9uIiopIGxvZ19pbmZvICIkYmluYXJ5ICR2ZXJzaW9uIGFscmVhZHkgaW5zdGFsbGVkOyBza2lwcGVkIjsgc3RlcF9lbmQgIiRrZXkiIHNraXA7IHJldHVybiA7OwogICAgZXNhYwogICAgbG9nX3dhcm4gIiRiaW5hcnkgZXhpc3RzIGJ1dCB2ZXJzaW9uIGRpZmZlcnM6ICRjdXJyZW50IgogIGZpCgogIGxvY2FsIHVybD0iJHtzb3VyY2V9L2Rpc3QvdiR7dmVyc2lvbn0vbm9kZS12JHt2ZXJzaW9ufS1saW51eC0ke2FyY2h9LnRhci54eiIKICBjYXNlICIka2V5IiBpbgogICAgamF2YSkgdXJsPSIke3NvdXJjZX0vamRrLSR7dmVyc2lvbn0vamRrLSR7dmVyc2lvbn1fbGludXgtJHthcmNofS50YXIuZ3oiIDs7CiAgZXNhYwoKICBsb2NhbCB0bXAKICB0bXA9IiQobWt0ZW1wIC1kKSIKICAjIHNoZWxsY2hlY2sgZGlzYWJsZT1TQzIwNjQKICB0cmFwICdybSAtcmYgIiR0bXAiJyBSRVRVUk4KICBsb2dfaW5mbyAiZG93bmxvYWRpbmcgJHVybCIKICBydW5fY21kIGN1cmwgLWZzU0wgIiR1cmwiIC1vICIkdG1wL3BhY2thZ2UudGFyIgoKICBpZiBbICIkRFJZX1JVTiIgIT0gIjEiIF07IHRoZW4KICAgIGJhY2t1cF9maWxlICIvdXNyL2xvY2FsLyR7a2V5fS0ke3ZlcnNpb259IgogICAgbWtkaXIgLXAgIi91c3IvbG9jYWwvJHtrZXl9LSR7dmVyc2lvbn0iCiAgICB0YXIgLXhmICIkdG1wL3BhY2thZ2UudGFyIiAtQyAiL3Vzci9sb2NhbC8ke2tleX0tJHt2ZXJzaW9ufSIgLS1zdHJpcC1jb21wb25lbnRzPTEKICAgIGxuIC1zZm4gIi91c3IvbG9jYWwvJHtrZXl9LSR7dmVyc2lvbn0vYmluLyR7YmluYXJ5fSIgIi91c3IvbG9jYWwvYmluLyR7YmluYXJ5fSIKICAgIGlmIFsgIiRrZXkiID0gIm5vZGUiIF07IHRoZW4KICAgICAgbG4gLXNmbiAiL3Vzci9sb2NhbC8ke2tleX0tJHt2ZXJzaW9ufS9iaW4vbnBtIiAvdXNyL2xvY2FsL2Jpbi9ucG0KICAgICAgbG4gLXNmbiAiL3Vzci9sb2NhbC8ke2tleX0tJHt2ZXJzaW9ufS9iaW4vbnB4IiAvdXNyL2xvY2FsL2Jpbi9ucHgKICAgIGZpCiAgZmkKICBzdGVwX2VuZCAiJGtleSIgb2sKfQoKbWFpbigpIHsKICBkb19jaGVja19vcwogIGRvX2FwdF9pbnN0YWxsIG5naW54ICLlronoo4UgbmdpbngiICIkKHBsYW5faXRlbSBuZ2lueCBwYWNrYWdlKSIgbmdpbngKICBkb190YXJiYWxsX2luc3RhbGwgbm9kZSAi5a6J6KOFIE5vZGUuanMiIG5vZGUKICBzdGVwX2JlZ2luIHMzICLlronoo4UgbnBtIgogIGlmIGNvbW1hbmQgLXYgbnBtID4vZGV2L251bGwgMj4mMTsgdGhlbgogICAgbG9nX2luZm8gIm5wbSBpcyBidW5kbGVkIHdpdGggTm9kZS5qczsgc2tpcHBlZCIKICAgIHN0ZXBfZW5kIHMzIHNraXAKICBlbHNlCiAgICBkaWVfc3RlcCBzMyAibnBtIG5vdCBmb3VuZCBhZnRlciBOb2RlLmpzIGluc3RhbGxhdGlvbiIgMTQKICBmaQogIGRvX3RhcmJhbGxfaW5zdGFsbCBqYXZhICLlronoo4UgSmF2YSAoVGVtdXJpbikiIGphdmEKICBkb19hcHRfaW5zdGFsbCBnaXQgIuWuieijhSBnaXQiICIkKHBsYW5faXRlbSBnaXQgcGFja2FnZSkiIGdpdAogIGxvZ19pbmZvICJzdGFuZGFyZCBwYWNrIGluc3RhbGxhdGlvbiBmaW5pc2hlZCIKfQoKbWFpbiAiJEAiCg==
+#!/usr/bin/env bash
+set -Eeuo pipefail
+
+# 标准服务包安装脚本。版本一律从 KSHOP_PLAN_FILE 读取，禁止硬编码。
+# 输入：KSHOP_JOB_ID / KSHOP_PACK_CODE / KSHOP_OS_FAMILY / KSHOP_OS_VERSION /
+#       KSHOP_ARCH / KSHOP_PLAN_FILE / KSHOP_DRY_RUN / KSHOP_FORCE
+# 输出：::knoshop:step:begin:<key>:<label> / ::knoshop:log:<level>:<msg> /
+#       ::knoshop:step:end:<key>:<ok|skip|fail>
+
+: "${KSHOP_JOB_ID:?KSHOP_JOB_ID is required}"
+: "${KSHOP_PACK_CODE:?KSHOP_PACK_CODE is required}"
+: "${KSHOP_PLAN_FILE:?KSHOP_PLAN_FILE is required}"
+: "${KSHOP_OS_FAMILY:?KSHOP_OS_FAMILY is required}"
+: "${KSHOP_OS_VERSION:?KSHOP_OS_VERSION is required}"
+: "${KSHOP_ARCH:?KSHOP_ARCH is required}"
+
+export DEBIAN_FRONTEND=noninteractive
+BACKUP_DIR="/var/lib/knoshop/packs/${KSHOP_PACK_CODE}/backup/$(date -u +%Y%m%dT%H%M%SZ)"
+DRY_RUN="${KSHOP_DRY_RUN:-0}"
+FORCE="${KSHOP_FORCE:-0}"
+
+step_begin() { printf '::knoshop:step:begin:%s:%s\n' "$1" "$2"; }
+step_end()   { printf '::knoshop:step:end:%s:%s\n' "$1" "$2"; }
+log_info()   { printf '::knoshop:log:info:%s\n' "$1"; }
+log_warn()   { printf '::knoshop:log:warn:%s\n' "$1"; }
+log_error()  { printf '::knoshop:log:error:%s\n' "$1" >&2; }
+
+die_step() {
+  local key="$1"
+  shift
+  log_error "$*"
+  step_end "$key" fail
+  exit "${2:-14}"
+}
+
+plan_item() {
+  python3 - "$KSHOP_PLAN_FILE" "$1" "$2" <<'PY'
+import json, sys
+plan = json.load(open(sys.argv[1], encoding="utf-8"))
+key, field = sys.argv[2], sys.argv[3]
+item = next((i for i in plan.get("items", []) if i.get("key") == key), {})
+value = item.get(field, "")
+if isinstance(value, list):
+    print(",".join(str(v) for v in value))
+else:
+    print(value)
+PY
+}
+
+require_root() {
+  if [ "$(id -u)" -ne 0 ]; then
+    die_step "$1" "root privileges are required" 4
+  fi
+}
+
+run_cmd() {
+  if [ "$DRY_RUN" = "1" ]; then
+    log_info "[dry-run] $*"
+  else
+    "$@"
+  fi
+}
+
+backup_file() {
+  local path="$1"
+  if [ -e "$path" ] && [ "$DRY_RUN" != "1" ]; then
+    mkdir -p "$BACKUP_DIR"
+    cp -a "$path" "$BACKUP_DIR/"
+    log_info "backed up $path"
+  fi
+}
+
+do_check_os() {
+  step_begin s0 "检查系统与依赖"
+  case "$KSHOP_OS_FAMILY" in
+    ubuntu|debian) ;;
+    *) die_step s0 "unsupported OS family: $KSHOP_OS_FAMILY" 10 ;;
+  esac
+  command -v python3 >/dev/null 2>&1 || die_step s0 "python3 is required to read the install plan" 14
+  require_root s0
+  step_end s0 ok
+}
+
+do_apt_install() {
+  local key="$1"
+  local label="$2"
+  local package="$3"
+  step_begin "$key" "$label"
+  if command -v "$4" >/dev/null 2>&1 && [ "$FORCE" != "1" ]; then
+    log_info "$4 already installed; skipped"
+    step_end "$key" skip
+    return
+  fi
+  run_cmd apt-get update -y
+  run_cmd apt-get install -y --no-install-recommends "$package"
+  step_end "$key" ok
+}
+
+do_tarball_install() {
+  local key="$1"
+  local label="$2"
+  local binary="$3"
+  local version
+  local source
+  local arch
+  version="$(plan_item "$key" version)"
+  source="$(plan_item "$key" source)"
+  arch="$KSHOP_ARCH"
+  step_begin "$key" "$label"
+
+  if [ -z "$version" ] || [ -z "$source" ]; then
+    die_step "$key" "no $key version in install plan" 14
+  fi
+
+  if command -v "$binary" >/dev/null 2>&1 && [ "$FORCE" != "1" ]; then
+    local current
+    current="$("$binary" --version 2>&1 | head -n 1 || true)"
+    case "$current" in
+      *"$version"*) log_info "$binary $version already installed; skipped"; step_end "$key" skip; return ;;
+    esac
+    log_warn "$binary exists but version differs: $current"
+  fi
+
+  local url="${source}/dist/v${version}/node-v${version}-linux-${arch}.tar.xz"
+  case "$key" in
+    java) url="${source}/jdk-${version}/jdk-${version}_linux-${arch}.tar.gz" ;;
+  esac
+
+  local tmp
+  tmp="$(mktemp -d)"
+  # shellcheck disable=SC2064
+  trap 'rm -rf "$tmp"' RETURN
+  log_info "downloading $url"
+  run_cmd curl -fsSL "$url" -o "$tmp/package.tar"
+
+  if [ "$DRY_RUN" != "1" ]; then
+    backup_file "/usr/local/${key}-${version}"
+    mkdir -p "/usr/local/${key}-${version}"
+    tar -xf "$tmp/package.tar" -C "/usr/local/${key}-${version}" --strip-components=1
+    ln -sfn "/usr/local/${key}-${version}/bin/${binary}" "/usr/local/bin/${binary}"
+    if [ "$key" = "node" ]; then
+      ln -sfn "/usr/local/${key}-${version}/bin/npm" /usr/local/bin/npm
+      ln -sfn "/usr/local/${key}-${version}/bin/npx" /usr/local/bin/npx
+    fi
+  fi
+  step_end "$key" ok
+}
+
+main() {
+  do_check_os
+  do_apt_install nginx "安装 nginx" "$(plan_item nginx package)" nginx
+  do_tarball_install node "安装 Node.js" node
+  step_begin s3 "安装 npm"
+  if command -v npm >/dev/null 2>&1; then
+    log_info "npm is bundled with Node.js; skipped"
+    step_end s3 skip
+  else
+    die_step s3 "npm not found after Node.js installation" 14
+  fi
+  do_tarball_install java "安装 Java (Temurin)" java
+  do_apt_install git "安装 git" "$(plan_item git package)" git
+  log_info "standard pack installation finished"
+}
+
+main "$@"

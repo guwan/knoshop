@@ -1,1 +1,151 @@
-Ly8hIOe7n+S4gOmUmeivr++8mktTSC0g6ZSZ6K+v56CBICsgSFRUUCDnirbmgIHvvIzluo/liJfljJbkuLrop4TojIMgwqc4LjEg55qE6ZSZ6K+v5L2T44CCCgp1c2UgYXh1bTo6aHR0cDo6U3RhdHVzQ29kZTsKdXNlIGF4dW06OnJlc3BvbnNlOjp7SW50b1Jlc3BvbnNlLCBSZXNwb25zZX07CnVzZSBheHVtOjpKc29uOwp1c2Ugc2VyZGU6OlNlcmlhbGl6ZTsKdXNlIHN0ZDo6Y29sbGVjdGlvbnM6OkJUcmVlTWFwOwoKcHViIGNvbnN0IENPREVfVkFMSURBVElPTjogJnN0ciA9ICJLU0gtNDIyMCI7CnB1YiBjb25zdCBDT0RFX1VOQVVUSE9SSVpFRDogJnN0ciA9ICJLU0gtNDAxMCI7CnB1YiBjb25zdCBDT0RFX0ZPUkJJRERFTjogJnN0ciA9ICJLU0gtNDAzMCI7CnB1YiBjb25zdCBDT0RFX05PVF9GT1VORDogJnN0ciA9ICJLU0gtNDA0MCI7CnB1YiBjb25zdCBDT0RFX1JBVEVfTElNSVRFRDogJnN0ciA9ICJLU0gtNDI5MCI7CnB1YiBjb25zdCBDT0RFX0hPU1RfS0VZX0NIQU5HRUQ6ICZzdHIgPSAiS1NILTMyMDIiOwpwdWIgY29uc3QgQ09ERV9UQVJHRVRfVU5SRUFDSEFCTEU6ICZzdHIgPSAiS1NILTMyMDEiOwpwdWIgY29uc3QgQ09ERV9TQ1JJUFRfQ0hFQ0tTVU06ICZzdHIgPSAiS1NILTQ1MTIiOwpwdWIgY29uc3QgQ09ERV9KT0JfTE9DS0VEOiAmc3RyID0gIktTSC01MjAxIjsKcHViIGNvbnN0IENPREVfQ0FUQUxPR19VTkFWQUlMQUJMRTogJnN0ciA9ICJLU0gtNTMwMSI7CnB1YiBjb25zdCBDT0RFX0lOVEVSTkFMOiAmc3RyID0gIktTSC01MDAwIjsKCiNbZGVyaXZlKERlYnVnLCBDbG9uZSwgU2VyaWFsaXplKV0KcHViIHN0cnVjdCBBcGlFcnJvckJvZHkgewogICAgcHViIGNvZGU6IFN0cmluZywKICAgIHB1YiBtZXNzYWdlOiBTdHJpbmcsCiAgICBwdWIgZGV0YWlsczogQlRyZWVNYXA8U3RyaW5nLCBzZXJkZV9qc29uOjpWYWx1ZT4sCiAgICAjW3NlcmRlKHJlbmFtZSA9ICJ0cmFjZUlkIildCiAgICBwdWIgdHJhY2VfaWQ6IFN0cmluZywKfQoKI1tkZXJpdmUoRGVidWcsIHRoaXNlcnJvcjo6RXJyb3IpXQojW2Vycm9yKCJ7bWVzc2FnZX0iKV0KcHViIHN0cnVjdCBBcHBFcnJvciB7CiAgICBwdWIgc3RhdHVzOiBTdGF0dXNDb2RlLAogICAgcHViIGNvZGU6IFN0cmluZywKICAgIHB1YiBtZXNzYWdlOiBTdHJpbmcsCiAgICBwdWIgZGV0YWlsczogQlRyZWVNYXA8U3RyaW5nLCBzZXJkZV9qc29uOjpWYWx1ZT4sCn0KCmltcGwgQXBwRXJyb3IgewogICAgcHViIGZuIG5ldyhzdGF0dXM6IFN0YXR1c0NvZGUsIGNvZGU6ICZzdHIsIG1lc3NhZ2U6IGltcGwgSW50bzxTdHJpbmc+KSAtPiBTZWxmIHsKICAgICAgICBTZWxmIHsKICAgICAgICAgICAgc3RhdHVzLAogICAgICAgICAgICBjb2RlOiBjb2RlLnRvX3N0cmluZygpLAogICAgICAgICAgICBtZXNzYWdlOiBtZXNzYWdlLmludG8oKSwKICAgICAgICAgICAgZGV0YWlsczogQlRyZWVNYXA6Om5ldygpLAogICAgICAgIH0KICAgIH0KCiAgICBwdWIgZm4gd2l0aF9kZXRhaWwobXV0IHNlbGYsIGtleTogJnN0ciwgdmFsdWU6IGltcGwgSW50bzxzZXJkZV9qc29uOjpWYWx1ZT4pIC0+IFNlbGYgewogICAgICAgIHNlbGYuZGV0YWlscy5pbnNlcnQoa2V5LnRvX3N0cmluZygpLCB2YWx1ZS5pbnRvKCkpOwogICAgICAgIHNlbGYKICAgIH0KCiAgICBwdWIgZm4gbm90X2ZvdW5kKG1lc3NhZ2U6IGltcGwgSW50bzxTdHJpbmc+KSAtPiBTZWxmIHsKICAgICAgICBTZWxmOjpuZXcoU3RhdHVzQ29kZTo6Tk9UX0ZPVU5ELCBDT0RFX05PVF9GT1VORCwgbWVzc2FnZSkKICAgIH0KCiAgICBwdWIgZm4gYmFkX3JlcXVlc3QobWVzc2FnZTogaW1wbCBJbnRvPFN0cmluZz4pIC0+IFNlbGYgewogICAgICAgIFNlbGY6Om5ldyhTdGF0dXNDb2RlOjpCQURfUkVRVUVTVCwgQ09ERV9WQUxJREFUSU9OLCBtZXNzYWdlKQogICAgfQoKICAgIHB1YiBmbiB2YWxpZGF0aW9uKG1lc3NhZ2U6IGltcGwgSW50bzxTdHJpbmc+KSAtPiBTZWxmIHsKICAgICAgICBTZWxmOjpuZXcoU3RhdHVzQ29kZTo6VU5QUk9DRVNTQUJMRV9FTlRJVFksIENPREVfVkFMSURBVElPTiwgbWVzc2FnZSkKICAgIH0KCiAgICBwdWIgZm4gdW5hdXRob3JpemVkKG1lc3NhZ2U6IGltcGwgSW50bzxTdHJpbmc+KSAtPiBTZWxmIHsKICAgICAgICBTZWxmOjpuZXcoU3RhdHVzQ29kZTo6VU5BVVRIT1JJWkVELCBDT0RFX1VOQVVUSE9SSVpFRCwgbWVzc2FnZSkKICAgIH0KCiAgICBwdWIgZm4gZm9yYmlkZGVuKG1lc3NhZ2U6IGltcGwgSW50bzxTdHJpbmc+KSAtPiBTZWxmIHsKICAgICAgICBTZWxmOjpuZXcoU3RhdHVzQ29kZTo6Rk9SQklEREVOLCBDT0RFX0ZPUkJJRERFTiwgbWVzc2FnZSkKICAgIH0KCiAgICBwdWIgZm4gaW50ZXJuYWwobWVzc2FnZTogaW1wbCBJbnRvPFN0cmluZz4pIC0+IFNlbGYgewogICAgICAgIFNlbGY6Om5ldyhTdGF0dXNDb2RlOjpJTlRFUk5BTF9TRVJWRVJfRVJST1IsIENPREVfSU5URVJOQUwsIG1lc3NhZ2UpCiAgICB9Cn0KCmltcGwgRnJvbTxydXNxbGl0ZTo6RXJyb3I+IGZvciBBcHBFcnJvciB7CiAgICBmbiBmcm9tKHZhbHVlOiBydXNxbGl0ZTo6RXJyb3IpIC0+IFNlbGYgewogICAgICAgIEFwcEVycm9yOjppbnRlcm5hbChmb3JtYXQhKCJkYXRhYmFzZSBlcnJvcjoge3ZhbHVlfSIpKQogICAgfQp9CgppbXBsIEZyb208c3RkOjppbzo6RXJyb3I+IGZvciBBcHBFcnJvciB7CiAgICBmbiBmcm9tKHZhbHVlOiBzdGQ6OmlvOjpFcnJvcikgLT4gU2VsZiB7CiAgICAgICAgQXBwRXJyb3I6OmludGVybmFsKGZvcm1hdCEoImlvIGVycm9yOiB7dmFsdWV9IikpCiAgICB9Cn0KCmltcGwgRnJvbTxzZXJkZV9qc29uOjpFcnJvcj4gZm9yIEFwcEVycm9yIHsKICAgIGZuIGZyb20odmFsdWU6IHNlcmRlX2pzb246OkVycm9yKSAtPiBTZWxmIHsKICAgICAgICBBcHBFcnJvcjo6aW50ZXJuYWwoZm9ybWF0ISgianNvbiBlcnJvcjoge3ZhbHVlfSIpKQogICAgfQp9CgppbXBsIEZyb208c2VyZGVfeWFtbDo6RXJyb3I+IGZvciBBcHBFcnJvciB7CiAgICBmbiBmcm9tKHZhbHVlOiBzZXJkZV95YW1sOjpFcnJvcikgLT4gU2VsZiB7CiAgICAgICAgQXBwRXJyb3I6OmludGVybmFsKGZvcm1hdCEoInlhbWwgZXJyb3I6IHt2YWx1ZX0iKSkKICAgIH0KfQoKaW1wbCBGcm9tPHJlcXdlc3Q6OkVycm9yPiBmb3IgQXBwRXJyb3IgewogICAgZm4gZnJvbSh2YWx1ZTogcmVxd2VzdDo6RXJyb3IpIC0+IFNlbGYgewogICAgICAgIEFwcEVycm9yOjppbnRlcm5hbChmb3JtYXQhKCJodHRwIGVycm9yOiB7dmFsdWV9IikpCiAgICB9Cn0KCmltcGwgRnJvbTxydXNzaDo6RXJyb3I+IGZvciBBcHBFcnJvciB7CiAgICBmbiBmcm9tKHZhbHVlOiBydXNzaDo6RXJyb3IpIC0+IFNlbGYgewogICAgICAgIEFwcEVycm9yOjppbnRlcm5hbChmb3JtYXQhKCJzc2ggZXJyb3I6IHt2YWx1ZX0iKSkKICAgIH0KfQoKaW1wbCBGcm9tPHJ1c3NoX3NmdHA6OmNsaWVudDo6ZXJyb3I6OkVycm9yPiBmb3IgQXBwRXJyb3IgewogICAgZm4gZnJvbSh2YWx1ZTogcnVzc2hfc2Z0cDo6Y2xpZW50OjplcnJvcjo6RXJyb3IpIC0+IFNlbGYgewogICAgICAgIEFwcEVycm9yOjppbnRlcm5hbChmb3JtYXQhKCJzZnRwIGVycm9yOiB7dmFsdWV9IikpCiAgICB9Cn0KCmltcGwgRnJvbTx1cmw6OlBhcnNlRXJyb3I+IGZvciBBcHBFcnJvciB7CiAgICBmbiBmcm9tKHZhbHVlOiB1cmw6OlBhcnNlRXJyb3IpIC0+IFNlbGYgewogICAgICAgIEFwcEVycm9yOjppbnRlcm5hbChmb3JtYXQhKCJ1cmwgZXJyb3I6IHt2YWx1ZX0iKSkKICAgIH0KfQoKaW1wbCBGcm9tPGJhc2U2NDo6RGVjb2RlRXJyb3I+IGZvciBBcHBFcnJvciB7CiAgICBmbiBmcm9tKHZhbHVlOiBiYXNlNjQ6OkRlY29kZUVycm9yKSAtPiBTZWxmIHsKICAgICAgICBBcHBFcnJvcjo6aW50ZXJuYWwoZm9ybWF0ISgiYmFzZTY0IGVycm9yOiB7dmFsdWV9IikpCiAgICB9Cn0KCmltcGwgRnJvbTxhcmdvbjI6OnBhc3N3b3JkX2hhc2g6OkVycm9yPiBmb3IgQXBwRXJyb3IgewogICAgZm4gZnJvbSh2YWx1ZTogYXJnb24yOjpwYXNzd29yZF9oYXNoOjpFcnJvcikgLT4gU2VsZiB7CiAgICAgICAgQXBwRXJyb3I6OmludGVybmFsKGZvcm1hdCEoInBhc3N3b3JkIGhhc2ggZXJyb3I6IHt2YWx1ZX0iKSkKICAgIH0KfQoKaW1wbCBJbnRvUmVzcG9uc2UgZm9yIEFwcEVycm9yIHsKICAgIGZuIGludG9fcmVzcG9uc2Uoc2VsZikgLT4gUmVzcG9uc2UgewogICAgICAgIGxldCBib2R5ID0gQXBpRXJyb3JCb2R5IHsKICAgICAgICAgICAgY29kZTogc2VsZi5jb2RlLAogICAgICAgICAgICBtZXNzYWdlOiBzZWxmLm1lc3NhZ2UsCiAgICAgICAgICAgIGRldGFpbHM6IHNlbGYuZGV0YWlscywKICAgICAgICAgICAgdHJhY2VfaWQ6IHV1aWQ6OlV1aWQ6Om5vd192NygpLnRvX3N0cmluZygpLAogICAgICAgIH07CiAgICAgICAgKHNlbGYuc3RhdHVzLCBKc29uKGJvZHkpKS5pbnRvX3Jlc3BvbnNlKCkKICAgIH0KfQoKcHViIHR5cGUgQXBwUmVzdWx0PFQ+ID0gUmVzdWx0PFQsIEFwcEVycm9yPjsK
+//! 统一错误：KSH- 错误码 + HTTP 状态，序列化为规范 §8.1 的错误体。
+
+use axum::http::StatusCode;
+use axum::response::{IntoResponse, Response};
+use axum::Json;
+use serde::Serialize;
+use std::collections::BTreeMap;
+
+pub const CODE_VALIDATION: &str = "KSH-4220";
+pub const CODE_UNAUTHORIZED: &str = "KSH-4010";
+pub const CODE_FORBIDDEN: &str = "KSH-4030";
+pub const CODE_NOT_FOUND: &str = "KSH-4040";
+pub const CODE_RATE_LIMITED: &str = "KSH-4290";
+pub const CODE_HOST_KEY_CHANGED: &str = "KSH-3202";
+pub const CODE_TARGET_UNREACHABLE: &str = "KSH-3201";
+pub const CODE_SCRIPT_CHECKSUM: &str = "KSH-4512";
+pub const CODE_JOB_LOCKED: &str = "KSH-5201";
+pub const CODE_CATALOG_UNAVAILABLE: &str = "KSH-5301";
+pub const CODE_INTERNAL: &str = "KSH-5000";
+
+#[derive(Debug, Clone, Serialize)]
+pub struct ApiErrorBody {
+    pub code: String,
+    pub message: String,
+    pub details: BTreeMap<String, serde_json::Value>,
+    #[serde(rename = "traceId")]
+    pub trace_id: String,
+}
+
+#[derive(Debug, thiserror::Error)]
+#[error("{message}")]
+pub struct AppError {
+    pub status: StatusCode,
+    pub code: String,
+    pub message: String,
+    pub details: BTreeMap<String, serde_json::Value>,
+}
+
+impl AppError {
+    pub fn new(status: StatusCode, code: &str, message: impl Into<String>) -> Self {
+        Self {
+            status,
+            code: code.to_string(),
+            message: message.into(),
+            details: BTreeMap::new(),
+        }
+    }
+
+    pub fn with_detail(mut self, key: &str, value: impl Into<serde_json::Value>) -> Self {
+        self.details.insert(key.to_string(), value.into());
+        self
+    }
+
+    pub fn not_found(message: impl Into<String>) -> Self {
+        Self::new(StatusCode::NOT_FOUND, CODE_NOT_FOUND, message)
+    }
+
+    pub fn bad_request(message: impl Into<String>) -> Self {
+        Self::new(StatusCode::BAD_REQUEST, CODE_VALIDATION, message)
+    }
+
+    pub fn validation(message: impl Into<String>) -> Self {
+        Self::new(StatusCode::UNPROCESSABLE_ENTITY, CODE_VALIDATION, message)
+    }
+
+    pub fn unauthorized(message: impl Into<String>) -> Self {
+        Self::new(StatusCode::UNAUTHORIZED, CODE_UNAUTHORIZED, message)
+    }
+
+    pub fn forbidden(message: impl Into<String>) -> Self {
+        Self::new(StatusCode::FORBIDDEN, CODE_FORBIDDEN, message)
+    }
+
+    pub fn internal(message: impl Into<String>) -> Self {
+        Self::new(StatusCode::INTERNAL_SERVER_ERROR, CODE_INTERNAL, message)
+    }
+}
+
+impl From<rusqlite::Error> for AppError {
+    fn from(value: rusqlite::Error) -> Self {
+        AppError::internal(format!("database error: {value}"))
+    }
+}
+
+impl From<std::io::Error> for AppError {
+    fn from(value: std::io::Error) -> Self {
+        AppError::internal(format!("io error: {value}"))
+    }
+}
+
+impl From<serde_json::Error> for AppError {
+    fn from(value: serde_json::Error) -> Self {
+        AppError::internal(format!("json error: {value}"))
+    }
+}
+
+impl From<serde_yaml::Error> for AppError {
+    fn from(value: serde_yaml::Error) -> Self {
+        AppError::internal(format!("yaml error: {value}"))
+    }
+}
+
+impl From<reqwest::Error> for AppError {
+    fn from(value: reqwest::Error) -> Self {
+        AppError::internal(format!("http error: {value}"))
+    }
+}
+
+impl From<russh::Error> for AppError {
+    fn from(value: russh::Error) -> Self {
+        AppError::internal(format!("ssh error: {value}"))
+    }
+}
+
+impl From<russh_sftp::client::error::Error> for AppError {
+    fn from(value: russh_sftp::client::error::Error) -> Self {
+        AppError::internal(format!("sftp error: {value}"))
+    }
+}
+
+impl From<url::ParseError> for AppError {
+    fn from(value: url::ParseError) -> Self {
+        AppError::internal(format!("url error: {value}"))
+    }
+}
+
+impl From<base64::DecodeError> for AppError {
+    fn from(value: base64::DecodeError) -> Self {
+        AppError::internal(format!("base64 error: {value}"))
+    }
+}
+
+impl From<argon2::password_hash::Error> for AppError {
+    fn from(value: argon2::password_hash::Error) -> Self {
+        AppError::internal(format!("password hash error: {value}"))
+    }
+}
+
+impl IntoResponse for AppError {
+    fn into_response(self) -> Response {
+        let body = ApiErrorBody {
+            code: self.code,
+            message: self.message,
+            details: self.details,
+            trace_id: uuid::Uuid::now_v7().to_string(),
+        };
+        (self.status, Json(body)).into_response()
+    }
+}
+
+pub type AppResult<T> = Result<T, AppError>;

@@ -1,1 +1,2 @@
-W3Rvb2xjaGFpbl0KY2hhbm5lbCA9ICJzdGFibGUiCg==
+[toolchain]
+channel = "stable"

@@ -1,1 +1,240 @@
-Ly8hIOWvhueggeaVo+WIl++8iGFyZ29uMmlk77yJ44CBQUVTLTI1Ni1HQ00g5a+G5bCB44CB5Lya6K+d5Luk54mM5LiO55m75b2V6ZmQ5rWB44CCCgp1c2UgY3JhdGU6OmVycm9yOjpBcHBFcnJvcjsKdXNlIGFlc19nY206OmFlYWQ6OntBZWFkLCBLZXlJbml0fTsKdXNlIGFlc19nY206OntBZXMyNTZHY20sIE5vbmNlfTsKdXNlIGFyZ29uMjo6cGFzc3dvcmRfaGFzaDo6e1Bhc3N3b3JkSGFzaCwgUGFzc3dvcmRIYXNoZXIsIFBhc3N3b3JkVmVyaWZpZXIsIFNhbHRTdHJpbmd9Owp1c2UgYXJnb24yOjpBcmdvbjI7CnVzZSBiYXNlNjQ6OkVuZ2luZSBhcyBfOwp1c2UgcmFuZDo6Um5nQ29yZTsKdXNlIHN0ZDo6Y29sbGVjdGlvbnM6Okhhc2hNYXA7CnVzZSBzdGQ6OnBhdGg6OlBhdGg7CnVzZSBzdGQ6OnN5bmM6Ok11dGV4Owp1c2Ugc3RkOjp0aW1lOjp7RHVyYXRpb24sIEluc3RhbnR9OwoKcHViIGZuIGhhc2hfcGFzc3dvcmQocGFzc3dvcmQ6ICZzdHIpIC0+IFJlc3VsdDxTdHJpbmcsIEFwcEVycm9yPiB7CiAgICBsZXQgc2FsdCA9IFNhbHRTdHJpbmc6OmdlbmVyYXRlKCZtdXQgcmFuZDo6cm5nczo6T3NSbmcpOwogICAgQXJnb24yOjpkZWZhdWx0KCkKICAgICAgICAuaGFzaF9wYXNzd29yZChwYXNzd29yZC5hc19ieXRlcygpLCAmc2FsdCkKICAgICAgICAubWFwKHxoYXNofCBoYXNoLnRvX3N0cmluZygpKQogICAgICAgIC5tYXBfZXJyKHxlfCBBcHBFcnJvcjo6aW50ZXJuYWwoZm9ybWF0ISgiYXJnb24yIGhhc2ggZmFpbGVkOiB7ZX0iKSkpCn0KCnB1YiBmbiB2ZXJpZnlfcGFzc3dvcmQoc3RvcmVkOiAmc3RyLCBwYXNzd29yZDogJnN0cikgLT4gYm9vbCB7CiAgICBsZXQgcGFyc2VkID0gbWF0Y2ggUGFzc3dvcmRIYXNoOjpuZXcoc3RvcmVkKSB7CiAgICAgICAgT2soaGFzaCkgPT4gaGFzaCwKICAgICAgICBFcnIoXykgPT4gcmV0dXJuIGZhbHNlLAogICAgfTsKICAgIEFyZ29uMjo6ZGVmYXVsdCgpCiAgICAgICAgLnZlcmlmeV9wYXNzd29yZChwYXNzd29yZC5hc19ieXRlcygpLCAmcGFyc2VkKQogICAgICAgIC5pc19vaygpCn0KCnB1YiBmbiBuZXdfdG9rZW4oKSAtPiBTdHJpbmcgewogICAgbGV0IG11dCBieXRlcyA9IFswdTg7IDMyXTsKICAgIHJhbmQ6OnJuZ3M6Ok9zUm5nLmZpbGxfYnl0ZXMoJm11dCBieXRlcyk7CiAgICBiYXNlNjQ6OmVuZ2luZTo6Z2VuZXJhbF9wdXJwb3NlOjpVUkxfU0FGRV9OT19QQUQuZW5jb2RlKGJ5dGVzKQp9CgpwdWIgZm4gdG9rZW5faGFzaCh0b2tlbjogJnN0cikgLT4gU3RyaW5nIHsKICAgIHVzZSBzaGEyOjp7RGlnZXN0LCBTaGEyNTZ9OwogICAgaGV4OjplbmNvZGUoU2hhMjU2OjpkaWdlc3QodG9rZW4uYXNfYnl0ZXMoKSkpCn0KCnB1YiBmbiBjb25zdGFudF90aW1lX2VxdWFsKGE6ICZzdHIsIGI6ICZzdHIpIC0+IGJvb2wgewogICAgbGV0IChhLCBiKSA9IChhLmFzX2J5dGVzKCksIGIuYXNfYnl0ZXMoKSk7CiAgICBpZiBhLmxlbigpICE9IGIubGVuKCkgewogICAgICAgIHJldHVybiBmYWxzZTsKICAgIH0KICAgIGxldCBtdXQgZGlmZiA9IDB1ODsKICAgIGZvciAoeCwgeSkgaW4gYS5pdGVyKCkuemlwKGIuaXRlcigpKSB7CiAgICAgICAgZGlmZiB8PSB4IF4geTsKICAgIH0KICAgIGRpZmYgPT0gMAp9CgovLy8g5a+G56CB562W55Wl77ya6Iez5bCRIDgg5Liq5a2X56ym77yM5LiU5aSn5YaZL+Wwj+WGmS/mlbDlrZcv56ym5Y+35Zub57G75Lit6Iez5bCR5ruh6Laz5LiJ57G744CCCnB1YiBmbiB2YWxpZGF0ZV9wYXNzd29yZChwYXNzd29yZDogJnN0cikgLT4gUmVzdWx0PCgpLCBBcHBFcnJvcj4gewogICAgaWYgcGFzc3dvcmQuY2hhcnMoKS5jb3VudCgpIDwgOCB7CiAgICAgICAgcmV0dXJuIEVycihBcHBFcnJvcjo6dmFsaWRhdGlvbigKICAgICAgICAgICAgInBhc3N3b3JkIG11c3QgYmUgYXQgbGVhc3QgOCBjaGFyYWN0ZXJzIiwKICAgICAgICApKTsKICAgIH0KICAgIGxldCBtdXQgY2F0ZWdvcmllcyA9IDA7CiAgICBpZiBwYXNzd29yZC5jaGFycygpLmFueSh8Y3wgYy5pc19hc2NpaV91cHBlcmNhc2UoKSkgewogICAgICAgIGNhdGVnb3JpZXMgKz0gMTsKICAgIH0KICAgIGlmIHBhc3N3b3JkLmNoYXJzKCkuYW55KHxjfCBjLmlzX2FzY2lpX2xvd2VyY2FzZSgpKSB7CiAgICAgICAgY2F0ZWdvcmllcyArPSAxOwogICAgfQogICAgaWYgcGFzc3dvcmQuY2hhcnMoKS5hbnkofGN8IGMuaXNfYXNjaWlfZGlnaXQoKSkgewogICAgICAgIGNhdGVnb3JpZXMgKz0gMTsKICAgIH0KICAgIGlmIHBhc3N3b3JkLmNoYXJzKCkuYW55KHxjfCAhYy5pc19hc2NpaV9hbHBoYW51bWVyaWMoKSkgewogICAgICAgIGNhdGVnb3JpZXMgKz0gMTsKICAgIH0KICAgIGlmIGNhdGVnb3JpZXMgPCAzIHsKICAgICAgICByZXR1cm4gRXJyKEFwcEVycm9yOjp2YWxpZGF0aW9uKAogICAgICAgICAgICAicGFzc3dvcmQgbXVzdCBjb250YWluIGF0IGxlYXN0IDMgb2Y6IHVwcGVyY2FzZSwgbG93ZXJjYXNlLCBkaWdpdCwgc3ltYm9sIiwKICAgICAgICApKTsKICAgIH0KICAgIE9rKCgpKQp9CgovLy8gU1NIIOengemSpS/lj6Pku6TnmoQgQUVTLTI1Ni1HQ00g5a+G5bCB77yM5Li75a+G6ZKl5p2l6IeqIEtTSE9QX01BU1RFUl9LRVkg5oiWIGRhdGFEaXIvbWFzdGVyLmtleeOAggpwdWIgc3RydWN0IFNlY3JldEJveCB7CiAgICBjaXBoZXI6IEFlczI1NkdjbSwKfQoKaW1wbCBTZWNyZXRCb3ggewogICAgcHViIGZuIG5ldyhkYXRhX2RpcjogJlBhdGgpIC0+IFJlc3VsdDxTZWxmLCBBcHBFcnJvcj4gewogICAgICAgIGxldCBrZXlfYnl0ZXMgPSBtYXRjaCBzdGQ6OmVudjo6dmFyKCJLU0hPUF9NQVNURVJfS0VZIikgewogICAgICAgICAgICBPayhlbmNvZGVkKSA9PiBiYXNlNjQ6OmVuZ2luZTo6Z2VuZXJhbF9wdXJwb3NlOjpTVEFOREFSRAogICAgICAgICAgICAgICAgLmRlY29kZShlbmNvZGVkLnRyaW0oKSkKICAgICAgICAgICAgICAgIC5tYXBfZXJyKHxlfCBBcHBFcnJvcjo6aW50ZXJuYWwoZm9ybWF0ISgiaW52YWxpZCBLU0hPUF9NQVNURVJfS0VZOiB7ZX0iKSkpPywKICAgICAgICAgICAgRXJyKF8pID0+IHsKICAgICAgICAgICAgICAgIGxldCBrZXlfZmlsZSA9IGRhdGFfZGlyLmpvaW4oIm1hc3Rlci5rZXkiKTsKICAgICAgICAgICAgICAgIGlmIGtleV9maWxlLmV4aXN0cygpIHsKICAgICAgICAgICAgICAgICAgICBsZXQgZW5jb2RlZCA9IHN0ZDo6ZnM6OnJlYWRfdG9fc3RyaW5nKCZrZXlfZmlsZSk/OwogICAgICAgICAgICAgICAgICAgIGJhc2U2NDo6ZW5naW5lOjpnZW5lcmFsX3B1cnBvc2U6OlNUQU5EQVJECiAgICAgICAgICAgICAgICAgICAgICAgIC5kZWNvZGUoZW5jb2RlZC50cmltKCkpCiAgICAgICAgICAgICAgICAgICAgICAgIC5tYXBfZXJyKHxlfCBBcHBFcnJvcjo6aW50ZXJuYWwoZm9ybWF0ISgiaW52YWxpZCBtYXN0ZXIua2V5OiB7ZX0iKSkpPwogICAgICAgICAgICAgICAgfSBlbHNlIHsKICAgICAgICAgICAgICAgICAgICBsZXQgbXV0IGJ5dGVzID0gWzB1ODsgMzJdOwogICAgICAgICAgICAgICAgICAgIHJhbmQ6OnJuZ3M6Ok9zUm5nLmZpbGxfYnl0ZXMoJm11dCBieXRlcyk7CiAgICAgICAgICAgICAgICAgICAgbGV0IGVuY29kZWQgPSBiYXNlNjQ6OmVuZ2luZTo6Z2VuZXJhbF9wdXJwb3NlOjpTVEFOREFSRC5lbmNvZGUoYnl0ZXMpOwogICAgICAgICAgICAgICAgICAgIHN0ZDo6ZnM6OndyaXRlKCZrZXlfZmlsZSwgZW5jb2RlZCk/OwogICAgICAgICAgICAgICAgICAgICNbY2ZnKHVuaXgpXQogICAgICAgICAgICAgICAgICAgIHsKICAgICAgICAgICAgICAgICAgICAgICAgdXNlIHN0ZDo6b3M6OnVuaXg6OmZzOjpQZXJtaXNzaW9uc0V4dDsKICAgICAgICAgICAgICAgICAgICAgICAgbGV0IF8gPSBzdGQ6OmZzOjpzZXRfcGVybWlzc2lvbnMoCiAgICAgICAgICAgICAgICAgICAgICAgICAgICAma2V5X2ZpbGUsCiAgICAgICAgICAgICAgICAgICAgICAgICAgICBzdGQ6OmZzOjpQZXJtaXNzaW9uczo6ZnJvbV9tb2RlKDBvNjAwKSwKICAgICAgICAgICAgICAgICAgICAgICAgKTsKICAgICAgICAgICAgICAgICAgICB9CiAgICAgICAgICAgICAgICAgICAgYnl0ZXMudG9fdmVjKCkKICAgICAgICAgICAgICAgIH0KICAgICAgICAgICAgfQogICAgICAgIH07CiAgICAgICAgaWYga2V5X2J5dGVzLmxlbigpICE9IDMyIHsKICAgICAgICAgICAgcmV0dXJuIEVycihBcHBFcnJvcjo6aW50ZXJuYWwoIm1hc3RlciBrZXkgbXVzdCBiZSAzMiBieXRlcyIpKTsKICAgICAgICB9CiAgICAgICAgT2soU2VsZiB7CiAgICAgICAgICAgIGNpcGhlcjogQWVzMjU2R2NtOjpuZXdfZnJvbV9zbGljZSgma2V5X2J5dGVzKQogICAgICAgICAgICAgICAgLm1hcF9lcnIofGV8IEFwcEVycm9yOjppbnRlcm5hbChmb3JtYXQhKCJjaXBoZXIgaW5pdCBmYWlsZWQ6IHtlfSIpKSk/LAogICAgICAgIH0pCiAgICB9CgogICAgcHViIGZuIGVuY3J5cHQoJnNlbGYsIHBsYWluOiAmc3RyKSAtPiBSZXN1bHQ8U3RyaW5nLCBBcHBFcnJvcj4gewogICAgICAgIGxldCBtdXQgbm9uY2VfYnl0ZXMgPSBbMHU4OyAxMl07CiAgICAgICAgcmFuZDo6cm5nczo6T3NSbmcuZmlsbF9ieXRlcygmbXV0IG5vbmNlX2J5dGVzKTsKICAgICAgICBsZXQgbm9uY2UgPSBOb25jZTo6ZnJvbV9zbGljZSgmbm9uY2VfYnl0ZXMpOwogICAgICAgIGxldCBjaXBoZXJ0ZXh0ID0gc2VsZgogICAgICAgICAgICAuY2lwaGVyCiAgICAgICAgICAgIC5lbmNyeXB0KG5vbmNlLCBwbGFpbi5hc19ieXRlcygpKQogICAgICAgICAgICAubWFwX2Vycih8ZXwgQXBwRXJyb3I6OmludGVybmFsKGZvcm1hdCEoImVuY3J5cHQgZmFpbGVkOiB7ZX0iKSkpPzsKICAgICAgICBPayhmb3JtYXQhKAogICAgICAgICAgICAie30ue30ue30iLAogICAgICAgICAgICBiYXNlNjQ6OmVuZ2luZTo6Z2VuZXJhbF9wdXJwb3NlOjpTVEFOREFSRC5lbmNvZGUobm9uY2VfYnl0ZXMpLAogICAgICAgICAgICBiYXNlNjQ6OmVuZ2luZTo6Z2VuZXJhbF9wdXJwb3NlOjpTVEFOREFSRAogICAgICAgICAgICAgICAgLmVuY29kZSgmY2lwaGVydGV4dFsuLjE2Lm1pbihjaXBoZXJ0ZXh0LmxlbigpKV0pLAogICAgICAgICAgICBiYXNlNjQ6OmVuZ2luZTo6Z2VuZXJhbF9wdXJwb3NlOjpTVEFOREFSRAogICAgICAgICAgICAgICAgLmVuY29kZSgmY2lwaGVydGV4dFsxNi5taW4oY2lwaGVydGV4dC5sZW4oKSkuLl0pCiAgICAgICAgKSkKICAgIH0KCiAgICBwdWIgZm4gZGVjcnlwdCgmc2VsZiwgdmFsdWU6ICZzdHIpIC0+IFJlc3VsdDxTdHJpbmcsIEFwcEVycm9yPiB7CiAgICAgICAgbGV0IHBhcnRzOiBWZWM8JnN0cj4gPSB2YWx1ZS5zcGxpdCgnLicpLmNvbGxlY3QoKTsKICAgICAgICBpZiBwYXJ0cy5sZW4oKSAhPSAzIHsKICAgICAgICAgICAgcmV0dXJuIEVycihBcHBFcnJvcjo6aW50ZXJuYWwoImludmFsaWQgc2VjcmV0IGVuY29kaW5nIikpOwogICAgICAgIH0KICAgICAgICBsZXQgbm9uY2VfYnl0ZXMgPSBiYXNlNjQ6OmVuZ2luZTo6Z2VuZXJhbF9wdXJwb3NlOjpTVEFOREFSRAogICAgICAgICAgICAuZGVjb2RlKHBhcnRzWzBdKQogICAgICAgICAgICAubWFwX2Vycih8ZXwgQXBwRXJyb3I6OmludGVybmFsKGZvcm1hdCEoImludmFsaWQgc2VjcmV0IG5vbmNlOiB7ZX0iKSkpPzsKICAgICAgICBsZXQgaGVhZCA9IGJhc2U2NDo6ZW5naW5lOjpnZW5lcmFsX3B1cnBvc2U6OlNUQU5EQVJECiAgICAgICAgICAgIC5kZWNvZGUocGFydHNbMV0pCiAgICAgICAgICAgIC5tYXBfZXJyKHxfZXwgQXBwRXJyb3I6OmludGVybmFsKCJpbnZhbGlkIHNlY3JldCB0YWciKSk/OwogICAgICAgIGxldCB0YWlsID0gYmFzZTY0OjplbmdpbmU6OmdlbmVyYWxfcHVycG9zZTo6U1RBTkRBUkQKICAgICAgICAgICAgLmRlY29kZShwYXJ0c1syXSkKICAgICAgICAgICAgLm1hcF9lcnIofF9lfCBBcHBFcnJvcjo6aW50ZXJuYWwoImludmFsaWQgc2VjcmV0IGJvZHkiKSk/OwogICAgICAgIGxldCBtdXQgY2lwaGVydGV4dCA9IGhlYWQ7CiAgICAgICAgY2lwaGVydGV4dC5leHRlbmRfZnJvbV9zbGljZSgmdGFpbCk7CiAgICAgICAgbGV0IHBsYWludGV4dCA9IHNlbGYKICAgICAgICAgICAgLmNpcGhlcgogICAgICAgICAgICAuZGVjcnlwdChOb25jZTo6ZnJvbV9zbGljZSgmbm9uY2VfYnl0ZXMpLCBjaXBoZXJ0ZXh0LmFzX3NsaWNlKCkpCiAgICAgICAgICAgIC5tYXBfZXJyKHxffCBBcHBFcnJvcjo6aW50ZXJuYWwoInNlY3JldCBhdXRoZW50aWNhdGlvbiBmYWlsZWQiKSk/OwogICAgICAgIFN0cmluZzo6ZnJvbV91dGY4KHBsYWludGV4dCkubWFwX2Vycih8X3wgQXBwRXJyb3I6OmludGVybmFsKCJzZWNyZXQgaXMgbm90IHV0Zi04IikpCiAgICB9Cn0KCnB1YiBzdHJ1Y3QgUmF0ZUxpbWl0ZXIgewogICAgbGltaXQ6IHVzaXplLAogICAgd2luZG93OiBEdXJhdGlvbiwKICAgIGJ1Y2tldHM6IE11dGV4PEhhc2hNYXA8U3RyaW5nLCBWZWM8SW5zdGFudD4+PiwKfQoKaW1wbCBSYXRlTGltaXRlciB7CiAgICBwdWIgZm4gZnJvbV9zcGVjKHNwZWM6ICZzdHIpIC0+IFNlbGYgewogICAgICAgIGxldCBtdXQgcGFydHMgPSBzcGVjLnNwbGl0KCcvJyk7CiAgICAgICAgbGV0IGxpbWl0OiB1c2l6ZSA9IHBhcnRzLm5leHQoKS5hbmRfdGhlbih8dnwgdi5wYXJzZSgpLm9rKCkpLnVud3JhcF9vcigxMCk7CiAgICAgICAgbGV0IHdpbmRvdyA9IG1hdGNoIChwYXJ0cy5uZXh0KCksIHBhcnRzLm5leHQoKSkgewogICAgICAgICAgICAoU29tZShuKSwgU29tZSgicyIpKSA9PiBEdXJhdGlvbjo6ZnJvbV9zZWNzKG4ucGFyc2UoKS51bndyYXBfb3IoNSkpLAogICAgICAgICAgICAoU29tZShuKSwgU29tZSgibSIpKSA9PiBEdXJhdGlvbjo6ZnJvbV9zZWNzKG4ucGFyc2UoKS51bndyYXBfb3IoNSkgKiA2MCksCiAgICAgICAgICAgIChTb21lKG4pLCBTb21lKCJoIikpID0+IER1cmF0aW9uOjpmcm9tX3NlY3Mobi5wYXJzZSgpLnVud3JhcF9vcigxKSAqIDM2MDApLAogICAgICAgICAgICBfID0+IER1cmF0aW9uOjpmcm9tX3NlY3MoMzAwKSwKICAgICAgICB9OwogICAgICAgIFNlbGYgewogICAgICAgICAgICBsaW1pdCwKICAgICAgICAgICAgd2luZG93LAogICAgICAgICAgICBidWNrZXRzOiBNdXRleDo6bmV3KEhhc2hNYXA6Om5ldygpKSwKICAgICAgICB9CiAgICB9CgogICAgcHViIGZuIGNoZWNrKCZzZWxmLCBrZXk6ICZzdHIpIC0+IGJvb2wgewogICAgICAgIGxldCBtdXQgYnVja2V0cyA9IHNlbGYuYnVja2V0cy5sb2NrKCkudW53cmFwKCk7CiAgICAgICAgbGV0IG5vdyA9IEluc3RhbnQ6Om5vdygpOwogICAgICAgIGxldCBldmVudHMgPSBidWNrZXRzLmVudHJ5KGtleS50b19zdHJpbmcoKSkub3JfZGVmYXVsdCgpOwogICAgICAgIGV2ZW50cy5yZXRhaW4ofHRzfCBub3cuZHVyYXRpb25fc2luY2UoKnRzKSA8IHNlbGYud2luZG93KTsKICAgICAgICBpZiBldmVudHMubGVuKCkgPj0gc2VsZi5saW1pdCB7CiAgICAgICAgICAgIHJldHVybiBmYWxzZTsKICAgICAgICB9CiAgICAgICAgZXZlbnRzLnB1c2gobm93KTsKICAgICAgICB0cnVlCiAgICB9CgogICAgcHViIGZuIHJlbWFpbmluZygmc2VsZiwga2V5OiAmc3RyKSAtPiB1c2l6ZSB7CiAgICAgICAgbGV0IGJ1Y2tldHMgPSBzZWxmLmJ1Y2tldHMubG9jaygpLnVud3JhcCgpOwogICAgICAgIGxldCBub3cgPSBJbnN0YW50Ojpub3coKTsKICAgICAgICBidWNrZXRzCiAgICAgICAgICAgIC5nZXQoa2V5KQogICAgICAgICAgICAubWFwKHxldmVudHN8IHsKICAgICAgICAgICAgICAgIGxldCBhY3RpdmUgPSBldmVudHMKICAgICAgICAgICAgICAgICAgICAuaXRlcigpCiAgICAgICAgICAgICAgICAgICAgLmZpbHRlcih8dHN8IG5vdy5kdXJhdGlvbl9zaW5jZSgqKnRzKSA8IHNlbGYud2luZG93KQogICAgICAgICAgICAgICAgICAgIC5jb3VudCgpOwogICAgICAgICAgICAgICAgc2VsZi5saW1pdC5zYXR1cmF0aW5nX3N1YihhY3RpdmUpCiAgICAgICAgICAgIH0pCiAgICAgICAgICAgIC51bndyYXBfb3Ioc2VsZi5saW1pdCkKICAgIH0KfQoKI1tjZmcodGVzdCldCm1vZCB0ZXN0cyB7CiAgICB1c2Ugc3VwZXI6OnZhbGlkYXRlX3Bhc3N3b3JkOwoKICAgICNbdGVzdF0KICAgIGZuIGFjY2VwdHNfcGFzc3dvcmRfd2l0aF90aHJlZV9vZl9mb3VyX2NhdGVnb3JpZXMoKSB7CiAgICAgICAgYXNzZXJ0ISh2YWxpZGF0ZV9wYXNzd29yZCgiQWJjZDEyMzQiKS5pc19vaygpKTsgLy8g5aSn5YaZK+Wwj+WGmSvmlbDlrZfvvIzkuInnsbsKICAgICAgICBhc3NlcnQhKHZhbGlkYXRlX3Bhc3N3b3JkKCJBYmNkMTIzNCEiKS5pc19vaygpKTsgLy8g5Zub57G7CiAgICAgICAgYXNzZXJ0ISh2YWxpZGF0ZV9wYXNzd29yZCgiYWJjZDEyMzQhIikuaXNfb2soKSk7IC8vIOWwj+WGmSvmlbDlrZcr56ym5Y+377yM5LiJ57G7CiAgICB9CgogICAgI1t0ZXN0XQogICAgZm4gcmVqZWN0c193ZWFrX29yX3Nob3J0X3Bhc3N3b3JkcygpIHsKICAgICAgICBhc3NlcnQhKHZhbGlkYXRlX3Bhc3N3b3JkKCIxMjM0NTY3OCIpLmlzX2VycigpKTsgLy8g5LuF5pWw5a2X5LiA57G7CiAgICAgICAgYXNzZXJ0ISh2YWxpZGF0ZV9wYXNzd29yZCgiQWIxISIpLmlzX2VycigpKTsgLy8g5aSq55+tCiAgICAgICAgYXNzZXJ0ISh2YWxpZGF0ZV9wYXNzd29yZCgiYWJjZGVmZ2giKS5pc19lcnIoKSk7IC8vIOS7heWwj+WGmeS4gOexuwogICAgICAgIGFzc2VydCEodmFsaWRhdGVfcGFzc3dvcmQoImFiY2QxMjM0IikuaXNfZXJyKCkpOyAvLyDku4XkuKTnsbsKICAgICAgICBhc3NlcnQhKHZhbGlkYXRlX3Bhc3N3b3JkKCJBYjEhWnoiKS5pc19lcnIoKSk7IC8vIOmVv+W6puS4jei2syA4CiAgICB9Cn0K
+//! 密码散列（argon2id）、AES-256-GCM 密封、会话令牌与登录限流。
+
+use crate::error::AppError;
+use aes_gcm::aead::{Aead, KeyInit};
+use aes_gcm::{Aes256Gcm, Nonce};
+use argon2::password_hash::{PasswordHash, PasswordHasher, PasswordVerifier, SaltString};
+use argon2::Argon2;
+use base64::Engine as _;
+use rand::RngCore;
+use std::collections::HashMap;
+use std::path::Path;
+use std::sync::Mutex;
+use std::time::{Duration, Instant};
+
+pub fn hash_password(password: &str) -> Result<String, AppError> {
+    let salt = SaltString::generate(&mut rand::rngs::OsRng);
+    Argon2::default()
+        .hash_password(password.as_bytes(), &salt)
+        .map(|hash| hash.to_string())
+        .map_err(|e| AppError::internal(format!("argon2 hash failed: {e}")))
+}
+
+pub fn verify_password(stored: &str, password: &str) -> bool {
+    let parsed = match PasswordHash::new(stored) {
+        Ok(hash) => hash,
+        Err(_) => return false,
+    };
+    Argon2::default()
+        .verify_password(password.as_bytes(), &parsed)
+        .is_ok()
+}
+
+pub fn new_token() -> String {
+    let mut bytes = [0u8; 32];
+    rand::rngs::OsRng.fill_bytes(&mut bytes);
+    base64::engine::general_purpose::URL_SAFE_NO_PAD.encode(bytes)
+}
+
+pub fn token_hash(token: &str) -> String {
+    use sha2::{Digest, Sha256};
+    hex::encode(Sha256::digest(token.as_bytes()))
+}
+
+pub fn constant_time_equal(a: &str, b: &str) -> bool {
+    let (a, b) = (a.as_bytes(), b.as_bytes());
+    if a.len() != b.len() {
+        return false;
+    }
+    let mut diff = 0u8;
+    for (x, y) in a.iter().zip(b.iter()) {
+        diff |= x ^ y;
+    }
+    diff == 0
+}
+
+/// 密码策略：至少 8 个字符，且大写/小写/数字/符号四类中至少满足三类。
+pub fn validate_password(password: &str) -> Result<(), AppError> {
+    if password.chars().count() < 8 {
+        return Err(AppError::validation(
+            "password must be at least 8 characters",
+        ));
+    }
+    let mut categories = 0;
+    if password.chars().any(|c| c.is_ascii_uppercase()) {
+        categories += 1;
+    }
+    if password.chars().any(|c| c.is_ascii_lowercase()) {
+        categories += 1;
+    }
+    if password.chars().any(|c| c.is_ascii_digit()) {
+        categories += 1;
+    }
+    if password.chars().any(|c| !c.is_ascii_alphanumeric()) {
+        categories += 1;
+    }
+    if categories < 3 {
+        return Err(AppError::validation(
+            "password must contain at least 3 of: uppercase, lowercase, digit, symbol",
+        ));
+    }
+    Ok(())
+}
+
+/// SSH 私钥/口令的 AES-256-GCM 密封，主密钥来自 KSHOP_MASTER_KEY 或 dataDir/master.key。
+pub struct SecretBox {
+    cipher: Aes256Gcm,
+}
+
+impl SecretBox {
+    pub fn new(data_dir: &Path) -> Result<Self, AppError> {
+        let key_bytes = match std::env::var("KSHOP_MASTER_KEY") {
+            Ok(encoded) => base64::engine::general_purpose::STANDARD
+                .decode(encoded.trim())
+                .map_err(|e| AppError::internal(format!("invalid KSHOP_MASTER_KEY: {e}")))?,
+            Err(_) => {
+                let key_file = data_dir.join("master.key");
+                if key_file.exists() {
+                    let encoded = std::fs::read_to_string(&key_file)?;
+                    base64::engine::general_purpose::STANDARD
+                        .decode(encoded.trim())
+                        .map_err(|e| AppError::internal(format!("invalid master.key: {e}")))?
+                } else {
+                    let mut bytes = [0u8; 32];
+                    rand::rngs::OsRng.fill_bytes(&mut bytes);
+                    let encoded = base64::engine::general_purpose::STANDARD.encode(bytes);
+                    std::fs::write(&key_file, encoded)?;
+                    #[cfg(unix)]
+                    {
+                        use std::os::unix::fs::PermissionsExt;
+                        let _ = std::fs::set_permissions(
+                            &key_file,
+                            std::fs::Permissions::from_mode(0o600),
+                        );
+                    }
+                    bytes.to_vec()
+                }
+            }
+        };
+        if key_bytes.len() != 32 {
+            return Err(AppError::internal("master key must be 32 bytes"));
+        }
+        Ok(Self {
+            cipher: Aes256Gcm::new_from_slice(&key_bytes)
+                .map_err(|e| AppError::internal(format!("cipher init failed: {e}")))?,
+        })
+    }
+
+    pub fn encrypt(&self, plain: &str) -> Result<String, AppError> {
+        let mut nonce_bytes = [0u8; 12];
+        rand::rngs::OsRng.fill_bytes(&mut nonce_bytes);
+        let nonce = Nonce::from_slice(&nonce_bytes);
+        let ciphertext = self
+            .cipher
+            .encrypt(nonce, plain.as_bytes())
+            .map_err(|e| AppError::internal(format!("encrypt failed: {e}")))?;
+        Ok(format!(
+            "{}.{}.{}",
+            base64::engine::general_purpose::STANDARD.encode(nonce_bytes),
+            base64::engine::general_purpose::STANDARD
+                .encode(&ciphertext[..16.min(ciphertext.len())]),
+            base64::engine::general_purpose::STANDARD
+                .encode(&ciphertext[16.min(ciphertext.len())..])
+        ))
+    }
+
+    pub fn decrypt(&self, value: &str) -> Result<String, AppError> {
+        let parts: Vec<&str> = value.split('.').collect();
+        if parts.len() != 3 {
+            return Err(AppError::internal("invalid secret encoding"));
+        }
+        let nonce_bytes = base64::engine::general_purpose::STANDARD
+            .decode(parts[0])
+            .map_err(|e| AppError::internal(format!("invalid secret nonce: {e}")))?;
+        let head = base64::engine::general_purpose::STANDARD
+            .decode(parts[1])
+            .map_err(|_e| AppError::internal("invalid secret tag"))?;
+        let tail = base64::engine::general_purpose::STANDARD
+            .decode(parts[2])
+            .map_err(|_e| AppError::internal("invalid secret body"))?;
+        let mut ciphertext = head;
+        ciphertext.extend_from_slice(&tail);
+        let plaintext = self
+            .cipher
+            .decrypt(Nonce::from_slice(&nonce_bytes), ciphertext.as_slice())
+            .map_err(|_| AppError::internal("secret authentication failed"))?;
+        String::from_utf8(plaintext).map_err(|_| AppError::internal("secret is not utf-8"))
+    }
+}
+
+pub struct RateLimiter {
+    limit: usize,
+    window: Duration,
+    buckets: Mutex<HashMap<String, Vec<Instant>>>,
+}
+
+impl RateLimiter {
+    pub fn from_spec(spec: &str) -> Self {
+        let mut parts = spec.split('/');
+        let limit: usize = parts.next().and_then(|v| v.parse().ok()).unwrap_or(10);
+        let window = match (parts.next(), parts.next()) {
+            (Some(n), Some("s")) => Duration::from_secs(n.parse().unwrap_or(5)),
+            (Some(n), Some("m")) => Duration::from_secs(n.parse().unwrap_or(5) * 60),
+            (Some(n), Some("h")) => Duration::from_secs(n.parse().unwrap_or(1) * 3600),
+            _ => Duration::from_secs(300),
+        };
+        Self {
+            limit,
+            window,
+            buckets: Mutex::new(HashMap::new()),
+        }
+    }
+
+    pub fn check(&self, key: &str) -> bool {
+        let mut buckets = self.buckets.lock().unwrap();
+        let now = Instant::now();
+        let events = buckets.entry(key.to_string()).or_default();
+        events.retain(|ts| now.duration_since(*ts) < self.window);
+        if events.len() >= self.limit {
+            return false;
+        }
+        events.push(now);
+        true
+    }
+
+    pub fn remaining(&self, key: &str) -> usize {
+        let buckets = self.buckets.lock().unwrap();
+        let now = Instant::now();
+        buckets
+            .get(key)
+            .map(|events| {
+                let active = events
+                    .iter()
+                    .filter(|ts| now.duration_since(**ts) < self.window)
+                    .count();
+                self.limit.saturating_sub(active)
+            })
+            .unwrap_or(self.limit)
+    }
+}
+
+#[cfg(test)]
+mod tests {
+    use super::validate_password;
+
+    #[test]
+    fn accepts_password_with_three_of_four_categories() {
+        assert!(validate_password("Abcd1234").is_ok()); // 大写+小写+数字，三类
+        assert!(validate_password("Abcd1234!").is_ok()); // 四类
+        assert!(validate_password("abcd1234!").is_ok()); // 小写+数字+符号，三类
+    }
+
+    #[test]
+    fn rejects_weak_or_short_passwords() {
+        assert!(validate_password("12345678").is_err()); // 仅数字一类
+        assert!(validate_password("Ab1!").is_err()); // 太短
+        assert!(validate_password("abcdefgh").is_err()); // 仅小写一类
+        assert!(validate_password("abcd1234").is_err()); // 仅两类
+        assert!(validate_password("Ab1!Zz").is_err()); // 长度不足 8
+    }
+}

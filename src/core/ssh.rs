@@ -1,1 +1,360 @@
-Ly8hIFNTSCDov5znqIvmiafooYzvvIjlhY0gQWdlbnTvvInvvJpob3N0IGtleSDmjIfnurnmoKHpqozjgIFTRlRQIOS4iuS8oOOAgXN1ZG8g5omn6KGM44CB5pel5b+X5Zue5Lyg44CCCgp1c2UgY3JhdGU6OmNvbnRyYWN0czo6e09zRmluZ2VycHJpbnQsIFRlc3RTZXJ2ZXJSZXN1bHR9Owp1c2UgY3JhdGU6OmNvcmU6OnJ1bm5lcjo6e2hhbmRsZV9saW5lLCBSdW5FbnYsIFJ1blNpbmt9Owp1c2UgY3JhdGU6OmVycm9yOjp7QXBwRXJyb3IsIEFwcFJlc3VsdCwgQ09ERV9IT1NUX0tFWV9DSEFOR0VELCBDT0RFX1RBUkdFVF9VTlJFQUNIQUJMRX07CnVzZSBjcmF0ZTo6c2VjdXJpdHk6OlNlY3JldEJveDsKdXNlIGNyYXRlOjpzdG9yZTo6U2VydmVyUm93Owp1c2UgcnVzc2g6OmNsaWVudDo6e3NlbGYsIEhhbmRsZX07CnVzZSBydXNzaDo6a2V5czo6e0hhc2hBbGcsIFByaXZhdGVLZXlXaXRoSGFzaEFsZ307CnVzZSBzdGQ6OnBhdGg6OlBhdGg7CnVzZSBzdGQ6OnN5bmM6OntBcmMsIE11dGV4fTsKCnB1YiB0eXBlIFNzaEhhbmRsZSA9IEhhbmRsZTxDbGllbnRIYW5kbGVyPjsKCnB1YiBzdHJ1Y3QgQ2xpZW50SGFuZGxlciB7CiAgICBwdWIgZXhwZWN0ZWRfZnA6IE9wdGlvbjxTdHJpbmc+LAogICAgcHViIGFjdHVhbF9mcDogTXV0ZXg8T3B0aW9uPFN0cmluZz4+LAp9CgppbXBsIGNsaWVudDo6SGFuZGxlciBmb3IgQ2xpZW50SGFuZGxlciB7CiAgICB0eXBlIEVycm9yID0gcnVzc2g6OkVycm9yOwoKICAgIGFzeW5jIGZuIGNoZWNrX3NlcnZlcl9rZXkoCiAgICAgICAgJm11dCBzZWxmLAogICAgICAgIHNlcnZlcl9wdWJsaWNfa2V5OiAmcnVzc2g6OmtleXM6OlB1YmxpY0tleU9yQ2VydGlmaWNhdGUsCiAgICApIC0+IFJlc3VsdDxib29sLCBTZWxmOjpFcnJvcj4gewogICAgICAgIGxldCBmaW5nZXJwcmludCA9IHNlcnZlcl9wdWJsaWNfa2V5CiAgICAgICAgICAgIC5wdWJsaWNfa2V5KCkKICAgICAgICAgICAgLmZpbmdlcnByaW50KEhhc2hBbGc6OlNoYTI1NikKICAgICAgICAgICAgLnRvX3N0cmluZygpOwogICAgICAgICpzZWxmLmFjdHVhbF9mcC5sb2NrKCkudW53cmFwKCkgPSBTb21lKGZpbmdlcnByaW50LmNsb25lKCkpOwogICAgICAgIG1hdGNoICZzZWxmLmV4cGVjdGVkX2ZwIHsKICAgICAgICAgICAgTm9uZSA9PiBPayh0cnVlKSwKICAgICAgICAgICAgU29tZShleHBlY3RlZCkgPT4gewogICAgICAgICAgICAgICAgbGV0IGV4cGVjdGVkID0gZXhwZWN0ZWQudHJpbV9zdGFydF9tYXRjaGVzKCJTSEEyNTY6Iik7CiAgICAgICAgICAgICAgICBsZXQgYWN0dWFsID0gZmluZ2VycHJpbnQudHJpbV9zdGFydF9tYXRjaGVzKCJTSEEyNTY6Iik7CiAgICAgICAgICAgICAgICBPayhleHBlY3RlZC5lcV9pZ25vcmVfYXNjaWlfY2FzZShhY3R1YWwpKQogICAgICAgICAgICB9CiAgICAgICAgfQogICAgfQp9CgpmbiBsb2FkX3NlY3JldChyb3c6ICZTZXJ2ZXJSb3csIHNlY3JldF9ib3g6ICZTZWNyZXRCb3gpIC0+IEFwcFJlc3VsdDxPcHRpb248U3RyaW5nPj4gewogICAgbWF0Y2ggJnJvdy5zZWNyZXRfZW5jIHsKICAgICAgICBTb21lKGVuYykgPT4gU29tZShzZWNyZXRfYm94LmRlY3J5cHQoZW5jKSkudHJhbnNwb3NlKCksCiAgICAgICAgTm9uZSA9PiBPayhOb25lKSwKICAgIH0KfQoKYXN5bmMgZm4gY29ubmVjdChyb3c6ICZTZXJ2ZXJSb3csIHNlY3JldDogT3B0aW9uPCZzdHI+KSAtPiBBcHBSZXN1bHQ8KFNzaEhhbmRsZSwgT3B0aW9uPFN0cmluZz4pPiB7CiAgICBsZXQgYWRkciA9IGZvcm1hdCEoInt9Ont9Iiwgcm93Lmhvc3QsIHJvdy5wb3J0KTsKICAgIGxldCBoYW5kbGVyID0gQ2xpZW50SGFuZGxlciB7CiAgICAgICAgZXhwZWN0ZWRfZnA6IHJvdy5ob3N0X2tleV9mcC5jbG9uZSgpLAogICAgICAgIGFjdHVhbF9mcDogTXV0ZXg6Om5ldyhOb25lKSwKICAgIH07CiAgICBsZXQgY29uZmlnID0gQXJjOjpuZXcoY2xpZW50OjpDb25maWcgewogICAgICAgIGluYWN0aXZpdHlfdGltZW91dDogU29tZShzdGQ6OnRpbWU6OkR1cmF0aW9uOjpmcm9tX3NlY3MoNjAwKSksCiAgICAgICAga2VlcGFsaXZlX2ludGVydmFsOiBTb21lKHN0ZDo6dGltZTo6RHVyYXRpb246OmZyb21fc2VjcygzMCkpLAogICAgICAgIC4uY2xpZW50OjpDb25maWc6OmRlZmF1bHQoKQogICAgfSk7CgogICAgbGV0IG11dCBoYW5kbGUgPSBydXNzaDo6Y2xpZW50Ojpjb25uZWN0KGNvbmZpZywgYWRkci5hc19zdHIoKSwgaGFuZGxlcikKICAgICAgICAuYXdhaXQKICAgICAgICAubWFwX2Vycih8ZXJyb3J8IHsKICAgICAgICAgICAgbGV0IGZwX2xvY2tlZCA9IHsKICAgICAgICAgICAgICAgIC8vIOS7jumUmeivr+S4reaLv+S4jeWIsOaMh+e6ue+8m+aMh+e6ueagoemqjOWksei0peS8muS7pSBIb3N0S2V5VmVyaWZpY2F0aW9uIOmUmeivr+WHuueOsAogICAgICAgICAgICAgICAgbWF0Y2ggJmVycm9yIHsKICAgICAgICAgICAgICAgICAgICBydXNzaDo6RXJyb3I6OlVua25vd25LZXkgPT4gdHJ1ZSwKICAgICAgICAgICAgICAgICAgICBfID0+IGZhbHNlLAogICAgICAgICAgICAgICAgfQogICAgICAgICAgICB9OwogICAgICAgICAgICBpZiBmcF9sb2NrZWQgewogICAgICAgICAgICAgICAgQXBwRXJyb3I6Om5ldygKICAgICAgICAgICAgICAgICAgICBheHVtOjpodHRwOjpTdGF0dXNDb2RlOjpGT1JCSURERU4sCiAgICAgICAgICAgICAgICAgICAgQ09ERV9IT1NUX0tFWV9DSEFOR0VELAogICAgICAgICAgICAgICAgICAgICJyZW1vdGUgaG9zdCBrZXkgZmluZ2VycHJpbnQgY2hhbmdlZCBvciB1bmtub3duIiwKICAgICAgICAgICAgICAgICkKICAgICAgICAgICAgICAgIC53aXRoX2RldGFpbCgiaG9zdCIsIHJvdy5ob3N0LmNsb25lKCkpCiAgICAgICAgICAgIH0gZWxzZSB7CiAgICAgICAgICAgICAgICBBcHBFcnJvcjo6bmV3KAogICAgICAgICAgICAgICAgICAgIGF4dW06Omh0dHA6OlN0YXR1c0NvZGU6OkJBRF9HQVRFV0FZLAogICAgICAgICAgICAgICAgICAgIENPREVfVEFSR0VUX1VOUkVBQ0hBQkxFLAogICAgICAgICAgICAgICAgICAgIGZvcm1hdCEoInNzaCBjb25uZWN0aW9uIGZhaWxlZDoge2Vycm9yfSIpLAogICAgICAgICAgICAgICAgKQogICAgICAgICAgICAgICAgLndpdGhfZGV0YWlsKCJob3N0Iiwgcm93Lmhvc3QuY2xvbmUoKSkKICAgICAgICAgICAgfQogICAgICAgIH0pPzsKCiAgICBsZXQgYXV0aF9yZXN1bHQgPSBtYXRjaCByb3cuYXV0aF90eXBlLmFzX3N0cigpIHsKICAgICAgICAicGFzc3dvcmQiID0+IHsKICAgICAgICAgICAgbGV0IHBhc3N3b3JkID0gc2VjcmV0LnVud3JhcF9vcl9kZWZhdWx0KCk7CiAgICAgICAgICAgIGhhbmRsZQogICAgICAgICAgICAgICAgLmF1dGhlbnRpY2F0ZV9wYXNzd29yZCgmcm93LnVzZXJuYW1lLCBwYXNzd29yZCkKICAgICAgICAgICAgICAgIC5hd2FpdD8KICAgICAgICB9CiAgICAgICAgInByaXZhdGVLZXkiID0+IHsKICAgICAgICAgICAgbGV0IGtleSA9IHBhcnNlX3ByaXZhdGVfa2V5KHNlY3JldCk/OwogICAgICAgICAgICBoYW5kbGUKICAgICAgICAgICAgICAgIC5hdXRoZW50aWNhdGVfcHVibGlja2V5KAogICAgICAgICAgICAgICAgICAgICZyb3cudXNlcm5hbWUsCiAgICAgICAgICAgICAgICAgICAgUHJpdmF0ZUtleVdpdGhIYXNoQWxnOjpuZXcoQXJjOjpuZXcoa2V5KSwgTm9uZSksCiAgICAgICAgICAgICAgICApCiAgICAgICAgICAgICAgICAuYXdhaXQ/CiAgICAgICAgfQogICAgICAgIF8gPT4gcnVzc2g6OmNsaWVudDo6QXV0aFJlc3VsdDo6U3VjY2VzcywKICAgIH07CiAgICBpZiAhbWF0Y2hlcyEoYXV0aF9yZXN1bHQsIHJ1c3NoOjpjbGllbnQ6OkF1dGhSZXN1bHQ6OlN1Y2Nlc3MpIHsKICAgICAgICByZXR1cm4gRXJyKEFwcEVycm9yOjp1bmF1dGhvcml6ZWQoInNzaCBhdXRoZW50aWNhdGlvbiByZWplY3RlZCIpKTsKICAgIH0KICAgIE9rKChoYW5kbGUsIE5vbmUpKQp9CgpmbiBwYXJzZV9wcml2YXRlX2tleShzZWNyZXQ6IE9wdGlvbjwmc3RyPikgLT4gQXBwUmVzdWx0PHJ1c3NoOjprZXlzOjpQcml2YXRlS2V5PiB7CiAgICBsZXQgc2VjcmV0ID0gc2VjcmV0Lm9rX29yX2Vsc2UofHwgQXBwRXJyb3I6OnZhbGlkYXRpb24oInByaXZhdGUga2V5IGlzIGVtcHR5IikpPzsKICAgIGlmIHNlY3JldC5jb250YWlucygnXG4nKSB8fCBzZWNyZXQuY29udGFpbnMoIlxcbiIpIHsKICAgICAgICBsZXQgbm9ybWFsaXplZCA9IHNlY3JldC5yZXBsYWNlKCJcXG4iLCAiXG4iKTsKICAgICAgICBydXNzaDo6a2V5czo6UHJpdmF0ZUtleTo6ZnJvbV9vcGVuc3NoKCZub3JtYWxpemVkKQogICAgICAgICAgICAubWFwX2Vycih8ZXwgQXBwRXJyb3I6OnZhbGlkYXRpb24oZm9ybWF0ISgiaW52YWxpZCBwcml2YXRlIGtleToge2V9IikpKQogICAgfSBlbHNlIHsKICAgICAgICBsZXQgcGF0aCA9IFBhdGg6Om5ldyhzZWNyZXQpOwogICAgICAgIGlmIHBhdGguZXhpc3RzKCkgewogICAgICAgICAgICBydXNzaDo6a2V5czo6bG9hZF9zZWNyZXRfa2V5KHBhdGgsIE5vbmUpCiAgICAgICAgICAgICAgICAubWFwX2Vycih8ZXwgQXBwRXJyb3I6OnZhbGlkYXRpb24oZm9ybWF0ISgiZmFpbGVkIHRvIGxvYWQgcHJpdmF0ZSBrZXk6IHtlfSIpKSkKICAgICAgICB9IGVsc2UgewogICAgICAgICAgICBydXNzaDo6a2V5czo6UHJpdmF0ZUtleTo6ZnJvbV9vcGVuc3NoKHNlY3JldCkKICAgICAgICAgICAgICAgIC5tYXBfZXJyKHxlfCBBcHBFcnJvcjo6dmFsaWRhdGlvbihmb3JtYXQhKCJpbnZhbGlkIHByaXZhdGUga2V5OiB7ZX0iKSkpCiAgICAgICAgfQogICAgfQp9Cgphc3luYyBmbiBleGVjX29uY2UoaGFuZGxlOiAmbXV0IFNzaEhhbmRsZSwgY29tbWFuZDogJnN0cikgLT4gQXBwUmVzdWx0PChTdHJpbmcsIFN0cmluZywgaTY0KT4gewogICAgbGV0IG11dCBjaGFubmVsID0gaGFuZGxlCiAgICAgICAgLmNoYW5uZWxfb3Blbl9zZXNzaW9uKCkKICAgICAgICAuYXdhaXQKICAgICAgICAubWFwX2Vycih8ZXwgQXBwRXJyb3I6OmludGVybmFsKGZvcm1hdCEoImNoYW5uZWwgb3BlbiBmYWlsZWQ6IHtlfSIpKSk/OwogICAgY2hhbm5lbAogICAgICAgIC5leGVjKGZhbHNlLCBjb21tYW5kKQogICAgICAgIC5hd2FpdAogICAgICAgIC5tYXBfZXJyKHxlfCBBcHBFcnJvcjo6aW50ZXJuYWwoZm9ybWF0ISgiZXhlYyBmYWlsZWQ6IHtlfSIpKSk/OwoKICAgIGxldCBtdXQgc3Rkb3V0ID0gU3RyaW5nOjpuZXcoKTsKICAgIGxldCBtdXQgc3RkZXJyID0gU3RyaW5nOjpuZXcoKTsKICAgIGxldCBtdXQgY29kZTogaTY0ID0gMDsKICAgIHdoaWxlIGxldCBTb21lKG1lc3NhZ2UpID0gY2hhbm5lbC53YWl0KCkuYXdhaXQgewogICAgICAgIG1hdGNoIG1lc3NhZ2UgewogICAgICAgICAgICBydXNzaDo6Q2hhbm5lbE1zZzo6RGF0YSB7IHJlZiBkYXRhIH0gPT4gc3Rkb3V0LnB1c2hfc3RyKCZTdHJpbmc6OmZyb21fdXRmOF9sb3NzeShkYXRhKSksCiAgICAgICAgICAgIHJ1c3NoOjpDaGFubmVsTXNnOjpFeHRlbmRlZERhdGEgeyByZWYgZGF0YSwgLi4gfSA9PiB7CiAgICAgICAgICAgICAgICBzdGRlcnIucHVzaF9zdHIoJlN0cmluZzo6ZnJvbV91dGY4X2xvc3N5KGRhdGEpKQogICAgICAgICAgICB9CiAgICAgICAgICAgIHJ1c3NoOjpDaGFubmVsTXNnOjpFeGl0U3RhdHVzIHsgZXhpdF9zdGF0dXMgfSA9PiBjb2RlID0gZXhpdF9zdGF0dXMgYXMgaTY0LAogICAgICAgICAgICBydXNzaDo6Q2hhbm5lbE1zZzo6Q2xvc2UgPT4gYnJlYWssCiAgICAgICAgICAgIF8gPT4ge30KICAgICAgICB9CiAgICB9CiAgICBPaygoc3Rkb3V0LCBzdGRlcnIsIGNvZGUpKQp9CgpwdWIgYXN5bmMgZm4gdGVzdF9jb25uZWN0aW9uKHJvdzogJlNlcnZlclJvdywgc2VjcmV0X2JveDogJlNlY3JldEJveCkgLT4gVGVzdFNlcnZlclJlc3VsdCB7CiAgICBsZXQgc3RhcnRlZCA9IHN0ZDo6dGltZTo6SW5zdGFudDo6bm93KCk7CiAgICBsZXQgc2VjcmV0ID0gbWF0Y2ggbG9hZF9zZWNyZXQocm93LCBzZWNyZXRfYm94KSB7CiAgICAgICAgT2soc2VjcmV0KSA9PiBzZWNyZXQsCiAgICAgICAgRXJyKGVycm9yKSA9PiB7CiAgICAgICAgICAgIHJldHVybiBUZXN0U2VydmVyUmVzdWx0IHsKICAgICAgICAgICAgICAgIG9rOiBmYWxzZSwKICAgICAgICAgICAgICAgIGxhdGVuY3lfbXM6IHN0YXJ0ZWQuZWxhcHNlZCgpLmFzX21pbGxpcygpIGFzIGk2NCwKICAgICAgICAgICAgICAgIGZpbmdlcnByaW50OiBOb25lLAogICAgICAgICAgICAgICAgaG9zdF9rZXlfZnA6IE5vbmUsCiAgICAgICAgICAgICAgICBzdWRvX2F2YWlsYWJsZTogZmFsc2UsCiAgICAgICAgICAgICAgICBlcnJvcjogU29tZShlcnJvci50b19zdHJpbmcoKSksCiAgICAgICAgICAgIH0KICAgICAgICB9CiAgICB9OwogICAgbWF0Y2ggY29ubmVjdChyb3csIHNlY3JldC5hc19kZXJlZigpKS5hd2FpdCB7CiAgICAgICAgT2soKG11dCBoYW5kbGUsIGZwKSkgPT4gewogICAgICAgICAgICBsZXQgcmVzdWx0ID0gZXhlY19vbmNlKAogICAgICAgICAgICAgICAgJm11dCBoYW5kbGUsCiAgICAgICAgICAgICAgICAiLiAvZXRjL29zLXJlbGVhc2U7IHByaW50ZiAnJXN8JXMnIFwiJElEXCIgXCIkVkVSU0lPTl9JRFwiOyBwcmludGYgJ3wnOyB1bmFtZSAtbTsgcHJpbnRmICd8JzsgaWYgY29tbWFuZCAtdiBzdWRvID4vZGV2L251bGwgMj4mMTsgdGhlbiBlY2hvIHllczsgZWxzZSBlY2hvIG5vOyBmaSIsCiAgICAgICAgICAgICkKICAgICAgICAgICAgLmF3YWl0OwogICAgICAgICAgICBsZXQgXyA9IGhhbmRsZQogICAgICAgICAgICAgICAgLmRpc2Nvbm5lY3QocnVzc2g6OkRpc2Nvbm5lY3Q6OkJ5QXBwbGljYXRpb24sICJkb25lIiwgImVuZ2xpc2giKQogICAgICAgICAgICAgICAgLmF3YWl0OwogICAgICAgICAgICBtYXRjaCByZXN1bHQgewogICAgICAgICAgICAgICAgT2soKHN0ZG91dCwgX3N0ZGVyciwgXykpID0+IHsKICAgICAgICAgICAgICAgICAgICBsZXQgcGFydHM6IFZlYzwmc3RyPiA9IHN0ZG91dC50cmltKCkuc3BsaXQoJ3wnKS5jb2xsZWN0KCk7CiAgICAgICAgICAgICAgICAgICAgbGV0IGFyY2ggPSBwYXJ0cy5nZXQoMikuY29waWVkKCkudW53cmFwX29yKCJ4ODZfNjQiKTsKICAgICAgICAgICAgICAgICAgICBUZXN0U2VydmVyUmVzdWx0IHsKICAgICAgICAgICAgICAgICAgICAgICAgb2s6IHRydWUsCiAgICAgICAgICAgICAgICAgICAgICAgIGxhdGVuY3lfbXM6IHN0YXJ0ZWQuZWxhcHNlZCgpLmFzX21pbGxpcygpIGFzIGk2NCwKICAgICAgICAgICAgICAgICAgICAgICAgZmluZ2VycHJpbnQ6IFNvbWUoT3NGaW5nZXJwcmludCB7CiAgICAgICAgICAgICAgICAgICAgICAgICAgICBmYW1pbHk6IHBhcnRzLmZpcnN0KCkuY29waWVkKCkudW53cmFwX29yKCJ1bmtub3duIikudG9fc3RyaW5nKCksCiAgICAgICAgICAgICAgICAgICAgICAgICAgICB2ZXJzaW9uOiBwYXJ0cy5nZXQoMSkuY29waWVkKCkudW53cmFwX29yKCJ1bmtub3duIikudG9fc3RyaW5nKCksCiAgICAgICAgICAgICAgICAgICAgICAgICAgICBhcmNoOiBub3JtYWxpemUoYXJjaCkudG9fc3RyaW5nKCksCiAgICAgICAgICAgICAgICAgICAgICAgIH0pLAogICAgICAgICAgICAgICAgICAgICAgICBob3N0X2tleV9mcDogZnAsCiAgICAgICAgICAgICAgICAgICAgICAgIHN1ZG9fYXZhaWxhYmxlOiBwYXJ0cy5nZXQoMykuY29waWVkKCkgPT0gU29tZSgieWVzIiksCiAgICAgICAgICAgICAgICAgICAgICAgIGVycm9yOiBOb25lLAogICAgICAgICAgICAgICAgICAgIH0KICAgICAgICAgICAgICAgIH0KICAgICAgICAgICAgICAgIEVycihlcnJvcikgPT4gVGVzdFNlcnZlclJlc3VsdCB7CiAgICAgICAgICAgICAgICAgICAgb2s6IGZhbHNlLAogICAgICAgICAgICAgICAgICAgIGxhdGVuY3lfbXM6IHN0YXJ0ZWQuZWxhcHNlZCgpLmFzX21pbGxpcygpIGFzIGk2NCwKICAgICAgICAgICAgICAgICAgICBmaW5nZXJwcmludDogTm9uZSwKICAgICAgICAgICAgICAgICAgICBob3N0X2tleV9mcDogZnAsCiAgICAgICAgICAgICAgICAgICAgc3Vkb19hdmFpbGFibGU6IGZhbHNlLAogICAgICAgICAgICAgICAgICAgIGVycm9yOiBTb21lKGVycm9yLnRvX3N0cmluZygpKSwKICAgICAgICAgICAgICAgIH0sCiAgICAgICAgICAgIH0KICAgICAgICB9CiAgICAgICAgRXJyKGVycm9yKSA9PiBUZXN0U2VydmVyUmVzdWx0IHsKICAgICAgICAgICAgb2s6IGZhbHNlLAogICAgICAgICAgICBsYXRlbmN5X21zOiBzdGFydGVkLmVsYXBzZWQoKS5hc19taWxsaXMoKSBhcyBpNjQsCiAgICAgICAgICAgIGZpbmdlcnByaW50OiBOb25lLAogICAgICAgICAgICBob3N0X2tleV9mcDogTm9uZSwKICAgICAgICAgICAgc3Vkb19hdmFpbGFibGU6IGZhbHNlLAogICAgICAgICAgICBlcnJvcjogU29tZShlcnJvci50b19zdHJpbmcoKSksCiAgICAgICAgfSwKICAgIH0KfQoKZm4gbm9ybWFsaXplKGFyY2g6ICZzdHIpIC0+ICYnc3RhdGljIHN0ciB7CiAgICBpZiBhcmNoID09ICJhYXJjaDY0IiB7CiAgICAgICAgImFybTY0IgogICAgfSBlbHNlIHsKICAgICAgICAieDg2XzY0IgogICAgfQp9CgovLy8g6L+c56iL5omn6KGM77ya5LiK5Lyg6ISa5pysICsgcGxhbiArIHJ1bi5zaO+8jGBzdWRvYCDov5DooYzlubbmjInooYzlm57kvKDjgIIKcHViIGFzeW5jIGZuIHJ1bl9yZW1vdGUoCiAgICByb3c6ICZTZXJ2ZXJSb3csCiAgICBzZWNyZXRfYm94OiAmU2VjcmV0Qm94LAogICAgc2NyaXB0X2NvbnRlbnQ6ICZzdHIsCiAgICBwbGFuX2pzb246ICZzdHIsCiAgICBlbnY6ICZSdW5FbnYsCiAgICBzaW5rOiBBcmM8ZHluIFJ1blNpbms+LAogICAgam9iX2lkOiAmc3RyLAogICAgY2FuY2VsOiBBcmM8dG9raW86OnN5bmM6Ok5vdGlmeT4sCikgLT4gQXBwUmVzdWx0PGk2ND4gewogICAgbGV0IHNlY3JldCA9IGxvYWRfc2VjcmV0KHJvdywgc2VjcmV0X2JveCk/OwogICAgbGV0IChoYW5kbGUsIF9mcCkgPSBjb25uZWN0KHJvdywgc2VjcmV0LmFzX2RlcmVmKCkpLmF3YWl0PzsKICAgIGxldCByZW1vdGVfZGlyID0gZm9ybWF0ISgiL3RtcC9rbm9zaG9wLXt9IiwgZW52LmpvYl9pZCk7CgogICAgbGV0IHVwbG9hZCA9IGFzeW5jIHsKICAgICAgICBsZXQgY2hhbm5lbCA9IGhhbmRsZS5jaGFubmVsX29wZW5fc2Vzc2lvbigpLmF3YWl0PzsKICAgICAgICBsZXQgc2Z0cCA9IHJ1c3NoX3NmdHA6OmNsaWVudDo6U2Z0cFNlc3Npb246Om5ldyhjaGFubmVsLmludG9fc3RyZWFtKCkpLmF3YWl0PzsKICAgICAgICBzZnRwLmNyZWF0ZV9kaXIoJnJlbW90ZV9kaXIpLmF3YWl0Lm9rKCk7CiAgICAgICAgd3JpdGVfcmVtb3RlKAogICAgICAgICAgICAmc2Z0cCwKICAgICAgICAgICAgJmZvcm1hdCEoIntyZW1vdGVfZGlyfS9pbnN0YWxsLnNoIiksCiAgICAgICAgICAgIHNjcmlwdF9jb250ZW50LmFzX2J5dGVzKCksCiAgICAgICAgKQogICAgICAgIC5hd2FpdD87CiAgICAgICAgd3JpdGVfcmVtb3RlKAogICAgICAgICAgICAmc2Z0cCwKICAgICAgICAgICAgJmZvcm1hdCEoIntyZW1vdGVfZGlyfS9wbGFuLmpzb24iKSwKICAgICAgICAgICAgcGxhbl9qc29uLmFzX2J5dGVzKCksCiAgICAgICAgKQogICAgICAgIC5hd2FpdD87CiAgICAgICAgbGV0IHJ1bl9zY3JpcHQgPSBidWlsZF9ydW5fc2NyaXB0KHJvdywgZW52KTsKICAgICAgICB3cml0ZV9yZW1vdGUoCiAgICAgICAgICAgICZzZnRwLAogICAgICAgICAgICAmZm9ybWF0ISgie3JlbW90ZV9kaXJ9L3J1bi5zaCIpLAogICAgICAgICAgICBydW5fc2NyaXB0LmFzX2J5dGVzKCksCiAgICAgICAgKQogICAgICAgIC5hd2FpdD87CiAgICAgICAgc2Z0cC5jbG9zZSgpLmF3YWl0Lm9rKCk7CiAgICAgICAgT2s6OjwoKSwgQXBwRXJyb3I+KCgpKQogICAgfTsKICAgIHVwbG9hZC5hd2FpdC5tYXBfZXJyKHxlOiBBcHBFcnJvcnwgewogICAgICAgIGxldCBfID0gaGFuZGxlLmRpc2Nvbm5lY3QocnVzc2g6OkRpc2Nvbm5lY3Q6OkJ5QXBwbGljYXRpb24sICJ1cGxvYWQgZmFpbGVkIiwgImVuZ2xpc2giKTsKICAgICAgICBlCiAgICB9KT87CgogICAgbGV0IGNvbW1hbmQgPSBmb3JtYXQhKCJiYXNoIHtyZW1vdGVfZGlyfS9ydW4uc2giKTsKICAgIGxldCBtdXQgY2hhbm5lbCA9IG1hdGNoIGhhbmRsZS5jaGFubmVsX29wZW5fc2Vzc2lvbigpLmF3YWl0IHsKICAgICAgICBPayhjaGFubmVsKSA9PiBjaGFubmVsLAogICAgICAgIEVycihlcnJvcikgPT4gewogICAgICAgICAgICBsZXQgXyA9IGhhbmRsZS5kaXNjb25uZWN0KHJ1c3NoOjpEaXNjb25uZWN0OjpCeUFwcGxpY2F0aW9uLCAiZmFpbGVkIiwgImVuZ2xpc2giKTsKICAgICAgICAgICAgcmV0dXJuIEVycihBcHBFcnJvcjo6aW50ZXJuYWwoZm9ybWF0ISgiY2hhbm5lbCBvcGVuIGZhaWxlZDoge2Vycm9yfSIpKSk7CiAgICAgICAgfQogICAgfTsKICAgIGlmIGxldCBFcnIoZXJyb3IpID0gY2hhbm5lbC5leGVjKGZhbHNlLCBjb21tYW5kKS5hd2FpdCB7CiAgICAgICAgbGV0IF8gPSBoYW5kbGUuZGlzY29ubmVjdChydXNzaDo6RGlzY29ubmVjdDo6QnlBcHBsaWNhdGlvbiwgImZhaWxlZCIsICJlbmdsaXNoIik7CiAgICAgICAgcmV0dXJuIEVycihBcHBFcnJvcjo6aW50ZXJuYWwoZm9ybWF0ISgiZXhlYyBmYWlsZWQ6IHtlcnJvcn0iKSkpOwogICAgfQoKICAgIGxldCBtdXQgY29kZTogaTY0ID0gMTsKICAgIGxvb3AgewogICAgICAgIGxldCBtZXNzYWdlID0gdG9raW86OnNlbGVjdCEgewogICAgICAgICAgICBfID0gY2FuY2VsLm5vdGlmaWVkKCkgPT4gewogICAgICAgICAgICAgICAgbGV0IF8gPSBoYW5kbGUuZGlzY29ubmVjdChydXNzaDo6RGlzY29ubmVjdDo6QnlBcHBsaWNhdGlvbiwgImNhbmNlbGxlZCIsICJlbmdsaXNoIik7CiAgICAgICAgICAgICAgICByZXR1cm4gT2soLTEpOwogICAgICAgICAgICB9CiAgICAgICAgICAgIG1lc3NhZ2UgPSBjaGFubmVsLndhaXQoKSA9PiBtZXNzYWdlLAogICAgICAgIH07CiAgICAgICAgbWF0Y2ggbWVzc2FnZSB7CiAgICAgICAgICAgIFNvbWUocnVzc2g6OkNoYW5uZWxNc2c6OkRhdGEgeyByZWYgZGF0YSB9KSA9PiB7CiAgICAgICAgICAgICAgICBmb3IgbGluZSBpbiBTdHJpbmc6OmZyb21fdXRmOF9sb3NzeShkYXRhKS5saW5lcygpIHsKICAgICAgICAgICAgICAgICAgICBoYW5kbGVfbGluZShqb2JfaWQsIGxpbmUsICJzdGRvdXQiLCBzaW5rLmFzX3JlZigpKTsKICAgICAgICAgICAgICAgIH0KICAgICAgICAgICAgfQogICAgICAgICAgICBTb21lKHJ1c3NoOjpDaGFubmVsTXNnOjpFeHRlbmRlZERhdGEgeyByZWYgZGF0YSwgLi4gfSkgPT4gewogICAgICAgICAgICAgICAgZm9yIGxpbmUgaW4gU3RyaW5nOjpmcm9tX3V0ZjhfbG9zc3koZGF0YSkubGluZXMoKSB7CiAgICAgICAgICAgICAgICAgICAgaGFuZGxlX2xpbmUoam9iX2lkLCBsaW5lLCAic3RkZXJyIiwgc2luay5hc19yZWYoKSk7CiAgICAgICAgICAgICAgICB9CiAgICAgICAgICAgIH0KICAgICAgICAgICAgU29tZShydXNzaDo6Q2hhbm5lbE1zZzo6RXhpdFN0YXR1cyB7IGV4aXRfc3RhdHVzIH0pID0+IGNvZGUgPSBleGl0X3N0YXR1cyBhcyBpNjQsCiAgICAgICAgICAgIFNvbWUocnVzc2g6OkNoYW5uZWxNc2c6OkNsb3NlKSB8IE5vbmUgPT4gYnJlYWssCiAgICAgICAgICAgIF8gPT4ge30KICAgICAgICB9CiAgICB9CiAgICBsZXQgXyA9IGhhbmRsZQogICAgICAgIC5kaXNjb25uZWN0KHJ1c3NoOjpEaXNjb25uZWN0OjpCeUFwcGxpY2F0aW9uLCAiZG9uZSIsICJlbmdsaXNoIikKICAgICAgICAuYXdhaXQ7CiAgICBPayhjb2RlKQp9Cgphc3luYyBmbiB3cml0ZV9yZW1vdGUoCiAgICBzZnRwOiAmcnVzc2hfc2Z0cDo6Y2xpZW50OjpTZnRwU2Vzc2lvbiwKICAgIHBhdGg6ICZzdHIsCiAgICBkYXRhOiAmW3U4XSwKKSAtPiBBcHBSZXN1bHQ8KCk+IHsKICAgIHVzZSB0b2tpbzo6aW86OkFzeW5jV3JpdGVFeHQ7CiAgICBsZXQgbXV0IGZpbGUgPSBzZnRwCiAgICAgICAgLmNyZWF0ZShwYXRoKQogICAgICAgIC5hd2FpdAogICAgICAgIC5tYXBfZXJyKHxlfCBBcHBFcnJvcjo6aW50ZXJuYWwoZm9ybWF0ISgic2Z0cCBjcmVhdGUge3BhdGh9IGZhaWxlZDoge2V9IikpKT87CiAgICBmaWxlLndyaXRlX2FsbChkYXRhKQogICAgICAgIC5hd2FpdAogICAgICAgIC5tYXBfZXJyKHxlfCBBcHBFcnJvcjo6aW50ZXJuYWwoZm9ybWF0ISgic2Z0cCB3cml0ZSB7cGF0aH0gZmFpbGVkOiB7ZX0iKSkpPzsKICAgIGZpbGUuZmx1c2goKQogICAgICAgIC5hd2FpdAogICAgICAgIC5tYXBfZXJyKHxlfCBBcHBFcnJvcjo6aW50ZXJuYWwoZm9ybWF0ISgic2Z0cCBmbHVzaCB7cGF0aH0gZmFpbGVkOiB7ZX0iKSkpPzsKICAgIE9rKCgpKQp9CgpmbiBidWlsZF9ydW5fc2NyaXB0KHJvdzogJlNlcnZlclJvdywgZW52OiAmUnVuRW52KSAtPiBTdHJpbmcgewogICAgbGV0IHN1ZG8gPSBpZiByb3cuc3Vkb19tb2RlID09ICJwYXNzd29yZCIgewogICAgICAgICJleGVjIHN1ZG8gLVMgYmFzaCAuL2luc3RhbGwuc2giCiAgICB9IGVsc2UgewogICAgICAgICJleGVjIHN1ZG8gLW4gYmFzaCAuL2luc3RhbGwuc2giCiAgICB9OwogICAgZm9ybWF0ISgKICAgICAgICAiIyEvdXNyL2Jpbi9lbnYgYmFzaFxuc2V0IC1FZXVvIHBpcGVmYWlsXG5jZCB7fVxuZXhwb3J0IEtTSE9QX0pPQl9JRD17fVxuZXhwb3J0IEtTSE9QX1BBQ0tfQ09ERT17fVxuZXhwb3J0IEtTSE9QX1BMQU5fRklMRT0uL3BsYW4uanNvblxuZXhwb3J0IEtTSE9QX09TX0ZBTUlMWT17fVxuZXhwb3J0IEtTSE9QX09TX1ZFUlNJT049e31cbmV4cG9ydCBLU0hPUF9BUkNIPXt9XG5leHBvcnQgS1NIT1BfRFJZX1JVTj17fVxuZXhwb3J0IEtTSE9QX0ZPUkNFPXt9XG57fVxuIiwKICAgICAgICBzaF9xdW90ZSgmZm9ybWF0ISgiL3RtcC9rbm9zaG9wLXt9IiwgZW52LmpvYl9pZCkpLAogICAgICAgIHNoX3F1b3RlKCZlbnYuam9iX2lkKSwKICAgICAgICBzaF9xdW90ZSgmZW52LnBhY2tfY29kZSksCiAgICAgICAgc2hfcXVvdGUoJmVudi5maW5nZXJwcmludC5mYW1pbHkpLAogICAgICAgIHNoX3F1b3RlKCZlbnYuZmluZ2VycHJpbnQudmVyc2lvbiksCiAgICAgICAgc2hfcXVvdGUoJmVudi5maW5nZXJwcmludC5hcmNoKSwKICAgICAgICBpZiBlbnYuZHJ5X3J1biB7ICIxIiB9IGVsc2UgeyAiMCIgfSwKICAgICAgICBpZiBlbnYuZm9yY2UgeyAiMSIgfSBlbHNlIHsgIjAiIH0sCiAgICAgICAgc3VkbwogICAgKQp9CgpmbiBzaF9xdW90ZSh2YWx1ZTogJnN0cikgLT4gU3RyaW5nIHsKICAgIGZvcm1hdCEoIid7fSciLCB2YWx1ZS5yZXBsYWNlKCdcJycsICInXFwnJyIpKQp9Cg==
+//! SSH 远程执行（免 Agent）：host key 指纹校验、SFTP 上传、sudo 执行、日志回传。
+
+use crate::contracts::{OsFingerprint, TestServerResult};
+use crate::core::runner::{handle_line, RunEnv, RunSink};
+use crate::error::{AppError, AppResult, CODE_HOST_KEY_CHANGED, CODE_TARGET_UNREACHABLE};
+use crate::security::SecretBox;
+use crate::store::ServerRow;
+use russh::client::{self, Handle};
+use russh::keys::{HashAlg, PrivateKeyWithHashAlg};
+use std::path::Path;
+use std::sync::{Arc, Mutex};
+
+pub type SshHandle = Handle<ClientHandler>;
+
+pub struct ClientHandler {
+    pub expected_fp: Option<String>,
+    pub actual_fp: Mutex<Option<String>>,
+}
+
+impl client::Handler for ClientHandler {
+    type Error = russh::Error;
+
+    async fn check_server_key(
+        &mut self,
+        server_public_key: &russh::keys::PublicKeyOrCertificate,
+    ) -> Result<bool, Self::Error> {
+        let fingerprint = server_public_key
+            .public_key()
+            .fingerprint(HashAlg::Sha256)
+            .to_string();
+        *self.actual_fp.lock().unwrap() = Some(fingerprint.clone());
+        match &self.expected_fp {
+            None => Ok(true),
+            Some(expected) => {
+                let expected = expected.trim_start_matches("SHA256:");
+                let actual = fingerprint.trim_start_matches("SHA256:");
+                Ok(expected.eq_ignore_ascii_case(actual))
+            }
+        }
+    }
+}
+
+fn load_secret(row: &ServerRow, secret_box: &SecretBox) -> AppResult<Option<String>> {
+    match &row.secret_enc {
+        Some(enc) => Some(secret_box.decrypt(enc)).transpose(),
+        None => Ok(None),
+    }
+}
+
+async fn connect(row: &ServerRow, secret: Option<&str>) -> AppResult<(SshHandle, Option<String>)> {
+    let addr = format!("{}:{}", row.host, row.port);
+    let handler = ClientHandler {
+        expected_fp: row.host_key_fp.clone(),
+        actual_fp: Mutex::new(None),
+    };
+    let config = Arc::new(client::Config {
+        inactivity_timeout: Some(std::time::Duration::from_secs(600)),
+        keepalive_interval: Some(std::time::Duration::from_secs(30)),
+        ..client::Config::default()
+    });
+
+    let mut handle = russh::client::connect(config, addr.as_str(), handler)
+        .await
+        .map_err(|error| {
+            let fp_locked = {
+                // 从错误中拿不到指纹；指纹校验失败会以 HostKeyVerification 错误出现
+                match &error {
+                    russh::Error::UnknownKey => true,
+                    _ => false,
+                }
+            };
+            if fp_locked {
+                AppError::new(
+                    axum::http::StatusCode::FORBIDDEN,
+                    CODE_HOST_KEY_CHANGED,
+                    "remote host key fingerprint changed or unknown",
+                )
+                .with_detail("host", row.host.clone())
+            } else {
+                AppError::new(
+                    axum::http::StatusCode::BAD_GATEWAY,
+                    CODE_TARGET_UNREACHABLE,
+                    format!("ssh connection failed: {error}"),
+                )
+                .with_detail("host", row.host.clone())
+            }
+        })?;
+
+    let auth_result = match row.auth_type.as_str() {
+        "password" => {
+            let password = secret.unwrap_or_default();
+            handle
+                .authenticate_password(&row.username, password)
+                .await?
+        }
+        "privateKey" => {
+            let key = parse_private_key(secret)?;
+            handle
+                .authenticate_publickey(
+                    &row.username,
+                    PrivateKeyWithHashAlg::new(Arc::new(key), None),
+                )
+                .await?
+        }
+        _ => russh::client::AuthResult::Success,
+    };
+    if !matches!(auth_result, russh::client::AuthResult::Success) {
+        return Err(AppError::unauthorized("ssh authentication rejected"));
+    }
+    Ok((handle, None))
+}
+
+fn parse_private_key(secret: Option<&str>) -> AppResult<russh::keys::PrivateKey> {
+    let secret = secret.ok_or_else(|| AppError::validation("private key is empty"))?;
+    if secret.contains('\n') || secret.contains("\\n") {
+        let normalized = secret.replace("\\n", "\n");
+        russh::keys::PrivateKey::from_openssh(&normalized)
+            .map_err(|e| AppError::validation(format!("invalid private key: {e}")))
+    } else {
+        let path = Path::new(secret);
+        if path.exists() {
+            russh::keys::load_secret_key(path, None)
+                .map_err(|e| AppError::validation(format!("failed to load private key: {e}")))
+        } else {
+            russh::keys::PrivateKey::from_openssh(secret)
+                .map_err(|e| AppError::validation(format!("invalid private key: {e}")))
+        }
+    }
+}
+
+async fn exec_once(handle: &mut SshHandle, command: &str) -> AppResult<(String, String, i64)> {
+    let mut channel = handle
+        .channel_open_session()
+        .await
+        .map_err(|e| AppError::internal(format!("channel open failed: {e}")))?;
+    channel
+        .exec(false, command)
+        .await
+        .map_err(|e| AppError::internal(format!("exec failed: {e}")))?;
+
+    let mut stdout = String::new();
+    let mut stderr = String::new();
+    let mut code: i64 = 0;
+    while let Some(message) = channel.wait().await {
+        match message {
+            russh::ChannelMsg::Data { ref data } => stdout.push_str(&String::from_utf8_lossy(data)),
+            russh::ChannelMsg::ExtendedData { ref data, .. } => {
+                stderr.push_str(&String::from_utf8_lossy(data))
+            }
+            russh::ChannelMsg::ExitStatus { exit_status } => code = exit_status as i64,
+            russh::ChannelMsg::Close => break,
+            _ => {}
+        }
+    }
+    Ok((stdout, stderr, code))
+}
+
+pub async fn test_connection(row: &ServerRow, secret_box: &SecretBox) -> TestServerResult {
+    let started = std::time::Instant::now();
+    let secret = match load_secret(row, secret_box) {
+        Ok(secret) => secret,
+        Err(error) => {
+            return TestServerResult {
+                ok: false,
+                latency_ms: started.elapsed().as_millis() as i64,
+                fingerprint: None,
+                host_key_fp: None,
+                sudo_available: false,
+                error: Some(error.to_string()),
+            }
+        }
+    };
+    match connect(row, secret.as_deref()).await {
+        Ok((mut handle, fp)) => {
+            let result = exec_once(
+                &mut handle,
+                ". /etc/os-release; printf '%s|%s' \"$ID\" \"$VERSION_ID\"; printf '|'; uname -m; printf '|'; if command -v sudo >/dev/null 2>&1; then echo yes; else echo no; fi",
+            )
+            .await;
+            let _ = handle
+                .disconnect(russh::Disconnect::ByApplication, "done", "english")
+                .await;
+            match result {
+                Ok((stdout, _stderr, _)) => {
+                    let parts: Vec<&str> = stdout.trim().split('|').collect();
+                    let arch = parts.get(2).copied().unwrap_or("x86_64");
+                    TestServerResult {
+                        ok: true,
+                        latency_ms: started.elapsed().as_millis() as i64,
+                        fingerprint: Some(OsFingerprint {
+                            family: parts.first().copied().unwrap_or("unknown").to_string(),
+                            version: parts.get(1).copied().unwrap_or("unknown").to_string(),
+                            arch: normalize(arch).to_string(),
+                        }),
+                        host_key_fp: fp,
+                        sudo_available: parts.get(3).copied() == Some("yes"),
+                        error: None,
+                    }
+                }
+                Err(error) => TestServerResult {
+                    ok: false,
+                    latency_ms: started.elapsed().as_millis() as i64,
+                    fingerprint: None,
+                    host_key_fp: fp,
+                    sudo_available: false,
+                    error: Some(error.to_string()),
+                },
+            }
+        }
+        Err(error) => TestServerResult {
+            ok: false,
+            latency_ms: started.elapsed().as_millis() as i64,
+            fingerprint: None,
+            host_key_fp: None,
+            sudo_available: false,
+            error: Some(error.to_string()),
+        },
+    }
+}
+
+fn normalize(arch: &str) -> &'static str {
+    if arch == "aarch64" {
+        "arm64"
+    } else {
+        "x86_64"
+    }
+}
+
+/// 远程执行：上传脚本 + plan + run.sh，`sudo` 运行并按行回传。
+pub async fn run_remote(
+    row: &ServerRow,
+    secret_box: &SecretBox,
+    script_content: &str,
+    plan_json: &str,
+    env: &RunEnv,
+    sink: Arc<dyn RunSink>,
+    job_id: &str,
+    cancel: Arc<tokio::sync::Notify>,
+) -> AppResult<i64> {
+    let secret = load_secret(row, secret_box)?;
+    let (handle, _fp) = connect(row, secret.as_deref()).await?;
+    let remote_dir = format!("/tmp/knoshop-{}", env.job_id);
+
+    let upload = async {
+        let channel = handle.channel_open_session().await?;
+        let sftp = russh_sftp::client::SftpSession::new(channel.into_stream()).await?;
+        sftp.create_dir(&remote_dir).await.ok();
+        write_remote(
+            &sftp,
+            &format!("{remote_dir}/install.sh"),
+            script_content.as_bytes(),
+        )
+        .await?;
+        write_remote(
+            &sftp,
+            &format!("{remote_dir}/plan.json"),
+            plan_json.as_bytes(),
+        )
+        .await?;
+        let run_script = build_run_script(row, env);
+        write_remote(
+            &sftp,
+            &format!("{remote_dir}/run.sh"),
+            run_script.as_bytes(),
+        )
+        .await?;
+        sftp.close().await.ok();
+        Ok::<(), AppError>(())
+    };
+    upload.await.map_err(|e: AppError| {
+        let _ = handle.disconnect(russh::Disconnect::ByApplication, "upload failed", "english");
+        e
+    })?;
+
+    let command = format!("bash {remote_dir}/run.sh");
+    let mut channel = match handle.channel_open_session().await {
+        Ok(channel) => channel,
+        Err(error) => {
+            let _ = handle.disconnect(russh::Disconnect::ByApplication, "failed", "english");
+            return Err(AppError::internal(format!("channel open failed: {error}")));
+        }
+    };
+    if let Err(error) = channel.exec(false, command).await {
+        let _ = handle.disconnect(russh::Disconnect::ByApplication, "failed", "english");
+        return Err(AppError::internal(format!("exec failed: {error}")));
+    }
+
+    let mut code: i64 = 1;
+    loop {
+        let message = tokio::select! {
+            _ = cancel.notified() => {
+                let _ = handle.disconnect(russh::Disconnect::ByApplication, "cancelled", "english");
+                return Ok(-1);
+            }
+            message = channel.wait() => message,
+        };
+        match message {
+            Some(russh::ChannelMsg::Data { ref data }) => {
+                for line in String::from_utf8_lossy(data).lines() {
+                    handle_line(job_id, line, "stdout", sink.as_ref());
+                }
+            }
+            Some(russh::ChannelMsg::ExtendedData { ref data, .. }) => {
+                for line in String::from_utf8_lossy(data).lines() {
+                    handle_line(job_id, line, "stderr", sink.as_ref());
+                }
+            }
+            Some(russh::ChannelMsg::ExitStatus { exit_status }) => code = exit_status as i64,
+            Some(russh::ChannelMsg::Close) | None => break,
+            _ => {}
+        }
+    }
+    let _ = handle
+        .disconnect(russh::Disconnect::ByApplication, "done", "english")
+        .await;
+    Ok(code)
+}
+
+async fn write_remote(
+    sftp: &russh_sftp::client::SftpSession,
+    path: &str,
+    data: &[u8],
+) -> AppResult<()> {
+    use tokio::io::AsyncWriteExt;
+    let mut file = sftp
+        .create(path)
+        .await
+        .map_err(|e| AppError::internal(format!("sftp create {path} failed: {e}")))?;
+    file.write_all(data)
+        .await
+        .map_err(|e| AppError::internal(format!("sftp write {path} failed: {e}")))?;
+    file.flush()
+        .await
+        .map_err(|e| AppError::internal(format!("sftp flush {path} failed: {e}")))?;
+    Ok(())
+}
+
+fn build_run_script(row: &ServerRow, env: &RunEnv) -> String {
+    let sudo = if row.sudo_mode == "password" {
+        "exec sudo -S bash ./install.sh"
+    } else {
+        "exec sudo -n bash ./install.sh"
+    };
+    format!(
+        "#!/usr/bin/env bash\nset -Eeuo pipefail\ncd {}\nexport KSHOP_JOB_ID={}\nexport KSHOP_PACK_CODE={}\nexport KSHOP_PLAN_FILE=./plan.json\nexport KSHOP_OS_FAMILY={}\nexport KSHOP_OS_VERSION={}\nexport KSHOP_ARCH={}\nexport KSHOP_DRY_RUN={}\nexport KSHOP_FORCE={}\n{}\n",
+        sh_quote(&format!("/tmp/knoshop-{}", env.job_id)),
+        sh_quote(&env.job_id),
+        sh_quote(&env.pack_code),
+        sh_quote(&env.fingerprint.family),
+        sh_quote(&env.fingerprint.version),
+        sh_quote(&env.fingerprint.arch),
+        if env.dry_run { "1" } else { "0" },
+        if env.force { "1" } else { "0" },
+        sudo
+    )
+}
+
+fn sh_quote(value: &str) -> String {
+    format!("'{}'", value.replace('\'', "'\\''"))
+}

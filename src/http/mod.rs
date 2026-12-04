@@ -1,1 +1,196 @@
-Ly8hIOi3r+eUseOAgeiupOivgS9DU1JGIOS4remXtOS7tuS4jumdmeaAgei1hOa6kOaJmOeuoe+8iFNQQSBmYWxsYmFja++8ieOAggoKcHViIG1vZCByb3V0ZXM7CnB1YiBtb2Qgc3NlOwoKdXNlIGNyYXRlOjpjb250cmFjdHM6OkN1cnJlbnRVc2VyOwp1c2UgY3JhdGU6OmVycm9yOjp7QXBpRXJyb3JCb2R5LCBBcHBFcnJvcn07CnVzZSBjcmF0ZTo6c2VjdXJpdHk6Ontjb25zdGFudF90aW1lX2VxdWFsLCB0b2tlbl9oYXNofTsKdXNlIGNyYXRlOjpzdGF0ZTo6QXBwU3RhdGU7CnVzZSBheHVtOjpleHRyYWN0OjpSZXF1ZXN0Owp1c2UgYXh1bTo6aHR0cDo6e2hlYWRlciwgSGVhZGVyTWFwLCBTdGF0dXNDb2RlfTsKdXNlIGF4dW06Om1pZGRsZXdhcmU6Ok5leHQ7CnVzZSBheHVtOjpyZXNwb25zZTo6e0ludG9SZXNwb25zZSwgUmVzcG9uc2V9Owp1c2UgYXh1bTo6cm91dGluZzo6e2dldCwgcG9zdH07CnVzZSBheHVtOjp7SnNvbiwgUm91dGVyfTsKdXNlIHN0ZDo6cGF0aDo6UGF0aEJ1ZjsKCnB1YiBmbiBnZXRfY29va2llKGhlYWRlcnM6ICZIZWFkZXJNYXAsIG5hbWU6ICZzdHIpIC0+IE9wdGlvbjxTdHJpbmc+IHsKICAgIGxldCByYXcgPSBoZWFkZXJzLmdldChoZWFkZXI6OkNPT0tJRSk/LnRvX3N0cigpLm9rKCk/OwogICAgZm9yIHBhaXIgaW4gcmF3LnNwbGl0KCc7JykgewogICAgICAgIGxldCBwYWlyID0gcGFpci50cmltKCk7CiAgICAgICAgaWYgbGV0IFNvbWUocmVzdCkgPSBwYWlyLnN0cmlwX3ByZWZpeCgmZm9ybWF0ISgie25hbWV9PSIpKSB7CiAgICAgICAgICAgIHJldHVybiBTb21lKHJlc3QudG9fc3RyaW5nKCkpOwogICAgICAgIH0KICAgIH0KICAgIE5vbmUKfQoKcHViIGZuIHNlc3Npb25fY29va2llKAogICAgbmFtZTogJnN0ciwKICAgIHZhbHVlOiAmc3RyLAogICAgbWF4X2FnZTogaTY0LAogICAgaHR0cF9vbmx5OiBib29sLAogICAgc2VjdXJlOiBib29sLAopIC0+IFN0cmluZyB7CiAgICBsZXQgbXV0IGNvb2tpZSA9IGZvcm1hdCEoIntuYW1lfT17dmFsdWV9OyBQYXRoPS87IE1heC1BZ2U9e21heF9hZ2V9OyBTYW1lU2l0ZT1TdHJpY3QiKTsKICAgIGlmIGh0dHBfb25seSB7CiAgICAgICAgY29va2llLnB1c2hfc3RyKCI7IEh0dHBPbmx5Iik7CiAgICB9CiAgICBpZiBzZWN1cmUgewogICAgICAgIGNvb2tpZS5wdXNoX3N0cigiOyBTZWN1cmUiKTsKICAgIH0KICAgIGNvb2tpZQp9CgpwdWIgZm4gdW5hdXRob3JpemVkX3Jlc3BvbnNlKG1lc3NhZ2U6ICZzdHIpIC0+IFJlc3BvbnNlIHsKICAgIGxldCBib2R5ID0gQXBpRXJyb3JCb2R5IHsKICAgICAgICBjb2RlOiBjcmF0ZTo6ZXJyb3I6OkNPREVfVU5BVVRIT1JJWkVELnRvX3N0cmluZygpLAogICAgICAgIG1lc3NhZ2U6IG1lc3NhZ2UudG9fc3RyaW5nKCksCiAgICAgICAgZGV0YWlsczogRGVmYXVsdDo6ZGVmYXVsdCgpLAogICAgICAgIHRyYWNlX2lkOiB1dWlkOjpVdWlkOjpub3dfdjcoKS50b19zdHJpbmcoKSwKICAgIH07CiAgICAoU3RhdHVzQ29kZTo6VU5BVVRIT1JJWkVELCBKc29uKGJvZHkpKS5pbnRvX3Jlc3BvbnNlKCkKfQoKcHViIGFzeW5jIGZuIGF1dGhfbWlkZGxld2FyZSgKICAgIGF4dW06OmV4dHJhY3Q6OlN0YXRlKHN0YXRlKTogYXh1bTo6ZXh0cmFjdDo6U3RhdGU8QXBwU3RhdGU+LAogICAgcmVxOiBSZXF1ZXN0LAogICAgbmV4dDogTmV4dCwKKSAtPiBSZXNwb25zZSB7CiAgICBsZXQgcGF0aCA9IHJlcS51cmkoKS5wYXRoKCkudG9fc3RyaW5nKCk7CiAgICBsZXQgbXV0YXRpbmcgPSBtYXRjaGVzISgKICAgICAgICByZXEubWV0aG9kKCksCiAgICAgICAgJmF4dW06Omh0dHA6Ok1ldGhvZDo6UE9TVAogICAgICAgICAgICB8ICZheHVtOjpodHRwOjpNZXRob2Q6OlBVVAogICAgICAgICAgICB8ICZheHVtOjpodHRwOjpNZXRob2Q6OlBBVENICiAgICAgICAgICAgIHwgJmF4dW06Omh0dHA6Ok1ldGhvZDo6REVMRVRFCiAgICApOwogICAgbGV0IHNldHVwX3B1YmxpYyA9IHBhdGguc3RhcnRzX3dpdGgoIi9hcGkvc2V0dXAvIikgfHwgcGF0aCA9PSAiL2FwaS9hdXRoL2xvZ2luIjsKCiAgICBsZXQgdXNlciA9IGdldF9jb29raWUocmVxLmhlYWRlcnMoKSwgImtub3Nob3Bfc2Vzc2lvbiIpLmFuZF90aGVuKHx0b2tlbnwgewogICAgICAgIHN0YXRlCiAgICAgICAgICAgIC5zdG9yZQogICAgICAgICAgICAuZmluZF9zZXNzaW9uX3VzZXIoJnRva2VuX2hhc2goJnRva2VuKSkKICAgICAgICAgICAgLm9rKCkKICAgICAgICAgICAgLmZsYXR0ZW4oKQogICAgICAgICAgICAubWFwKHxyb3d8IEN1cnJlbnRVc2VyIHsKICAgICAgICAgICAgICAgIGlkOiByb3cuaWQsCiAgICAgICAgICAgICAgICB1c2VybmFtZTogcm93LnVzZXJuYW1lLAogICAgICAgICAgICAgICAgcm9sZTogcm93LnJvbGUsCiAgICAgICAgICAgICAgICBjcmVhdGVkX2F0OiByb3cuY3JlYXRlZF9hdCwKICAgICAgICAgICAgfSkKICAgIH0pOwoKICAgIGlmIHBhdGguc3RhcnRzX3dpdGgoIi9hcGkvIikgJiYgdXNlci5pc19ub25lKCkgJiYgIXNldHVwX3B1YmxpYyB7CiAgICAgICAgcmV0dXJuIHVuYXV0aG9yaXplZF9yZXNwb25zZSgiYXV0aGVudGljYXRpb24gcmVxdWlyZWQiKTsKICAgIH0KCiAgICBpZiBwYXRoLnN0YXJ0c193aXRoKCIvYXBpLyIpICYmIG11dGF0aW5nICYmICFzZXR1cF9wdWJsaWMgewogICAgICAgIGxldCBmcm9tX2Nvb2tpZSA9IGdldF9jb29raWUocmVxLmhlYWRlcnMoKSwgImtub3Nob3BfY3NyZiIpOwogICAgICAgIGxldCBmcm9tX2hlYWRlciA9IHJlcQogICAgICAgICAgICAuaGVhZGVycygpCiAgICAgICAgICAgIC5nZXQoIngtY3NyZi10b2tlbiIpCiAgICAgICAgICAgIC5hbmRfdGhlbih8dnwgdi50b19zdHIoKS5vaygpKTsKICAgICAgICBsZXQgb2sgPSBtYXRjaCAoZnJvbV9jb29raWUsIGZyb21faGVhZGVyKSB7CiAgICAgICAgICAgIChTb21lKGNvb2tpZSksIFNvbWUodmFsdWUpKSA9PiBjb25zdGFudF90aW1lX2VxdWFsKCZjb29raWUsIHZhbHVlKSwKICAgICAgICAgICAgXyA9PiBmYWxzZSwKICAgICAgICB9OwogICAgICAgIGlmICFvayB7CiAgICAgICAgICAgIHJldHVybiBBcHBFcnJvcjo6Zm9yYmlkZGVuKCJjc3JmIHRva2VuIG1pc21hdGNoIikuaW50b19yZXNwb25zZSgpOwogICAgICAgIH0KICAgIH0KCiAgICBsZXQgbXV0IHJlcSA9IHJlcTsKICAgIHJlcS5leHRlbnNpb25zX211dCgpLmluc2VydCh1c2VyKTsKICAgIG5leHQucnVuKHJlcSkuYXdhaXQKfQoKZm4gY29udGVudF90eXBlKHBhdGg6ICZzdHIpIC0+ICYnc3RhdGljIHN0ciB7CiAgICBtYXRjaCBwYXRoLnJzcGxpdCgnLicpLm5leHQoKSB7CiAgICAgICAgU29tZSgiaHRtbCIpID0+ICJ0ZXh0L2h0bWw7IGNoYXJzZXQ9dXRmLTgiLAogICAgICAgIFNvbWUoImpzIikgfCBTb21lKCJtanMiKSA9PiAidGV4dC9qYXZhc2NyaXB0OyBjaGFyc2V0PXV0Zi04IiwKICAgICAgICBTb21lKCJjc3MiKSA9PiAidGV4dC9jc3M7IGNoYXJzZXQ9dXRmLTgiLAogICAgICAgIFNvbWUoImpzb24iKSA9PiAiYXBwbGljYXRpb24vanNvbjsgY2hhcnNldD11dGYtOCIsCiAgICAgICAgU29tZSgic3ZnIikgPT4gImltYWdlL3N2Zyt4bWwiLAogICAgICAgIFNvbWUoInBuZyIpID0+ICJpbWFnZS9wbmciLAogICAgICAgIFNvbWUoImljbyIpID0+ICJpbWFnZS94LWljb24iLAogICAgICAgIFNvbWUoIndvZmYyIikgPT4gImZvbnQvd29mZjIiLAogICAgICAgIFNvbWUoIndvZmYiKSA9PiAiZm9udC93b2ZmIiwKICAgICAgICBTb21lKCJ0eHQiKSA9PiAidGV4dC9wbGFpbjsgY2hhcnNldD11dGYtOCIsCiAgICAgICAgXyA9PiAiYXBwbGljYXRpb24vb2N0ZXQtc3RyZWFtIiwKICAgIH0KfQoKYXN5bmMgZm4gc2VydmVfc3RhdGljKGFzc2V0c19kaXI6IFBhdGhCdWYsIHJlcXVlc3RfcGF0aDogJnN0cikgLT4gUmVzcG9uc2UgewogICAgbGV0IHJlbGF0aXZlID0gcmVxdWVzdF9wYXRoLnRyaW1fc3RhcnRfbWF0Y2hlcygnLycpOwogICAgbGV0IHRyYXZlcnNhbCA9IHJlbGF0aXZlLmNvbnRhaW5zKCIuLiIpOwogICAgbGV0IGNhbmRpZGF0ZSA9IGFzc2V0c19kaXIuam9pbihyZWxhdGl2ZS5yZXBsYWNlKCdcXCcsICIvIikpOwogICAgbGV0IGZpbGUgPSBpZiAhdHJhdmVyc2FsICYmIGNhbmRpZGF0ZS5pc19maWxlKCkgewogICAgICAgIGNhbmRpZGF0ZQogICAgfSBlbHNlIHsKICAgICAgICBhc3NldHNfZGlyLmpvaW4oImluZGV4Lmh0bWwiKQogICAgfTsKICAgIG1hdGNoIHN0ZDo6ZnM6OnJlYWQoJmZpbGUpIHsKICAgICAgICBPayhieXRlcykgPT4gKAogICAgICAgICAgICBbKGhlYWRlcjo6Q09OVEVOVF9UWVBFLCBjb250ZW50X3R5cGUoJmZpbGUudG9fc3RyaW5nX2xvc3N5KCkpKV0sCiAgICAgICAgICAgIGJ5dGVzLAogICAgICAgICkKICAgICAgICAgICAgLmludG9fcmVzcG9uc2UoKSwKICAgICAgICBFcnIoXykgPT4gKAogICAgICAgICAgICBTdGF0dXNDb2RlOjpOT1RfRk9VTkQsCiAgICAgICAgICAgICI8IWRvY3R5cGUgaHRtbD48bWV0YSBjaGFyc2V0PVwidXRmLThcIj48dGl0bGU+a25vc2hvcDwvdGl0bGU+PGgxPmtub3Nob3A8L2gxPjxwPldlYiBhc3NldHMgYXJlIG5vdCBidWlsdC4gUnVuIHRoZSBrbm9zaG9wLXdlYiBidWlsZCBmaXJzdC48L3A+Ii50b19zdHJpbmcoKSwKICAgICAgICApCiAgICAgICAgICAgIC5pbnRvX3Jlc3BvbnNlKCksCiAgICB9Cn0KCnB1YiBmbiBidWlsZF9yb3V0ZXIoc3RhdGU6IEFwcFN0YXRlKSAtPiBSb3V0ZXIgewogICAgbGV0IGFzc2V0c19kaXIgPSBzdGQ6OmVudjo6dmFyKCJLU0hPUF9BU1NFVFNfRElSIikKICAgICAgICAubWFwKFBhdGhCdWY6OmZyb20pCiAgICAgICAgLnVud3JhcF9vcl9lbHNlKHxffCBQYXRoQnVmOjpmcm9tKCJhc3NldHMvd2ViIikpOwoKICAgIFJvdXRlcjo6bmV3KCkKICAgICAgICAvLyBzZXR1cAogICAgICAgIC5yb3V0ZSgiL2FwaS9zZXR1cC9zdGF0dXMiLCBnZXQocm91dGVzOjpzZXR1cF9zdGF0dXMpKQogICAgICAgIC5yb3V0ZSgiL2FwaS9zZXR1cC9pbml0IiwgcG9zdChyb3V0ZXM6OnNldHVwX2luaXQpKQogICAgICAgIC8vIGF1dGgKICAgICAgICAucm91dGUoIi9hcGkvYXV0aC9sb2dpbiIsIHBvc3Qocm91dGVzOjpsb2dpbikpCiAgICAgICAgLnJvdXRlKCIvYXBpL2F1dGgvbG9nb3V0IiwgcG9zdChyb3V0ZXM6OmxvZ291dCkpCiAgICAgICAgLnJvdXRlKCIvYXBpL2F1dGgvbWUiLCBnZXQocm91dGVzOjptZSkpCiAgICAgICAgLnJvdXRlKCIvYXBpL2F1dGgvcGFzc3dvcmQiLCBwb3N0KHJvdXRlczo6Y2hhbmdlX3Bhc3N3b3JkKSkKICAgICAgICAvLyBzZXJ2ZXJzCiAgICAgICAgLnJvdXRlKAogICAgICAgICAgICAiL2FwaS9zZXJ2ZXJzIiwKICAgICAgICAgICAgZ2V0KHJvdXRlczo6bGlzdF9zZXJ2ZXJzKS5wb3N0KHJvdXRlczo6Y3JlYXRlX3NlcnZlciksCiAgICAgICAgKQogICAgICAgIC5yb3V0ZSgKICAgICAgICAgICAgIi9hcGkvc2VydmVycy97aWR9IiwKICAgICAgICAgICAgYXh1bTo6cm91dGluZzo6cGF0Y2gocm91dGVzOjp1cGRhdGVfc2VydmVyKS5kZWxldGUocm91dGVzOjpkZWxldGVfc2VydmVyKSwKICAgICAgICApCiAgICAgICAgLnJvdXRlKCIvYXBpL3NlcnZlcnMve2lkfS90ZXN0IiwgcG9zdChyb3V0ZXM6OnRlc3Rfc2VydmVyKSkKICAgICAgICAvLyBwYWNrcwogICAgICAgIC5yb3V0ZSgiL2FwaS9wYWNrcyIsIGdldChyb3V0ZXM6Omxpc3RfcGFja3MpKQogICAgICAgIC5yb3V0ZSgiL2FwaS9wYWNrcy97Y29kZX0iLCBnZXQocm91dGVzOjpwYWNrX2RldGFpbCkpCiAgICAgICAgLy8gam9icwogICAgICAgIC5yb3V0ZSgiL2FwaS9qb2JzIiwgZ2V0KHJvdXRlczo6bGlzdF9qb2JzKS5wb3N0KHJvdXRlczo6Y3JlYXRlX2pvYikpCiAgICAgICAgLnJvdXRlKCIvYXBpL2pvYnMve2lkfSIsIGdldChyb3V0ZXM6OmdldF9qb2IpKQogICAgICAgIC5yb3V0ZSgiL2FwaS9qb2JzL3tpZH0vbG9ncyIsIGdldChyb3V0ZXM6OmpvYl9sb2dzKSkKICAgICAgICAucm91dGUoIi9hcGkvam9icy97aWR9L3N0cmVhbSIsIGdldChzc2U6OmpvYl9zdHJlYW0pKQogICAgICAgIC5yb3V0ZSgiL2FwaS9qb2JzL3tpZH0vY2FuY2VsIiwgcG9zdChyb3V0ZXM6OmNhbmNlbF9qb2IpKQogICAgICAgIC8vIHN5c3RlbSAmIHNldHRpbmdzCiAgICAgICAgLnJvdXRlKCIvYXBpL3N5c3RlbS9pbmZvIiwgZ2V0KHJvdXRlczo6c3lzdGVtX2luZm8pKQogICAgICAgIC5yb3V0ZSgKICAgICAgICAgICAgIi9hcGkvc2V0dGluZ3MiLAogICAgICAgICAgICBnZXQocm91dGVzOjpnZXRfc2V0dGluZ3MpLnBhdGNoKHJvdXRlczo6cGF0Y2hfc2V0dGluZ3MpLAogICAgICAgICkKICAgICAgICAuZmFsbGJhY2sobW92ZSB8cmVxOiBSZXF1ZXN0fCB7CiAgICAgICAgICAgIGxldCBhc3NldHNfZGlyID0gYXNzZXRzX2Rpci5jbG9uZSgpOwogICAgICAgICAgICBhc3luYyBtb3ZlIHsgc2VydmVfc3RhdGljKGFzc2V0c19kaXIsIHJlcS51cmkoKS5wYXRoKCkpLmF3YWl0IH0KICAgICAgICB9KQogICAgICAgIC5sYXllcihheHVtOjptaWRkbGV3YXJlOjpmcm9tX2ZuX3dpdGhfc3RhdGUoCiAgICAgICAgICAgIHN0YXRlLmNsb25lKCksCiAgICAgICAgICAgIGF1dGhfbWlkZGxld2FyZSwKICAgICAgICApKQogICAgICAgIC53aXRoX3N0YXRlKHN0YXRlKQp9Cg==
+//! 路由、认证/CSRF 中间件与静态资源托管（SPA fallback）。
+
+pub mod routes;
+pub mod sse;
+
+use crate::contracts::CurrentUser;
+use crate::error::{ApiErrorBody, AppError};
+use crate::security::{constant_time_equal, token_hash};
+use crate::state::AppState;
+use axum::extract::Request;
+use axum::http::{header, HeaderMap, StatusCode};
+use axum::middleware::Next;
+use axum::response::{IntoResponse, Response};
+use axum::routing::{get, post};
+use axum::{Json, Router};
+use std::path::PathBuf;
+
+pub fn get_cookie(headers: &HeaderMap, name: &str) -> Option<String> {
+    let raw = headers.get(header::COOKIE)?.to_str().ok()?;
+    for pair in raw.split(';') {
+        let pair = pair.trim();
+        if let Some(rest) = pair.strip_prefix(&format!("{name}=")) {
+            return Some(rest.to_string());
+        }
+    }
+    None
+}
+
+pub fn session_cookie(
+    name: &str,
+    value: &str,
+    max_age: i64,
+    http_only: bool,
+    secure: bool,
+) -> String {
+    let mut cookie = format!("{name}={value}; Path=/; Max-Age={max_age}; SameSite=Strict");
+    if http_only {
+        cookie.push_str("; HttpOnly");
+    }
+    if secure {
+        cookie.push_str("; Secure");
+    }
+    cookie
+}
+
+pub fn unauthorized_response(message: &str) -> Response {
+    let body = ApiErrorBody {
+        code: crate::error::CODE_UNAUTHORIZED.to_string(),
+        message: message.to_string(),
+        details: Default::default(),
+        trace_id: uuid::Uuid::now_v7().to_string(),
+    };
+    (StatusCode::UNAUTHORIZED, Json(body)).into_response()
+}
+
+pub async fn auth_middleware(
+    axum::extract::State(state): axum::extract::State<AppState>,
+    req: Request,
+    next: Next,
+) -> Response {
+    let path = req.uri().path().to_string();
+    let mutating = matches!(
+        req.method(),
+        &axum::http::Method::POST
+            | &axum::http::Method::PUT
+            | &axum::http::Method::PATCH
+            | &axum::http::Method::DELETE
+    );
+    let setup_public = path.starts_with("/api/setup/") || path == "/api/auth/login";
+
+    let user = get_cookie(req.headers(), "knoshop_session").and_then(|token| {
+        state
+            .store
+            .find_session_user(&token_hash(&token))
+            .ok()
+            .flatten()
+            .map(|row| CurrentUser {
+                id: row.id,
+                username: row.username,
+                role: row.role,
+                created_at: row.created_at,
+            })
+    });
+
+    if path.starts_with("/api/") && user.is_none() && !setup_public {
+        return unauthorized_response("authentication required");
+    }
+
+    if path.starts_with("/api/") && mutating && !setup_public {
+        let from_cookie = get_cookie(req.headers(), "knoshop_csrf");
+        let from_header = req
+            .headers()
+            .get("x-csrf-token")
+            .and_then(|v| v.to_str().ok());
+        let ok = match (from_cookie, from_header) {
+            (Some(cookie), Some(value)) => constant_time_equal(&cookie, value),
+            _ => false,
+        };
+        if !ok {
+            return AppError::forbidden("csrf token mismatch").into_response();
+        }
+    }
+
+    let mut req = req;
+    req.extensions_mut().insert(user);
+    next.run(req).await
+}
+
+fn content_type(path: &str) -> &'static str {
+    match path.rsplit('.').next() {
+        Some("html") => "text/html; charset=utf-8",
+        Some("js") | Some("mjs") => "text/javascript; charset=utf-8",
+        Some("css") => "text/css; charset=utf-8",
+        Some("json") => "application/json; charset=utf-8",
+        Some("svg") => "image/svg+xml",
+        Some("png") => "image/png",
+        Some("ico") => "image/x-icon",
+        Some("woff2") => "font/woff2",
+        Some("woff") => "font/woff",
+        Some("txt") => "text/plain; charset=utf-8",
+        _ => "application/octet-stream",
+    }
+}
+
+async fn serve_static(assets_dir: PathBuf, request_path: &str) -> Response {
+    let relative = request_path.trim_start_matches('/');
+    let traversal = relative.contains("..");
+    let candidate = assets_dir.join(relative.replace('\\', "/"));
+    let file = if !traversal && candidate.is_file() {
+        candidate
+    } else {
+        assets_dir.join("index.html")
+    };
+    match std::fs::read(&file) {
+        Ok(bytes) => (
+            [(header::CONTENT_TYPE, content_type(&file.to_string_lossy()))],
+            bytes,
+        )
+            .into_response(),
+        Err(_) => (
+            StatusCode::NOT_FOUND,
+            "<!doctype html><meta charset=\"utf-8\"><title>knoshop</title><h1>knoshop</h1><p>Web assets are not built. Run the knoshop-web build first.</p>".to_string(),
+        )
+            .into_response(),
+    }
+}
+
+pub fn build_router(state: AppState) -> Router {
+    let assets_dir = std::env::var("KSHOP_ASSETS_DIR")
+        .map(PathBuf::from)
+        .unwrap_or_else(|_| PathBuf::from("assets/web"));
+
+    Router::new()
+        // setup
+        .route("/api/setup/status", get(routes::setup_status))
+        .route("/api/setup/init", post(routes::setup_init))
+        // auth
+        .route("/api/auth/login", post(routes::login))
+        .route("/api/auth/logout", post(routes::logout))
+        .route("/api/auth/me", get(routes::me))
+        .route("/api/auth/password", post(routes::change_password))
+        // servers
+        .route(
+            "/api/servers",
+            get(routes::list_servers).post(routes::create_server),
+        )
+        .route(
+            "/api/servers/{id}",
+            axum::routing::patch(routes::update_server).delete(routes::delete_server),
+        )
+        .route("/api/servers/{id}/test", post(routes::test_server))
+        // packs
+        .route("/api/packs", get(routes::list_packs))
+        .route("/api/packs/{code}", get(routes::pack_detail))
+        // jobs
+        .route("/api/jobs", get(routes::list_jobs).post(routes::create_job))
+        .route("/api/jobs/{id}", get(routes::get_job))
+        .route("/api/jobs/{id}/logs", get(routes::job_logs))
+        .route("/api/jobs/{id}/stream", get(sse::job_stream))
+        .route("/api/jobs/{id}/cancel", post(routes::cancel_job))
+        // system & settings
+        .route("/api/system/info", get(routes::system_info))
+        .route(
+            "/api/settings",
+            get(routes::get_settings).patch(routes::patch_settings),
+        )
+        .fallback(move |req: Request| {
+            let assets_dir = assets_dir.clone();
+            async move { serve_static(assets_dir, req.uri().path()).await }
+        })
+        .layer(axum::middleware::from_fn_with_state(
+            state.clone(),
+            auth_middleware,
+        ))
+        .with_state(state)
+}
