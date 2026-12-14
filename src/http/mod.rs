@@ -187,8 +187,14 @@ pub fn build_router(state: AppState) -> Router {
             "/api/deploy/apps/{id}",
             axum::routing::patch(routes::update_deploy_app).delete(routes::delete_deploy_app),
         )
-        .route("/api/deploy/apps/{id}/actions", post(routes::deploy_app_action))
-        .route("/api/deploy/apps/{id}/status", get(routes::deploy_app_status))
+        .route(
+            "/api/deploy/apps/{id}/actions",
+            post(routes::deploy_app_action),
+        )
+        .route(
+            "/api/deploy/apps/{id}/status",
+            get(routes::deploy_app_status),
+        )
         // system & settings
         .route("/api/system/info", get(routes::system_info))
         .route(

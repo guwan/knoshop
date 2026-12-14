@@ -480,14 +480,22 @@ impl Store {
     pub fn get_deploy_app(&self, id: &str) -> AppResult<Option<DeployAppRow>> {
         let conn = self.conn.lock().unwrap();
         Ok(conn
-            .query_row("SELECT * FROM deploy_app WHERE id = ?1", params![id], map_deploy_app)
+            .query_row(
+                "SELECT * FROM deploy_app WHERE id = ?1",
+                params![id],
+                map_deploy_app,
+            )
             .optional()?)
     }
 
     pub fn get_deploy_app_by_name(&self, name: &str) -> AppResult<Option<DeployAppRow>> {
         let conn = self.conn.lock().unwrap();
         Ok(conn
-            .query_row("SELECT * FROM deploy_app WHERE name = ?1", params![name], map_deploy_app)
+            .query_row(
+                "SELECT * FROM deploy_app WHERE name = ?1",
+                params![name],
+                map_deploy_app,
+            )
             .optional()?)
     }
 
@@ -501,10 +509,26 @@ impl Store {
              created_at, updated_at)
              VALUES (?1,?2,?3,?4,?5,?6,?7,?8,?9,?10,?11,?12,?13,?14,?15,?16,?17,?18,?19,?20)",
             params![
-                row.id, row.name, row.project_type, row.server_id, row.git_repo, row.git_branch,
-                row.code_path, row.app_home, row.log_path, row.java_home, row.spring_profile,
-                row.jvm_xms, row.jvm_xmx, row.jvm_extra_opts, row.app_config_file,
-                row.node_home, row.pkg_manager, row.dist_dir, row.created_at, row.updated_at,
+                row.id,
+                row.name,
+                row.project_type,
+                row.server_id,
+                row.git_repo,
+                row.git_branch,
+                row.code_path,
+                row.app_home,
+                row.log_path,
+                row.java_home,
+                row.spring_profile,
+                row.jvm_xms,
+                row.jvm_xmx,
+                row.jvm_extra_opts,
+                row.app_config_file,
+                row.node_home,
+                row.pkg_manager,
+                row.dist_dir,
+                row.created_at,
+                row.updated_at,
             ],
         )?;
         Ok(())
@@ -520,10 +544,25 @@ impl Store {
              app_config_file=?15, node_home=?16, pkg_manager=?17, dist_dir=?18,
              updated_at=?19 WHERE id=?1",
             params![
-                row.id, row.name, row.project_type, row.server_id, row.git_repo, row.git_branch,
-                row.code_path, row.app_home, row.log_path, row.java_home, row.spring_profile,
-                row.jvm_xms, row.jvm_xmx, row.jvm_extra_opts, row.app_config_file,
-                row.node_home, row.pkg_manager, row.dist_dir, row.updated_at,
+                row.id,
+                row.name,
+                row.project_type,
+                row.server_id,
+                row.git_repo,
+                row.git_branch,
+                row.code_path,
+                row.app_home,
+                row.log_path,
+                row.java_home,
+                row.spring_profile,
+                row.jvm_xms,
+                row.jvm_xmx,
+                row.jvm_extra_opts,
+                row.app_config_file,
+                row.node_home,
+                row.pkg_manager,
+                row.dist_dir,
+                row.updated_at,
             ],
         )?;
         Ok(())

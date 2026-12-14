@@ -358,9 +358,15 @@ fn build_deploy_env(app: &DeployAppRow, action: &str) -> HashMap<String, String>
     let mut vars = HashMap::from([
         ("KSHOP_DEPLOY_ACTION".to_string(), action.to_string()),
         ("KSHOP_DEPLOY_APP_NAME".to_string(), app.name.clone()),
-        ("KSHOP_DEPLOY_PROJECT_TYPE".to_string(), app.project_type.clone()),
+        (
+            "KSHOP_DEPLOY_PROJECT_TYPE".to_string(),
+            app.project_type.clone(),
+        ),
         ("KSHOP_DEPLOY_GIT_REPO".to_string(), app.git_repo.clone()),
-        ("KSHOP_DEPLOY_GIT_BRANCH".to_string(), app.git_branch.clone()),
+        (
+            "KSHOP_DEPLOY_GIT_BRANCH".to_string(),
+            app.git_branch.clone(),
+        ),
         ("KSHOP_DEPLOY_CODE_PATH".to_string(), app.code_path.clone()),
         ("KSHOP_DEPLOY_APP_HOME".to_string(), app.app_home.clone()),
     ]);

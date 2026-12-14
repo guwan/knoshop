@@ -1,28 +1,62 @@
 # knoshop
 
+[![CI](https://github.com/guwan/knoshop/actions/workflows/ci.yml/badge.svg)](https://github.com/guwan/knoshop/actions/workflows/ci.yml)
+[English](README.en.md)
+
 单机自托管的服务器软件安装器——**执行体**（四个仓库之一）。
 
-一条命令安装自己（systemd 常驻、监听 8899 端口），打开 Web 控制台完成首次初始化；在控制台选择服务包（standard = nginx + node + npm + java + git）一键安装，可落本机，也可通过 SSH 落到远程机（免 Agent）。
+一条命令安装自己（systemd 常驻、监听 8899 端口），打开 Web 控制台完成首次初始化；在控制台选择服务包（standard = nginx + node + npm + java + git）一键安装，可落本机，也可通过 SSH 落到远程机（免 Agent）。还可以配置并部署自己的应用：Java/Spring Boot 后端 jar 或 Node.js 前端静态站点。
 
 > 配套仓库：`knoshop-web`（控制台前端）、`knoshop-server`（版本知识中台）、`knoshop-server-web`（中台管理端）。
+
+## 快速开始：一键安装
+
+在 Linux 主机上以 root 执行（需要 systemd、curl、openssl）：
+
+```bash
+curl -fsSL https://raw.githubusercontent.com/guwan/knoshop/main/scripts/bootstrap/install.sh | bash
+```
+
+安装脚本会：识别架构 → 从 GitHub Release 下载对应二进制 → 校验 sha256 → 创建 `knoshop` 系统用户与目录 → 写 systemd unit → 启动服务 → 打印访问地址与一次性初始化令牌。
+
+打开 `http://<服务器IP>:8899`，用打印出的令牌完成管理员初始化（令牌在 `/var/lib/knoshop/first-run.token`，0600，初始化后自动删除）。
+
+安装脚本参数与环境变量：
+
+```bash
+# 指定版本 / 端口
+KSHOP_VERSION=0.1.0 bash install.sh --port 8899
+# 只检查安装过程，不实际改动系统
+bash install.sh --dry-run
+# 卸载服务（保留数据目录）
+bash install.sh --uninstall
+```
+
+## 功能
+
+- **自身安装**：bootstrap 脚本 + systemd，支持 `KSHOP_VERSION`、`--port`、`--uninstall`、`--dry-run`
+- **服务包安装**：Web 控制台选包 → 中台解析版本清单 → 下载带 sha256 校验的脚本 → 本机或 SSH 远程执行 → SSE 实时日志
+- **应用部署**（`doc/deploy.sh` 的移植）：
+  - backend（Java/Spring Boot）：git 拉取 → Gradle/Maven 编译 → 停旧进程 → `nohup java -jar` 启动 → 日志探活；支持外部 `application-secret.yml` 通过 `SPRING_CONFIG_IMPORT` 合并加载
+  - frontend（Node.js）：pnpm/npm/yarn 安装依赖 → 构建 → 发布 `dist` 到 Nginx root
+  - `GET/POST /api/deploy/apps`、`POST /api/deploy/apps/{id}/actions`（deploy/start/stop/restart，frontend 仅 deploy）、`GET /api/deploy/apps/{id}/status`
+- **安全**：argon2id 密码、HttpOnly Cookie + CSRF、SSH 凭据加密落库、host key 指纹校验（变更即拒绝）、脚本固定 ref + sha256
 
 ## 技术栈
 
 Rust（tokio + axum + rusqlite + russh）+ SQLite（WAL）。本仓库内含：
 
 - `contracts/ts/index.ts` —— 四侧共享的 DTO 与错误码契约（单一事实来源，web 仓库内联各自的子集）
-- `scripts/` —— 安装引导脚本与服务包脚本（执行体按 中台返回的 `repo/ref/path/sha256` 拉取并校验）
+- `scripts/bootstrap/install.sh` —— 自身一键安装脚本
+- `scripts/packs/` —— 服务包脚本（执行体按中台返回的 `repo/ref/path/sha256` 拉取并校验）
+- `scripts/deploy/app.sh` —— 应用部署脚本（内嵌于二进制）
 
-## 构建
+## 本地构建与运行
 
 ```bash
 cargo build --release
 # 产物: target/release/knoshop(.exe)
-```
 
-## 运行
-
-```bash
 KSHOP_DATA_DIR=./.data cargo run -- serve --dev --port 8899
 ```
 
@@ -35,6 +69,13 @@ KSHOP_DATA_DIR=./.data cargo run -- serve --dev --port 8899
 | `knoshop version` | 打印版本 |
 
 首次启动会写入默认 `config.yaml`（`catalog.baseUrl`、`scripts.ref` 等），修改后重启生效。
+
+## CI / 发布
+
+- `.github/workflows/ci.yml`：PR 与 push 到 main 时执行 `cargo fmt --check`、`cargo clippy`、`cargo build --release`、`cargo test`
+- `.github/workflows/release.yml`：推送 `knoshop-v*` tag 时，原生 runner 构建 `linux-x64` / `linux-arm64` 包，生成 `sha256sums.txt` 并发布到 GitHub Release（一键安装脚本消费的产物）
+
+版本 tag 格式：`knoshop-v0.1.0`（对应 `scripts/bootstrap/install.sh` 中的 `KSHOP_VERSION=0.1.0`）。
 
 ## 配置（YAML）
 
@@ -65,6 +106,7 @@ security:
 - SSH 凭据 AES-256-GCM 落库，主密钥 `dataDir/master.key`（0600）或 `KSHOP_MASTER_KEY`
 - SSH 强制 host key 指纹校验（SHA256），变更即拒绝 `KSH-3202`
 - 脚本只允许固定 ref + sha256，校验失败即终止作业
+- 应用名限制 `[A-Za-z0-9._-]`（用于进程匹配与文件名，防止注入）
 
 ## License
 

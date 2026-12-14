@@ -2,9 +2,9 @@
 
 use crate::config::AppConfig;
 use crate::contracts::{
-    CreateDeployAppRequest, CreateJobRequest, CreateServerRequest, CurrentUser, DeployActionRequest,
-    DeployAppInfo, DeployAppStatus, JobInfo, LogEvent, OsFingerprint, PackDetail, PackSummary,
-    ServerInfo, SetupStatus, SystemInfo, TestServerResult,
+    CreateDeployAppRequest, CreateJobRequest, CreateServerRequest, CurrentUser,
+    DeployActionRequest, DeployAppInfo, DeployAppStatus, JobInfo, LogEvent, OsFingerprint,
+    PackDetail, PackSummary, ServerInfo, SetupStatus, SystemInfo, TestServerResult,
 };
 use crate::core::deploy;
 use crate::core::job::local_fingerprint;
@@ -582,7 +582,11 @@ fn deploy_row_from_body(
     deploy::validate_app_name(&body.name)?;
     let project_type = match body.project_type.as_str() {
         "backend" | "frontend" => body.project_type.clone(),
-        _ => return Err(AppError::validation("projectType must be backend or frontend")),
+        _ => {
+            return Err(AppError::validation(
+                "projectType must be backend or frontend",
+            ))
+        }
     };
     if body.git_repo.trim().is_empty() {
         return Err(AppError::validation("gitRepo is required"));
@@ -637,7 +641,10 @@ fn deploy_row_from_body(
             String::new()
         },
         jvm_extra_opts: if backend {
-            or_default(&body.jvm_extra_opts, "-XX:+UseG1GC -XX:+HeapDumpOnOutOfMemoryError")
+            or_default(
+                &body.jvm_extra_opts,
+                "-XX:+UseG1GC -XX:+HeapDumpOnOutOfMemoryError",
+            )
         } else {
             String::new()
         },
@@ -666,7 +673,9 @@ fn deploy_row_from_body(
     })
 }
 
-pub async fn list_deploy_apps(State(state): State<AppState>) -> AppResult<Json<Vec<DeployAppInfo>>> {
+pub async fn list_deploy_apps(
+    State(state): State<AppState>,
+) -> AppResult<Json<Vec<DeployAppInfo>>> {
     Ok(Json(state.store.list_deploy_apps()?))
 }
 
@@ -689,12 +698,14 @@ pub async fn create_deploy_app(
         &row.id,
         Some(&serde_json::json!({"name": row.name, "projectType": row.project_type}).to_string()),
     )?;
-    Ok(Json(state
-        .store
-        .list_deploy_apps()?
-        .into_iter()
-        .find(|app| app.id == row.id)
-        .ok_or_else(|| AppError::internal("deploy app vanished"))?))
+    Ok(Json(
+        state
+            .store
+            .list_deploy_apps()?
+            .into_iter()
+            .find(|app| app.id == row.id)
+            .ok_or_else(|| AppError::internal("deploy app vanished"))?,
+    ))
 }
 
 pub async fn update_deploy_app(
@@ -718,12 +729,14 @@ pub async fn update_deploy_app(
     state
         .store
         .audit(&actor.username, "update-deploy-app", &id, None)?;
-    Ok(Json(state
-        .store
-        .list_deploy_apps()?
-        .into_iter()
-        .find(|app| app.id == id)
-        .ok_or_else(|| AppError::internal("deploy app vanished"))?))
+    Ok(Json(
+        state
+            .store
+            .list_deploy_apps()?
+            .into_iter()
+            .find(|app| app.id == id)
+            .ok_or_else(|| AppError::internal("deploy app vanished"))?,
+    ))
 }
 
 pub async fn delete_deploy_app(
@@ -757,9 +770,11 @@ pub async fn deploy_app_action(
         .store
         .get_deploy_app(&id)?
         .ok_or_else(|| AppError::not_found("deploy app not found"))?;
-    Ok(Json(state
-        .create_deploy_job(&actor.id, &app, body.action.trim())
-        .await?))
+    Ok(Json(
+        state
+            .create_deploy_job(&actor.id, &app, body.action.trim())
+            .await?,
+    ))
 }
 
 pub async fn deploy_app_status(

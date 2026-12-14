@@ -699,11 +699,13 @@ cd ../knoshop-web && pnpm install && pnpm dev    # Vite 5173，/api 代理到 88
 
 后续可加：shellcheck（scripts/）、容器内 install.sh 冒烟。
 
-### 13.3 发布流水线（GitHub Actions，待接入）
+### 13.3 发布流水线（GitHub Actions）
+
+`knoshop` 已接入（`.github/workflows/release.yml`），其余三仓待接入：
 
 | 触发 | 任务 |
 |---|---|
-| tag `knoshop-v*` | `cargo build --release`（linux-x64 / linux-arm64 matrix，原生 runner）+ `sha256sums.txt` + GitHub Release |
+| tag `knoshop-v*` | `cargo build --release`（linux-x64 / linux-arm64 原生 runner matrix）+ tar.gz + `sha256sums.txt` + GitHub Release ✅ 已落地 |
 | tag `web-v*` | `pnpm build`，产物以 Release 附件形式归档 |
 | tag `server-v*` | `bootJar` + 多架构镜像 + Flyway 校验 |
 | tag `server-web-v*` | `pnpm build` + Release |
