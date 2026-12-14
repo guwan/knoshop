@@ -178,6 +178,17 @@ pub fn build_router(state: AppState) -> Router {
         .route("/api/jobs/{id}/logs", get(routes::job_logs))
         .route("/api/jobs/{id}/stream", get(sse::job_stream))
         .route("/api/jobs/{id}/cancel", post(routes::cancel_job))
+        // deploy apps
+        .route(
+            "/api/deploy/apps",
+            get(routes::list_deploy_apps).post(routes::create_deploy_app),
+        )
+        .route(
+            "/api/deploy/apps/{id}",
+            axum::routing::patch(routes::update_deploy_app).delete(routes::delete_deploy_app),
+        )
+        .route("/api/deploy/apps/{id}/actions", post(routes::deploy_app_action))
+        .route("/api/deploy/apps/{id}/status", get(routes::deploy_app_status))
         // system & settings
         .route("/api/system/info", get(routes::system_info))
         .route(

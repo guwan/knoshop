@@ -1,3 +1,4 @@
+pub mod deploy;
 pub mod fetcher;
 pub mod job;
 pub mod resolver;

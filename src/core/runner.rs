@@ -10,6 +10,8 @@ pub struct RunEnv {
     pub plan_path: String,
     pub dry_run: bool,
     pub force: bool,
+    /// 额外注入脚本的 KSHOP_* 环境变量（如应用部署配置，见 core/deploy.rs）
+    pub extra_env: std::collections::HashMap<String, String>,
 }
 
 pub trait RunSink: Send + Sync {
@@ -95,7 +97,11 @@ pub async fn run_local(
         .env("KSHOP_ARCH", &env.fingerprint.arch)
         .env("KSHOP_PLAN_FILE", &env.plan_path)
         .env("KSHOP_DRY_RUN", if env.dry_run { "1" } else { "0" })
-        .env("KSHOP_FORCE", if env.force { "1" } else { "0" })
+        .env("KSHOP_FORCE", if env.force { "1" } else { "0" });
+    for (key, value) in &env.extra_env {
+        command.env(key, value);
+    }
+    command
         .stdin(std::process::Stdio::null())
         .stdout(std::process::Stdio::piped())
         .stderr(std::process::Stdio::piped())

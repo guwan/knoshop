@@ -226,7 +226,8 @@ fn normalize(arch: &str) -> &'static str {
     }
 }
 
-/// 远程执行：上传脚本 + plan + run.sh，`sudo` 运行并按行回传。
+/// 远程执行：上传脚本 + plan + run.sh，运行并按行回传。
+/// `use_sudo`：服务包安装需要 sudo；应用部署等免提权脚本传 false。
 pub async fn run_remote(
     row: &ServerRow,
     secret_box: &SecretBox,
@@ -236,6 +237,7 @@ pub async fn run_remote(
     sink: Arc<dyn RunSink>,
     job_id: &str,
     cancel: Arc<tokio::sync::Notify>,
+    use_sudo: bool,
 ) -> AppResult<i64> {
     let secret = load_secret(row, secret_box)?;
     let (handle, _fp) = connect(row, secret.as_deref()).await?;
@@ -257,7 +259,7 @@ pub async fn run_remote(
             plan_json.as_bytes(),
         )
         .await?;
-        let run_script = build_run_script(row, env);
+        let run_script = build_run_script(row, env, use_sudo);
         write_remote(
             &sftp,
             &format!("{remote_dir}/run.sh"),
@@ -335,14 +337,22 @@ async fn write_remote(
     Ok(())
 }
 
-fn build_run_script(row: &ServerRow, env: &RunEnv) -> String {
-    let sudo = if row.sudo_mode == "password" {
-        "exec sudo -S bash ./install.sh"
+fn build_run_script(row: &ServerRow, env: &RunEnv, use_sudo: bool) -> String {
+    let sudo = if use_sudo {
+        if row.sudo_mode == "password" {
+            "exec sudo -S bash ./install.sh"
+        } else {
+            "exec sudo -n bash ./install.sh"
+        }
     } else {
-        "exec sudo -n bash ./install.sh"
+        "exec bash ./install.sh"
     };
+    let mut extra = String::new();
+    for (key, value) in &env.extra_env {
+        extra.push_str(&format!("export {}={}\n", key, sh_quote(value)));
+    }
     format!(
-        "#!/usr/bin/env bash\nset -Eeuo pipefail\ncd {}\nexport KSHOP_JOB_ID={}\nexport KSHOP_PACK_CODE={}\nexport KSHOP_PLAN_FILE=./plan.json\nexport KSHOP_OS_FAMILY={}\nexport KSHOP_OS_VERSION={}\nexport KSHOP_ARCH={}\nexport KSHOP_DRY_RUN={}\nexport KSHOP_FORCE={}\n{}\n",
+        "#!/usr/bin/env bash\nset -Eeuo pipefail\ncd {}\nexport KSHOP_JOB_ID={}\nexport KSHOP_PACK_CODE={}\nexport KSHOP_PLAN_FILE=./plan.json\nexport KSHOP_OS_FAMILY={}\nexport KSHOP_OS_VERSION={}\nexport KSHOP_ARCH={}\nexport KSHOP_DRY_RUN={}\nexport KSHOP_FORCE={}\n{}{}\n",
         sh_quote(&format!("/tmp/knoshop-{}", env.job_id)),
         sh_quote(&env.job_id),
         sh_quote(&env.pack_code),
@@ -351,10 +361,26 @@ fn build_run_script(row: &ServerRow, env: &RunEnv) -> String {
         sh_quote(&env.fingerprint.arch),
         if env.dry_run { "1" } else { "0" },
         if env.force { "1" } else { "0" },
+        extra,
         sudo
     )
 }
 
 fn sh_quote(value: &str) -> String {
     format!("'{}'", value.replace('\'', "'\\''"))
+}
+
+/// 单次远程命令（用于部署状态查询等轻量探针），返回 (stdout, stderr, exit_code)。
+pub async fn exec_command(
+    row: &ServerRow,
+    secret_box: &SecretBox,
+    command: &str,
+) -> AppResult<(String, String, i64)> {
+    let secret = load_secret(row, secret_box)?;
+    let (mut handle, _fp) = connect(row, secret.as_deref()).await?;
+    let result = exec_once(&mut handle, command).await;
+    let _ = handle
+        .disconnect(russh::Disconnect::ByApplication, "done", "english")
+        .await;
+    result
 }

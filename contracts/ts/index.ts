@@ -210,3 +210,61 @@ export interface AppSettings {
   scripts: { baseUrl: string; ref: string; verifySha256: boolean };
   security: { sessionTtlHours: number; loginRateLimit: string; allowRemoteWithoutTls: boolean };
 }
+
+// ---------- 应用部署（backend = Java/Spring Boot，frontend = Node 静态站点） ----------
+
+export type DeployProjectType = 'backend' | 'frontend';
+export type DeployAction = 'deploy' | 'start' | 'stop' | 'restart' | 'status';
+
+export interface DeployAppInfo {
+  id: string;
+  name: string;
+  projectType: DeployProjectType;
+  serverId: string;
+  gitRepo: string;
+  gitBranch: string;
+  /** 代码存放父目录（代码目录 = codePath/name） */
+  codePath: string;
+  appHome: string;
+  logPath?: string;
+  javaHome?: string;
+  springProfile?: string;
+  jvmXms?: string;
+  jvmXmx?: string;
+  jvmExtraOpts?: string;
+  appConfigFile?: string;
+  nodeHome?: string;
+  pkgManager?: string;
+  distDir?: string;
+  createdAt: string;
+  updatedAt: string;
+}
+
+export interface CreateDeployAppRequest {
+  name: string;
+  projectType: DeployProjectType;
+  serverId: string;
+  gitRepo: string;
+  gitBranch?: string;
+  codePath?: string;
+  appHome?: string;
+  logPath?: string;
+  javaHome?: string;
+  springProfile?: string;
+  jvmXms?: string;
+  jvmXmx?: string;
+  jvmExtraOpts?: string;
+  appConfigFile?: string;
+  nodeHome?: string;
+  pkgManager?: string;
+  distDir?: string;
+}
+
+export interface DeployActionRequest {
+  action: DeployAction;
+}
+
+export interface DeployAppStatus {
+  running: boolean;
+  pid?: number;
+}

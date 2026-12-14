@@ -1,6 +1,6 @@
 //! SQLite 存储（WAL）：账号、会话、服务器、作业、日志、设置、审计与解析快照。
 
-use crate::contracts::{JobInfo, JobStatus, JobStep, LogEvent, ServerInfo};
+use crate::contracts::{DeployAppInfo, JobInfo, JobStatus, JobStep, LogEvent, ServerInfo};
 use crate::error::AppResult;
 use rusqlite::{params, Connection, OptionalExtension, Row};
 use std::path::Path;
@@ -45,6 +45,19 @@ CREATE TABLE IF NOT EXISTS audit_log (
 );
 CREATE TABLE IF NOT EXISTS resolve_cache (
   key TEXT PRIMARY KEY, payload TEXT NOT NULL, fetched_at TEXT NOT NULL
+);
+CREATE TABLE IF NOT EXISTS deploy_app (
+  id TEXT PRIMARY KEY, name TEXT NOT NULL UNIQUE, project_type TEXT NOT NULL,
+  server_id TEXT NOT NULL, git_repo TEXT NOT NULL, git_branch TEXT NOT NULL DEFAULT 'main',
+  code_path TEXT NOT NULL DEFAULT '', app_home TEXT NOT NULL DEFAULT '',
+  log_path TEXT NOT NULL DEFAULT '',
+  java_home TEXT NOT NULL DEFAULT '', spring_profile TEXT NOT NULL DEFAULT 'dev,local',
+  jvm_xms TEXT NOT NULL DEFAULT '256m', jvm_xmx TEXT NOT NULL DEFAULT '1024m',
+  jvm_extra_opts TEXT NOT NULL DEFAULT '-XX:+UseG1GC -XX:+HeapDumpOnOutOfMemoryError',
+  app_config_file TEXT NOT NULL DEFAULT '',
+  node_home TEXT NOT NULL DEFAULT '', pkg_manager TEXT NOT NULL DEFAULT 'pnpm',
+  dist_dir TEXT NOT NULL DEFAULT 'dist',
+  created_at TEXT NOT NULL, updated_at TEXT NOT NULL
 );
 "#;
 
@@ -453,6 +466,75 @@ impl Store {
         Ok(rows)
     }
 
+    // ---------- deploy apps（应用部署，backend/frontend） ----------
+
+    pub fn list_deploy_apps(&self) -> AppResult<Vec<DeployAppInfo>> {
+        let conn = self.conn.lock().unwrap();
+        let mut stmt = conn.prepare("SELECT * FROM deploy_app ORDER BY created_at DESC")?;
+        let rows: Vec<DeployAppRow> = stmt
+            .query_map([], map_deploy_app)?
+            .collect::<Result<Vec<_>, _>>()?;
+        Ok(rows.iter().map(to_deploy_app_info).collect())
+    }
+
+    pub fn get_deploy_app(&self, id: &str) -> AppResult<Option<DeployAppRow>> {
+        let conn = self.conn.lock().unwrap();
+        Ok(conn
+            .query_row("SELECT * FROM deploy_app WHERE id = ?1", params![id], map_deploy_app)
+            .optional()?)
+    }
+
+    pub fn get_deploy_app_by_name(&self, name: &str) -> AppResult<Option<DeployAppRow>> {
+        let conn = self.conn.lock().unwrap();
+        Ok(conn
+            .query_row("SELECT * FROM deploy_app WHERE name = ?1", params![name], map_deploy_app)
+            .optional()?)
+    }
+
+    #[allow(clippy::too_many_arguments)]
+    pub fn insert_deploy_app(&self, row: &DeployAppRow) -> AppResult<()> {
+        let conn = self.conn.lock().unwrap();
+        conn.execute(
+            "INSERT INTO deploy_app (id, name, project_type, server_id, git_repo, git_branch,
+             code_path, app_home, log_path, java_home, spring_profile, jvm_xms, jvm_xmx,
+             jvm_extra_opts, app_config_file, node_home, pkg_manager, dist_dir,
+             created_at, updated_at)
+             VALUES (?1,?2,?3,?4,?5,?6,?7,?8,?9,?10,?11,?12,?13,?14,?15,?16,?17,?18,?19,?20)",
+            params![
+                row.id, row.name, row.project_type, row.server_id, row.git_repo, row.git_branch,
+                row.code_path, row.app_home, row.log_path, row.java_home, row.spring_profile,
+                row.jvm_xms, row.jvm_xmx, row.jvm_extra_opts, row.app_config_file,
+                row.node_home, row.pkg_manager, row.dist_dir, row.created_at, row.updated_at,
+            ],
+        )?;
+        Ok(())
+    }
+
+    #[allow(clippy::too_many_arguments)]
+    pub fn update_deploy_app(&self, row: &DeployAppRow) -> AppResult<()> {
+        let conn = self.conn.lock().unwrap();
+        conn.execute(
+            "UPDATE deploy_app SET name=?2, project_type=?3, server_id=?4, git_repo=?5,
+             git_branch=?6, code_path=?7, app_home=?8, log_path=?9, java_home=?10,
+             spring_profile=?11, jvm_xms=?12, jvm_xmx=?13, jvm_extra_opts=?14,
+             app_config_file=?15, node_home=?16, pkg_manager=?17, dist_dir=?18,
+             updated_at=?19 WHERE id=?1",
+            params![
+                row.id, row.name, row.project_type, row.server_id, row.git_repo, row.git_branch,
+                row.code_path, row.app_home, row.log_path, row.java_home, row.spring_profile,
+                row.jvm_xms, row.jvm_xmx, row.jvm_extra_opts, row.app_config_file,
+                row.node_home, row.pkg_manager, row.dist_dir, row.updated_at,
+            ],
+        )?;
+        Ok(())
+    }
+
+    pub fn delete_deploy_app(&self, id: &str) -> AppResult<()> {
+        let conn = self.conn.lock().unwrap();
+        conn.execute("DELETE FROM deploy_app WHERE id = ?1", params![id])?;
+        Ok(())
+    }
+
     // ---------- settings, audit, resolve cache ----------
 
     pub fn get_setting(&self, key: &str) -> AppResult<Option<String>> {
@@ -570,6 +652,80 @@ fn to_server_info(row: &ServerRow) -> ServerInfo {
             .and_then(|raw| serde_json::from_str(raw).ok()),
         tags: serde_json::from_str(&row.tags).unwrap_or_default(),
         created_at: row.created_at.clone(),
+    }
+}
+
+#[derive(Debug, Clone)]
+pub struct DeployAppRow {
+    pub id: String,
+    pub name: String,
+    pub project_type: String,
+    pub server_id: String,
+    pub git_repo: String,
+    pub git_branch: String,
+    pub code_path: String,
+    pub app_home: String,
+    pub log_path: String,
+    pub java_home: String,
+    pub spring_profile: String,
+    pub jvm_xms: String,
+    pub jvm_xmx: String,
+    pub jvm_extra_opts: String,
+    pub app_config_file: String,
+    pub node_home: String,
+    pub pkg_manager: String,
+    pub dist_dir: String,
+    pub created_at: String,
+    pub updated_at: String,
+}
+
+fn map_deploy_app(r: &Row<'_>) -> rusqlite::Result<DeployAppRow> {
+    Ok(DeployAppRow {
+        id: r.get("id")?,
+        name: r.get("name")?,
+        project_type: r.get("project_type")?,
+        server_id: r.get("server_id")?,
+        git_repo: r.get("git_repo")?,
+        git_branch: r.get("git_branch")?,
+        code_path: r.get("code_path")?,
+        app_home: r.get("app_home")?,
+        log_path: r.get("log_path")?,
+        java_home: r.get("java_home")?,
+        spring_profile: r.get("spring_profile")?,
+        jvm_xms: r.get("jvm_xms")?,
+        jvm_xmx: r.get("jvm_xmx")?,
+        jvm_extra_opts: r.get("jvm_extra_opts")?,
+        app_config_file: r.get("app_config_file")?,
+        node_home: r.get("node_home")?,
+        pkg_manager: r.get("pkg_manager")?,
+        dist_dir: r.get("dist_dir")?,
+        created_at: r.get("created_at")?,
+        updated_at: r.get("updated_at")?,
+    })
+}
+
+fn to_deploy_app_info(row: &DeployAppRow) -> DeployAppInfo {
+    DeployAppInfo {
+        id: row.id.clone(),
+        name: row.name.clone(),
+        project_type: row.project_type.clone(),
+        server_id: row.server_id.clone(),
+        git_repo: row.git_repo.clone(),
+        git_branch: row.git_branch.clone(),
+        code_path: row.code_path.clone(),
+        app_home: row.app_home.clone(),
+        log_path: row.log_path.clone(),
+        java_home: row.java_home.clone(),
+        spring_profile: row.spring_profile.clone(),
+        jvm_xms: row.jvm_xms.clone(),
+        jvm_xmx: row.jvm_xmx.clone(),
+        jvm_extra_opts: row.jvm_extra_opts.clone(),
+        app_config_file: row.app_config_file.clone(),
+        node_home: row.node_home.clone(),
+        pkg_manager: row.pkg_manager.clone(),
+        dist_dir: row.dist_dir.clone(),
+        created_at: row.created_at.clone(),
+        updated_at: row.updated_at.clone(),
     }
 }
 

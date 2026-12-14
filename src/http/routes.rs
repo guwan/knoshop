@@ -2,9 +2,11 @@
 
 use crate::config::AppConfig;
 use crate::contracts::{
-    CreateJobRequest, CreateServerRequest, CurrentUser, JobInfo, LogEvent, OsFingerprint,
-    PackDetail, PackSummary, ServerInfo, SetupStatus, SystemInfo, TestServerResult,
+    CreateDeployAppRequest, CreateJobRequest, CreateServerRequest, CurrentUser, DeployActionRequest,
+    DeployAppInfo, DeployAppStatus, JobInfo, LogEvent, OsFingerprint, PackDetail, PackSummary,
+    ServerInfo, SetupStatus, SystemInfo, TestServerResult,
 };
+use crate::core::deploy;
 use crate::core::job::local_fingerprint;
 use crate::core::ssh;
 use crate::error::{AppError, AppResult};
@@ -13,6 +15,7 @@ use crate::security::{
     constant_time_equal, hash_password, new_token, token_hash, validate_password, verify_password,
 };
 use crate::state::AppState;
+use crate::store::DeployAppRow;
 use axum::extract::{ConnectInfo, Path, Query, State};
 use axum::http::{HeaderMap, StatusCode};
 use axum::response::{IntoResponse, Response};
@@ -554,6 +557,222 @@ pub async fn cancel_job(
 ) -> AppResult<Json<JobInfo>> {
     require_user(&user)?;
     Ok(Json(state.cancel_job(&id).await?))
+}
+
+// ---------- deploy apps（应用部署：backend=Java / frontend=Node） ----------
+
+fn check_deploy_server(state: &AppState, server_id: &str) -> AppResult<()> {
+    if server_id == "local" {
+        return Ok(());
+    }
+    state
+        .store
+        .get_server(server_id)?
+        .ok_or_else(|| AppError::not_found("server not found"))?;
+    Ok(())
+}
+
+#[allow(clippy::too_many_arguments)]
+fn deploy_row_from_body(
+    id: &str,
+    body: &CreateDeployAppRequest,
+    created_at: &str,
+    updated_at: &str,
+) -> AppResult<DeployAppRow> {
+    deploy::validate_app_name(&body.name)?;
+    let project_type = match body.project_type.as_str() {
+        "backend" | "frontend" => body.project_type.clone(),
+        _ => return Err(AppError::validation("projectType must be backend or frontend")),
+    };
+    if body.git_repo.trim().is_empty() {
+        return Err(AppError::validation("gitRepo is required"));
+    }
+    let backend = project_type == "backend";
+    let or_default = |value: &Option<String>, fallback: &str| -> String {
+        value
+            .as_deref()
+            .map(str::trim)
+            .filter(|v| !v.is_empty())
+            .unwrap_or(fallback)
+            .to_string()
+    };
+    Ok(DeployAppRow {
+        id: id.to_string(),
+        name: body.name.clone(),
+        project_type,
+        server_id: body.server_id.clone(),
+        git_repo: body.git_repo.trim().trim_end_matches('/').to_string(),
+        git_branch: or_default(&body.git_branch, "main"),
+        code_path: or_default(&body.code_path, "/data/codes"),
+        app_home: body
+            .app_home
+            .as_deref()
+            .map(str::trim)
+            .filter(|v| !v.is_empty())
+            .unwrap_or(&format!("/app/{}", body.name))
+            .to_string(),
+        log_path: if backend {
+            or_default(&body.log_path, "/var/backend/logs")
+        } else {
+            String::new()
+        },
+        java_home: if backend {
+            or_default(&body.java_home, "")
+        } else {
+            String::new()
+        },
+        spring_profile: if backend {
+            or_default(&body.spring_profile, "dev,local")
+        } else {
+            String::new()
+        },
+        jvm_xms: if backend {
+            or_default(&body.jvm_xms, "256m")
+        } else {
+            String::new()
+        },
+        jvm_xmx: if backend {
+            or_default(&body.jvm_xmx, "1024m")
+        } else {
+            String::new()
+        },
+        jvm_extra_opts: if backend {
+            or_default(&body.jvm_extra_opts, "-XX:+UseG1GC -XX:+HeapDumpOnOutOfMemoryError")
+        } else {
+            String::new()
+        },
+        app_config_file: if backend {
+            or_default(&body.app_config_file, "")
+        } else {
+            String::new()
+        },
+        node_home: if backend {
+            String::new()
+        } else {
+            or_default(&body.node_home, "")
+        },
+        pkg_manager: if backend {
+            String::new()
+        } else {
+            or_default(&body.pkg_manager, "pnpm")
+        },
+        dist_dir: if backend {
+            String::new()
+        } else {
+            or_default(&body.dist_dir, "dist")
+        },
+        created_at: created_at.to_string(),
+        updated_at: updated_at.to_string(),
+    })
+}
+
+pub async fn list_deploy_apps(State(state): State<AppState>) -> AppResult<Json<Vec<DeployAppInfo>>> {
+    Ok(Json(state.store.list_deploy_apps()?))
+}
+
+pub async fn create_deploy_app(
+    State(state): State<AppState>,
+    Extension(user): Extension<Option<CurrentUser>>,
+    Json(body): Json<CreateDeployAppRequest>,
+) -> AppResult<Json<DeployAppInfo>> {
+    let actor = require_user(&user)?;
+    if state.store.get_deploy_app_by_name(&body.name)?.is_some() {
+        return Err(AppError::validation("deploy app name already exists"));
+    }
+    check_deploy_server(&state, &body.server_id)?;
+    let now = crate::store::now_iso();
+    let row = deploy_row_from_body(&uuid::Uuid::now_v7().to_string(), &body, &now, &now)?;
+    state.store.insert_deploy_app(&row)?;
+    state.store.audit(
+        &actor.username,
+        "create-deploy-app",
+        &row.id,
+        Some(&serde_json::json!({"name": row.name, "projectType": row.project_type}).to_string()),
+    )?;
+    Ok(Json(state
+        .store
+        .list_deploy_apps()?
+        .into_iter()
+        .find(|app| app.id == row.id)
+        .ok_or_else(|| AppError::internal("deploy app vanished"))?))
+}
+
+pub async fn update_deploy_app(
+    State(state): State<AppState>,
+    Extension(user): Extension<Option<CurrentUser>>,
+    Path(id): Path<String>,
+    Json(body): Json<CreateDeployAppRequest>,
+) -> AppResult<Json<DeployAppInfo>> {
+    let actor = require_user(&user)?;
+    let existing = state
+        .store
+        .get_deploy_app(&id)?
+        .ok_or_else(|| AppError::not_found("deploy app not found"))?;
+    let same_name = state.store.get_deploy_app_by_name(&body.name)?;
+    if same_name.is_some_and(|row| row.id != id) {
+        return Err(AppError::validation("deploy app name already exists"));
+    }
+    check_deploy_server(&state, &body.server_id)?;
+    let row = deploy_row_from_body(&id, &body, &existing.created_at, &crate::store::now_iso())?;
+    state.store.update_deploy_app(&row)?;
+    state
+        .store
+        .audit(&actor.username, "update-deploy-app", &id, None)?;
+    Ok(Json(state
+        .store
+        .list_deploy_apps()?
+        .into_iter()
+        .find(|app| app.id == id)
+        .ok_or_else(|| AppError::internal("deploy app vanished"))?))
+}
+
+pub async fn delete_deploy_app(
+    State(state): State<AppState>,
+    Extension(user): Extension<Option<CurrentUser>>,
+    Path(id): Path<String>,
+) -> AppResult<Json<serde_json::Value>> {
+    let actor = require_user(&user)?;
+    let existing = state
+        .store
+        .get_deploy_app(&id)?
+        .ok_or_else(|| AppError::not_found("deploy app not found"))?;
+    state.store.delete_deploy_app(&id)?;
+    state.store.audit(
+        &actor.username,
+        "delete-deploy-app",
+        &id,
+        Some(&serde_json::json!({"name": existing.name}).to_string()),
+    )?;
+    Ok(Json(serde_json::json!({ "ok": true })))
+}
+
+pub async fn deploy_app_action(
+    State(state): State<AppState>,
+    Extension(user): Extension<Option<CurrentUser>>,
+    Path(id): Path<String>,
+    Json(body): Json<DeployActionRequest>,
+) -> AppResult<Json<JobInfo>> {
+    let actor = require_user(&user)?;
+    let app = state
+        .store
+        .get_deploy_app(&id)?
+        .ok_or_else(|| AppError::not_found("deploy app not found"))?;
+    Ok(Json(state
+        .create_deploy_job(&actor.id, &app, body.action.trim())
+        .await?))
+}
+
+pub async fn deploy_app_status(
+    State(state): State<AppState>,
+    Extension(user): Extension<Option<CurrentUser>>,
+    Path(id): Path<String>,
+) -> AppResult<Json<DeployAppStatus>> {
+    require_user(&user)?;
+    let app = state
+        .store
+        .get_deploy_app(&id)?
+        .ok_or_else(|| AppError::not_found("deploy app not found"))?;
+    Ok(Json(state.deploy_app_status(&app).await?))
 }
 
 // ---------- system & settings ----------

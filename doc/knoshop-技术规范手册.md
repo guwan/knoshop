@@ -415,6 +415,10 @@ knoshop:
 | GET | `/api/jobs/{id}` | 作业详情与步骤 |
 | GET | `/api/jobs/{id}/stream` | SSE 日志流 |
 | POST | `/api/jobs/{id}/cancel` | 取消（尽力而为） |
+| GET/POST | `/api/deploy/apps` | 应用部署配置：列表 / 新增（backend=Java，frontend=Node） |
+| PATCH/DELETE | `/api/deploy/apps/{id}` | 编辑 / 删除部署配置 |
+| POST | `/api/deploy/apps/{id}/actions` | 触发动作 `{action}`：deploy/start/stop/restart（frontend 仅 deploy），返回 job |
+| GET | `/api/deploy/apps/{id}/status` | 同步查询运行状态（pgrep 匹配 `{name}.jar`，backend） |
 | GET | `/api/system/info` | 本机 OS、架构、版本、端口 |
 | GET/PATCH | `/api/settings` | 运行配置 |
 
@@ -479,6 +483,7 @@ data: {"status":"running","step":"s1"}
 | `job_step` | id, job_id, seq, key, label, status, started_at, finished_at | 由脚本协议解析生成 |
 | `job_log` | id, job_id, seq, stream, line, ts | 超 5000 行转文件，表内保留索引 |
 | `setting` | key, value | 端口、中台地址等 |
+| `deploy_app` | id, name(唯一), project_type(backend/frontend), server_id, git_repo, git_branch, code_path, app_home, log_path, java_home, spring_profile, jvm_*, app_config_file, node_home, pkg_manager, dist_dir | 应用部署配置；backend/frontend 两套字段，创建/修改/触发动作均审计 |
 | `audit_log` | id, actor, action, target, detail_json, ts | 登录、改密、增删服务器 |
 
 作业状态机：`queued → running → succeeded | failed | cancelled`，不可回退；`running` 超时（默认 60min）置 `failed` 并释放锁。
@@ -611,6 +616,15 @@ exec sudo -n bash ./install.sh   # 无 NOPASSWD 时改 sudo -S，密码走 stdin
 5. 结束删除临时目录（失败保留 24h 供排查）。
 
 **不做**：远程机不安装任何常驻组件；不写远程机 crontab；不改远程机 SSH 配置。
+
+### 10.5 应用部署脚本（`scripts/deploy/app.sh`，内嵌）
+
+`doc/deploy.sh` 的非交互移植版：backend（Java/Spring Boot jar：git 拉取 → gradle/maven 编译 → 重启，`nohup java -jar` + `SPRING_CONFIG_IMPORT` 加载外部 secret 配置 + 启动探活）与 frontend（Node：pnpm/npm/yarn install + build → 发布 `dist` 到 `APP_HOME`，无守护进程）。
+
+- 脚本随执行体二进制 `include_str!` 内嵌下发，**不走**中台/供应链下载路径（§11）；
+- 配置经 `KSHOP_DEPLOY_*` 环境变量注入（由 `deploy_app` 表生成，远程侧在 `run.sh` 中逐个 `export` 并单引号转义）；远程执行**免 sudo**；
+- 动作 `deploy | start | stop | restart | status`，frontend 仅 `deploy`；应用名限制 `[A-Za-z0-9._-]`（用于 pgrep `{name}.jar` 匹配与文件名）；
+- 复用作业管道：`job` 表 `pack_code = 'app-deploy'`，步骤/日志/SSE/取消/每机并发锁与安装作业一致。
 
 ## 11. 安全规范
 

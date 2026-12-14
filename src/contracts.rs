@@ -258,3 +258,101 @@ pub struct SystemInfo {
     #[serde(rename = "uptimeSeconds")]
     pub uptime_seconds: u64,
 }
+
+// ---------- 应用部署（doc/deploy.sh 的移植，backend=Java / frontend=Node） ----------
+
+#[derive(Debug, Clone, Serialize, Deserialize)]
+pub struct DeployAppInfo {
+    pub id: String,
+    pub name: String,
+    #[serde(rename = "projectType")]
+    pub project_type: String,
+    #[serde(rename = "serverId")]
+    pub server_id: String,
+    #[serde(rename = "gitRepo")]
+    pub git_repo: String,
+    #[serde(rename = "gitBranch")]
+    pub git_branch: String,
+    /// 代码存放父目录（代码目录 = codePath/name，同 deploy.sh 的 CODE_PATH_PARENT）
+    #[serde(rename = "codePath")]
+    pub code_path: String,
+    #[serde(rename = "appHome")]
+    pub app_home: String,
+    #[serde(rename = "logPath", skip_serializing_if = "String::is_empty")]
+    pub log_path: String,
+    // backend 专属
+    #[serde(rename = "javaHome", skip_serializing_if = "String::is_empty")]
+    pub java_home: String,
+    #[serde(rename = "springProfile", skip_serializing_if = "String::is_empty")]
+    pub spring_profile: String,
+    #[serde(rename = "jvmXms", skip_serializing_if = "String::is_empty")]
+    pub jvm_xms: String,
+    #[serde(rename = "jvmXmx", skip_serializing_if = "String::is_empty")]
+    pub jvm_xmx: String,
+    #[serde(rename = "jvmExtraOpts", skip_serializing_if = "String::is_empty")]
+    pub jvm_extra_opts: String,
+    /// 外部配置文件（application-secret.yml 路径，留空则用 APP_HOME 默认约定）
+    #[serde(rename = "appConfigFile", skip_serializing_if = "String::is_empty")]
+    pub app_config_file: String,
+    // frontend 专属
+    #[serde(rename = "nodeHome", skip_serializing_if = "String::is_empty")]
+    pub node_home: String,
+    #[serde(rename = "pkgManager", skip_serializing_if = "String::is_empty")]
+    pub pkg_manager: String,
+    #[serde(rename = "distDir", skip_serializing_if = "String::is_empty")]
+    pub dist_dir: String,
+    #[serde(rename = "createdAt")]
+    pub created_at: String,
+    #[serde(rename = "updatedAt")]
+    pub updated_at: String,
+}
+
+#[derive(Debug, Clone, Deserialize)]
+pub struct CreateDeployAppRequest {
+    pub name: String,
+    #[serde(rename = "projectType")]
+    pub project_type: String,
+    #[serde(rename = "serverId")]
+    pub server_id: String,
+    #[serde(rename = "gitRepo")]
+    pub git_repo: String,
+    #[serde(rename = "gitBranch", default)]
+    pub git_branch: Option<String>,
+    #[serde(rename = "codePath", default)]
+    pub code_path: Option<String>,
+    #[serde(rename = "appHome", default)]
+    pub app_home: Option<String>,
+    #[serde(rename = "logPath", default)]
+    pub log_path: Option<String>,
+    #[serde(rename = "javaHome", default)]
+    pub java_home: Option<String>,
+    #[serde(rename = "springProfile", default)]
+    pub spring_profile: Option<String>,
+    #[serde(rename = "jvmXms", default)]
+    pub jvm_xms: Option<String>,
+    #[serde(rename = "jvmXmx", default)]
+    pub jvm_xmx: Option<String>,
+    #[serde(rename = "jvmExtraOpts", default)]
+    pub jvm_extra_opts: Option<String>,
+    #[serde(rename = "appConfigFile", default)]
+    pub app_config_file: Option<String>,
+    #[serde(rename = "nodeHome", default)]
+    pub node_home: Option<String>,
+    #[serde(rename = "pkgManager", default)]
+    pub pkg_manager: Option<String>,
+    #[serde(rename = "distDir", default)]
+    pub dist_dir: Option<String>,
+}
+
+#[derive(Debug, Clone, Deserialize)]
+pub struct DeployActionRequest {
+    /// deploy | start | stop | restart | status（frontend 仅 deploy）
+    pub action: String,
+}
+
+#[derive(Debug, Clone, Serialize)]
+pub struct DeployAppStatus {
+    pub running: bool,
+    #[serde(skip_serializing_if = "Option::is_none")]
+    pub pid: Option<i64>,
+}

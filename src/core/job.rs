@@ -61,7 +61,7 @@ impl Ctx {
         self.cancels.lock().unwrap().get(job_id).cloned()
     }
 
-    fn emit(&self, job_id: &str, event: JobEvent) {
+    pub(crate) fn emit(&self, job_id: &str, event: JobEvent) {
         let _ = self.sender(job_id).send(event);
     }
 
@@ -341,6 +341,7 @@ impl Ctx {
             plan_path: plan_path.to_string_lossy().to_string(),
             dry_run: false,
             force: false,
+            extra_env: Default::default(),
         };
         let sink: Arc<dyn RunSink> = Arc::new(CtxSink(self.clone()));
 
@@ -380,6 +381,7 @@ impl Ctx {
                 sink,
                 job_id,
                 cancel,
+                true,
             )
             .await
         };
@@ -421,7 +423,7 @@ impl Ctx {
 }
 
 /// 仅用于把 Arc<Ctx> 转成 RunSink。
-struct CtxSink(Arc<Ctx>);
+pub(crate) struct CtxSink(pub(crate) Arc<Ctx>);
 
 impl RunSink for CtxSink {
     fn log_line(&self, job_id: &str, stream: &str, line: &str, level: Option<&str>) {
