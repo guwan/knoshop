@@ -188,6 +188,7 @@ pub fn build_router(state: AppState) -> Router {
         .route("/api/packs", get(routes::list_packs))
         .route("/api/packs/{code}", get(routes::pack_detail))
         .route("/api/packs/{code}/yaml", get(routes::pack_yaml))
+        .route("/api/packs/versions/{item}", get(routes::pack_versions))
         .route("/api/packs/custom", post(routes::save_custom_pack))
         .route("/api/packs/custom/list", get(routes::list_custom_packs))
         .route(

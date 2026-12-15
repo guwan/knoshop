@@ -634,6 +634,15 @@ pub async fn pack_yaml(
     Err(AppError::not_found("pack not found"))
 }
 
+/// 版本候选列表（node/java），供安装弹窗可搜索选择 + 手动编辑。
+pub async fn pack_versions(
+    Extension(user): Extension<Option<CurrentUser>>,
+    Path(item): Path<String>,
+) -> AppResult<Json<Vec<String>>> {
+    require_user(&user)?;
+    Ok(Json(crate::core::fetcher::version_candidates(&item).await?))
+}
+
 pub async fn pack_detail(
     State(state): State<AppState>,
     Path(code): Path<String>,
