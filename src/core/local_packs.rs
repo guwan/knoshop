@@ -11,10 +11,22 @@ use serde::Deserialize;
 use sha2::{Digest, Sha256};
 use std::collections::BTreeMap;
 
-const PACK_MANIFESTS: &[(&str, &str)] = &[(
-    "standard",
-    include_str!("../../scripts/packs/standard/pack.yaml"),
-)];
+const PACK_MANIFESTS: &[(&str, &str)] = &[
+    (
+        "standard",
+        include_str!("../../scripts/packs/standard/pack.yaml"),
+    ),
+    (
+        "postgresql",
+        include_str!("../../scripts/packs/postgresql/pack.yaml"),
+    ),
+    ("mysql", include_str!("../../scripts/packs/mysql/pack.yaml")),
+    (
+        "mariadb",
+        include_str!("../../scripts/packs/mariadb/pack.yaml"),
+    ),
+    ("redis", include_str!("../../scripts/packs/redis/pack.yaml")),
+];
 
 const PACK_SCRIPTS: &[(&str, &str)] = &[
     (
@@ -129,7 +141,13 @@ pub fn resolve_local(
     fingerprint: &OsFingerprint,
     overrides: &std::collections::HashMap<String, String>,
 ) -> ResolveResponse {
-    let script_path = format!("packs/{}/{}", manifest.code, manifest.script.install);
+    let declared = format!("packs/{}/{}", manifest.code, manifest.script.install);
+    // 各包清单统一复用内置 standard 安装器；仅在包目录自带脚本时才用专属脚本
+    let script_path = if script_content(&declared).is_some() {
+        declared
+    } else {
+        standard_install_path().to_string()
+    };
     resolve_manifest(manifest, fingerprint, overrides, &script_path)
 }
 

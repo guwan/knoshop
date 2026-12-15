@@ -4,7 +4,7 @@ set -Eeuo pipefail
 # knoshop 自身安装脚本：架构识别 → 下载 release → 校验 sha256 → 建用户与目录 → 写 systemd → 启动
 # 支持：KSHOP_VERSION、--uninstall、--port、--dry-run
 
-VERSION="${KSHOP_VERSION:-0.1.7}"
+VERSION="${KSHOP_VERSION:-0.1.8}"
 PORT="8899"
 UNINSTALL=0
 DRY_RUN=0

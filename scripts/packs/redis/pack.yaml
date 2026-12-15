@@ -1,0 +1,16 @@
+code: redis
+name: Redis 缓存
+description: redis-server（apt 系统包）
+os:
+  family: [ubuntu, debian]
+  minVersion: "22.04"
+items:
+  - key: redis
+    required: true
+    defaults:
+      method: apt
+      package: redis-server
+      version: latest
+script:
+  install: install.sh
+  verify: verify.sh

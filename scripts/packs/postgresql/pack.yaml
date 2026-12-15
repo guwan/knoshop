@@ -1,0 +1,16 @@
+code: postgresql
+name: PostgreSQL 数据库
+description: postgresql 服务端（apt 系统包）
+os:
+  family: [ubuntu, debian]
+  minVersion: "22.04"
+items:
+  - key: postgresql
+    required: true
+    defaults:
+      method: apt
+      package: postgresql
+      version: latest
+script:
+  install: install.sh
+  verify: verify.sh

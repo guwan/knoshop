@@ -1,0 +1,16 @@
+code: mariadb
+name: MariaDB 数据库
+description: mariadb-server（apt 系统包）
+os:
+  family: [ubuntu, debian]
+  minVersion: "22.04"
+items:
+  - key: mariadb
+    required: true
+    defaults:
+      method: apt
+      package: mariadb-server
+      version: latest
+script:
+  install: install.sh
+  verify: verify.sh
