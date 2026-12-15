@@ -99,10 +99,10 @@ ensure_java() {
     local arch
     arch="$(arch_for_dist)"
     local url="https://api.adoptium.net/v3/binary/latest/${want}/ga/linux/${arch}/jdk/hotspot/normal/eclipse"
-    local tmp
-    tmp="$(mktemp -d)"
-    # shellcheck disable=SC2064
-    trap 'rm -rf "$tmp"' RETURN
+    # RETURN trap 在函数返回后求值，局部 tmp 届时已失效；用全局路径避免 set -u 下 unbound variable。
+    KSHOP_TMP_DIR="$(mktemp -d)"
+    local tmp="$KSHOP_TMP_DIR"
+    trap 'rm -rf -- "$KSHOP_TMP_DIR"' RETURN
     log "下载 ${url}"
     curl -fsSL "$url" -o "$tmp/jdk.tar.gz"
     mkdir -p "$jdk_root"
@@ -367,10 +367,10 @@ ensure_node() {
     local arch
     arch="$(arch_for_dist)"
     local url="https://nodejs.org/dist/v${want}/node-v${want}-linux-${arch}.tar.xz"
-    local tmp
-    tmp="$(mktemp -d)"
-    # shellcheck disable=SC2064
-    trap 'rm -rf "$tmp"' RETURN
+    # RETURN trap 在函数返回后求值，局部 tmp 届时已失效；用全局路径避免 set -u 下 unbound variable。
+    KSHOP_TMP_DIR="$(mktemp -d)"
+    local tmp="$KSHOP_TMP_DIR"
+    trap 'rm -rf -- "$KSHOP_TMP_DIR"' RETURN
     log "下载 ${url}"
     curl -fsSL "$url" -o "$tmp/node.tar.xz"
     mkdir -p "$node_root"
@@ -476,9 +476,9 @@ do_nginx() {
 
     local server_name="${KSHOP_DEPLOY_DOMAIN:-_}"
     local conf="/etc/nginx/conf.d/knoshop-${APP}.conf"
-    local tmp
-    tmp="$(mktemp)"
-    trap 'rm -f "$tmp"' RETURN
+    KSHOP_NGINX_TMP="$(mktemp)"
+    local tmp="$KSHOP_NGINX_TMP"
+    trap 'rm -f -- "$KSHOP_NGINX_TMP"' RETURN
 
     if [ "$PROJECT_TYPE" = "frontend" ]; then
         cat > "$tmp" <<EOF

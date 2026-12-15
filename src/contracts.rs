@@ -516,7 +516,7 @@ pub struct ComponentState {
     pub running: Option<bool>,
     #[serde(skip_serializing_if = "Option::is_none")]
     pub detail: Option<String>,
-    #[serde(skip_serializing_if = "Option::is_none")]
+    #[serde(rename = "checkedAt", skip_serializing_if = "Option::is_none")]
     pub checked_at: Option<String>,
     #[serde(skip_serializing_if = "Option::is_none")]
     pub error: Option<String>,
@@ -529,6 +529,7 @@ pub struct ManagedComponent {
     pub name: String,
     pub description: String,
     pub capabilities: Vec<ComponentAction>,
+    #[serde(rename = "configSchema")]
     pub config_schema: Vec<ComponentConfigField>,
     pub config: std::collections::HashMap<String, String>,
     #[serde(skip_serializing_if = "Option::is_none")]

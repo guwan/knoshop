@@ -164,10 +164,10 @@ do_tarball_install() {
     *) url="${source}/v${version}/node-v${version}-linux-${arch}.tar.xz" ;;
   esac
 
-  local tmp
-  tmp="$(mktemp -d)"
-  # shellcheck disable=SC2064
-  trap 'rm -rf "$tmp"' RETURN
+  # RETURN trap 在函数返回后求值，局部 tmp 届时已失效；用全局路径避免 set -u 下 unbound variable。
+  KSHOP_TMP_DIR="$(mktemp -d)"
+  local tmp="$KSHOP_TMP_DIR"
+  trap 'rm -rf -- "$KSHOP_TMP_DIR"' RETURN
   log_info "downloading $url"
   run_cmd curl -fsSL "$url" -o "$tmp/package.tar"
 
