@@ -437,6 +437,102 @@ build_frontend_dist() {
     log "✅ 前端文件已发布到: ${APP_HOME}"
 }
 
+# 需要 root 的命令：root 直接执行，否则回退 sudo -n
+run_root() {
+    if [ "$(id -u)" -eq 0 ]; then
+        "$@"
+    else
+        sudo -n "$@"
+    fi
+}
+
+# 生成并启用 nginx 站点配置：
+#   frontend = 静态站点（root=APP_HOME，SPA try_files 回退 index.html）
+#   backend/kotlin = 反向代理 127.0.0.1:APP_PORT（含 WebSocket 升级头）
+do_nginx() {
+    step_begin "nginx" "配置 nginx（${APP}）"
+    if ! command -v nginx >/dev/null 2>&1; then
+        log "nginx 未安装，尝试自动安装..."
+        if [ "$(id -u)" -eq 0 ]; then
+            apt-get update -y && apt-get install -y nginx
+        elif sudo -n true 2>/dev/null; then
+            sudo -n apt-get update -y && sudo -n apt-get install -y nginx
+        else
+            step_fail "nginx"
+            err "未安装 nginx 且无 root/sudo 权限，无法自动安装"
+            return 1
+        fi
+    fi
+
+    local server_name="${KSHOP_DEPLOY_DOMAIN:-_}"
+    local conf="/etc/nginx/conf.d/knoshop-${APP}.conf"
+    local tmp
+    tmp="$(mktemp)"
+    trap 'rm -f "$tmp"' RETURN
+
+    if [ "$PROJECT_TYPE" = "frontend" ]; then
+        cat > "$tmp" <<EOF
+# knoshop generated for ${APP}
+server {
+    listen 80;
+    server_name ${server_name};
+    root ${APP_HOME};
+    index index.html;
+
+    location / {
+        try_files \$uri \$uri/ /index.html;
+    }
+}
+EOF
+    else
+        local port="${KSHOP_DEPLOY_APP_PORT:-0}"
+        if [ -z "$port" ] || [ "$port" = "0" ]; then
+            step_fail "nginx"
+            err "后端反向代理需要先在应用配置中填写“应用端口”"
+            return 1
+        fi
+        cat > "$tmp" <<EOF
+# knoshop generated for ${APP}
+server {
+    listen 80;
+    server_name ${server_name};
+    client_max_body_size 64m;
+
+    location / {
+        proxy_pass http://127.0.0.1:${port};
+        proxy_set_header Host \$host;
+        proxy_set_header X-Real-IP \$remote_addr;
+        proxy_set_header X-Forwarded-For \$proxy_add_x_forwarded_for;
+        proxy_set_header X-Forwarded-Proto \$scheme;
+        proxy_http_version 1.1;
+        proxy_set_header Upgrade \$http_upgrade;
+        proxy_set_header Connection "upgrade";
+        proxy_read_timeout 300s;
+    }
+}
+EOF
+    fi
+
+    run_root mkdir -p /etc/nginx/conf.d || { step_fail "nginx"; err "无法创建 nginx 配置目录（需要 root/sudo）"; return 1; }
+    run_root cp "$tmp" "$conf" || { step_fail "nginx"; err "无法写入 ${conf}（需要 root/sudo）"; return 1; }
+    log "站点配置已写入: ${conf}"
+
+    if ! run_root nginx -t; then
+        step_fail "nginx"
+        err "nginx 配置校验失败（nginx -t），请检查配置"
+        return 1
+    fi
+    if run_root systemctl reload nginx 2>/dev/null || run_root nginx -s reload 2>/dev/null; then
+        log "nginx 已重载（server_name: ${server_name}）"
+        step_ok "nginx"
+        log "✅ nginx 配置完成"
+    else
+        step_fail "nginx"
+        err "nginx 重载失败，请手动执行: systemctl reload nginx"
+        return 1
+    fi
+}
+
 # ---------- 入口 ----------
 
 case "$ACTION" in
@@ -470,8 +566,11 @@ case "$ACTION" in
         fi
         log "🎉 部署完成"
         ;;
+    nginx)
+        do_nginx
+        ;;
     *)
-        err "未知动作: ${ACTION}（可用: deploy | start | stop | restart | status）"
+        err "未知动作: ${ACTION}（可用: deploy | start | stop | restart | nginx | status）"
         exit 1
         ;;
 esac

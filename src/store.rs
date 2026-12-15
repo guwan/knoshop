@@ -67,6 +67,8 @@ CREATE TABLE IF NOT EXISTS deploy_app (
   node_version TEXT NOT NULL DEFAULT '',
   pkg_version TEXT NOT NULL DEFAULT '',
   npm_registry_mirror TEXT NOT NULL DEFAULT 'official',
+  domain TEXT NOT NULL DEFAULT '',
+  app_port INTEGER NOT NULL DEFAULT 0,
   created_at TEXT NOT NULL, updated_at TEXT NOT NULL
 );
 "#;
@@ -139,6 +141,8 @@ fn migrate(conn: &Connection) -> AppResult<()> {
             "npm_registry_mirror",
             "npm_registry_mirror TEXT NOT NULL DEFAULT 'official'",
         ),
+        ("domain", "domain TEXT NOT NULL DEFAULT ''"),
+        ("app_port", "app_port INTEGER NOT NULL DEFAULT 0"),
     ];
     for (name, definition) in DEPLOY_COLUMNS {
         let exists: i64 = conn.query_row(
@@ -171,39 +175,43 @@ impl Store {
              VALUES ('local', '本机', 'local', '127.0.0.1', 0, '', 'none', NULL, 'nopasswd', NULL, '[]', ?1)",
             params![now_iso()],
         )?;
-        // 首次初始化时种子两个示例部署应用（可编辑/删除，删空后不再重新生成）。
-        let deploy_count: i64 = conn
-            .query_row("SELECT COUNT(*) FROM deploy_app", [], |r| r.get(0))
-            .unwrap_or(0);
-        if deploy_count == 0 {
-            let ts = now_iso();
-            let _ = conn.execute(
-                "INSERT OR IGNORE INTO deploy_app (id, name, project_type, server_id, git_repo, git_branch,
-                 code_path, app_home, log_path, java_home, spring_profile, jvm_xms, jvm_xmx,
-                 jvm_extra_opts, app_config_file, node_home, pkg_manager, dist_dir,
-                 jdk_version, gradle_mirror, java_repo_mirror, node_version, pkg_version,
-                 npm_registry_mirror, created_at, updated_at)
-                 VALUES ('example-knoshop-server', 'knoshop-server', 'kotlin', 'local',
-                 'https://github.com/guwan/knoshop-server.git', 'main',
-                 '/data/codes', '/app/knoshop-server', '/var/backend/logs/knoshop-server',
-                 '', 'prod', '', '', '', '', '', '', '',
-                 '26', 'official', 'official', '', '', 'official', ?1, ?1)",
-                params![ts],
-            );
-            let _ = conn.execute(
-                "INSERT OR IGNORE INTO deploy_app (id, name, project_type, server_id, git_repo, git_branch,
-                 code_path, app_home, log_path, java_home, spring_profile, jvm_xms, jvm_xmx,
-                 jvm_extra_opts, app_config_file, node_home, pkg_manager, dist_dir,
-                 jdk_version, gradle_mirror, java_repo_mirror, node_version, pkg_version,
-                 npm_registry_mirror, created_at, updated_at)
-                 VALUES ('example-knoshop-server-web', 'knoshop-server-web', 'frontend', 'local',
-                 'https://github.com/guwan/knoshop-server-web.git', 'main',
-                 '/data/codes/frontend', '/app/knoshop-server-web', '',
-                 '', '', '', '', '', '', 'pnpm', 'dist',
-                 '', '', '', '22.14.0', '', 'official', ?1, ?1)",
-                params![ts],
-            );
-        }
+        // 示例部署应用：固定 id 幂等种子（前端 knoshop-server-web + 后端 knoshop-server，
+        // 可自由编辑；删除后重启服务会重新出现）。
+        let ts = now_iso();
+        let _ = conn.execute(
+            "INSERT OR IGNORE INTO deploy_app (id, name, project_type, server_id, git_repo, git_branch,
+             code_path, app_home, log_path, java_home, spring_profile, jvm_xms, jvm_xmx,
+             jvm_extra_opts, app_config_file, node_home, pkg_manager, dist_dir,
+             jdk_version, gradle_mirror, java_repo_mirror, node_version, pkg_version,
+             npm_registry_mirror, domain, app_port, created_at, updated_at)
+             VALUES ('example-knoshop-server', 'knoshop-server', 'kotlin', 'local',
+             'https://github.com/guwan/knoshop-server.git', 'main',
+             '/data/codes', '/app/knoshop-server', '/var/backend/logs/knoshop-server',
+             '', 'prod', '', '', '', '', '', '', '',
+             '26', 'official', 'official', '', '', 'official', '', 0, ?1, ?1)",
+            params![ts],
+        );
+        let _ = conn.execute(
+            "INSERT OR IGNORE INTO deploy_app (id, name, project_type, server_id, git_repo, git_branch,
+             code_path, app_home, log_path, java_home, spring_profile, jvm_xms, jvm_xmx,
+             jvm_extra_opts, app_config_file, node_home, pkg_manager, dist_dir,
+             jdk_version, gradle_mirror, java_repo_mirror, node_version, pkg_version,
+             npm_registry_mirror, domain, app_port, created_at, updated_at)
+             VALUES ('example-knoshop-server-web', 'knoshop-server-web', 'frontend', 'local',
+             'https://github.com/guwan/knoshop-server-web.git', 'main',
+             '/data/codes/frontend', '/app/knoshop-server-web', '',
+             '', '', '', '', '', '', '', 'pnpm', 'dist',
+             '', '', '', '26.15.0', '', 'official', '', 0, ?1, ?1)",
+            params![ts],
+        );
+        // 修复 v0.1.6 种子 SQL 列错位产生的脏数据（node_home='dist' 等特征指纹）
+        let _ = conn.execute(
+            "UPDATE deploy_app SET app_config_file='', node_home='', pkg_manager='pnpm',
+             dist_dir='dist', jdk_version='', gradle_mirror='official', java_repo_mirror='official',
+             node_version='26.15.0', pkg_version='', npm_registry_mirror='official'
+             WHERE id='example-knoshop-server-web' AND node_home='dist' AND app_config_file='pnpm'",
+            [],
+        );
         Ok(Self {
             conn: Mutex::new(conn),
         })
@@ -603,8 +611,8 @@ impl Store {
              code_path, app_home, log_path, java_home, spring_profile, jvm_xms, jvm_xmx,
              jvm_extra_opts, app_config_file, node_home, pkg_manager, dist_dir,
              jdk_version, gradle_mirror, java_repo_mirror, node_version, pkg_version,
-             npm_registry_mirror, created_at, updated_at)
-             VALUES (?1,?2,?3,?4,?5,?6,?7,?8,?9,?10,?11,?12,?13,?14,?15,?16,?17,?18,?19,?20,?21,?22,?23,?24,?25,?26)",
+             npm_registry_mirror, domain, app_port, created_at, updated_at)
+             VALUES (?1,?2,?3,?4,?5,?6,?7,?8,?9,?10,?11,?12,?13,?14,?15,?16,?17,?18,?19,?20,?21,?22,?23,?24,?25,?26,?27,?28)",
             params![
                 row.id,
                 row.name,
@@ -630,6 +638,8 @@ impl Store {
                 row.node_version,
                 row.pkg_version,
                 row.npm_registry_mirror,
+                row.domain,
+                row.app_port,
                 row.created_at,
                 row.updated_at,
             ],
@@ -646,7 +656,8 @@ impl Store {
              spring_profile=?11, jvm_xms=?12, jvm_xmx=?13, jvm_extra_opts=?14,
              app_config_file=?15, node_home=?16, pkg_manager=?17, dist_dir=?18,
              jdk_version=?19, gradle_mirror=?20, java_repo_mirror=?21, node_version=?22,
-             pkg_version=?23, npm_registry_mirror=?24, updated_at=?25 WHERE id=?1",
+             pkg_version=?23, npm_registry_mirror=?24, domain=?25, app_port=?26,
+             updated_at=?27 WHERE id=?1",
             params![
                 row.id,
                 row.name,
@@ -672,6 +683,8 @@ impl Store {
                 row.node_version,
                 row.pkg_version,
                 row.npm_registry_mirror,
+                row.domain,
+                row.app_port,
                 row.updated_at,
             ],
         )?;
@@ -911,6 +924,10 @@ pub struct DeployAppRow {
     pub node_version: String,
     pub pkg_version: String,
     pub npm_registry_mirror: String,
+    /// nginx server_name；留空用 catch-all _
+    pub domain: String,
+    /// 后端监听端口（nginx 反向代理目标）；0 = 未配置
+    pub app_port: i64,
     pub created_at: String,
     pub updated_at: String,
 }
@@ -947,6 +964,8 @@ fn map_deploy_app(r: &Row<'_>) -> rusqlite::Result<DeployAppRow> {
         npm_registry_mirror: r
             .get("npm_registry_mirror")
             .unwrap_or_else(|_| "official".to_string()),
+        domain: r.get("domain").unwrap_or_default(),
+        app_port: r.get("app_port").unwrap_or_default(),
         created_at: r.get("created_at")?,
         updated_at: r.get("updated_at")?,
     })
@@ -978,6 +997,8 @@ fn to_deploy_app_info(row: &DeployAppRow) -> DeployAppInfo {
         node_version: row.node_version.clone(),
         pkg_version: row.pkg_version.clone(),
         npm_registry_mirror: row.npm_registry_mirror.clone(),
+        domain: row.domain.clone(),
+        app_port: row.app_port,
         created_at: row.created_at.clone(),
         updated_at: row.updated_at.clone(),
     }

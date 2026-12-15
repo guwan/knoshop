@@ -344,6 +344,12 @@ pub struct DeployAppInfo {
     /// npm registry 镜像：official | npmmirror | tencent
     #[serde(rename = "npmRegistryMirror", skip_serializing_if = "String::is_empty")]
     pub npm_registry_mirror: String,
+    /// nginx server_name（域名/IP）；留空用 catch-all _
+    #[serde(skip_serializing_if = "String::is_empty")]
+    pub domain: String,
+    /// 后端监听端口（nginx 反向代理目标）；0 = 未配置
+    #[serde(rename = "appPort", skip_serializing_if = "is_zero_port")]
+    pub app_port: i64,
     #[serde(rename = "createdAt")]
     pub created_at: String,
     #[serde(rename = "updatedAt")]
@@ -367,6 +373,10 @@ pub struct CreateDeployAppRequest {
     pub app_home: Option<String>,
     #[serde(rename = "logPath", default)]
     pub log_path: Option<String>,
+    #[serde(default)]
+    pub domain: Option<String>,
+    #[serde(rename = "appPort", default)]
+    pub app_port: Option<i64>,
     #[serde(rename = "javaHome", default)]
     pub java_home: Option<String>,
     #[serde(rename = "springProfile", default)]
@@ -401,8 +411,12 @@ pub struct CreateDeployAppRequest {
 
 #[derive(Debug, Clone, Deserialize)]
 pub struct DeployActionRequest {
-    /// deploy | start | stop | restart | status（frontend 仅 deploy）
+    /// deploy | start | stop | restart | nginx | status（frontend 仅 deploy/nginx）
     pub action: String,
+}
+
+fn is_zero_port(port: &i64) -> bool {
+    *port == 0
 }
 
 #[derive(Debug, Clone, Serialize)]

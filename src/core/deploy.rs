@@ -18,7 +18,7 @@ use std::sync::Arc;
 
 pub const DEPLOY_PACK_CODE: &str = "app-deploy";
 const DEPLOY_SCRIPT: &str = include_str!("../../scripts/deploy/app.sh");
-const DEPLOY_ACTIONS: [&str; 4] = ["deploy", "start", "stop", "restart"];
+const DEPLOY_ACTIONS: [&str; 5] = ["deploy", "start", "stop", "restart", "nginx"];
 
 pub fn is_valid_action(action: &str) -> bool {
     DEPLOY_ACTIONS.contains(&action)
@@ -369,6 +369,11 @@ fn build_deploy_env(app: &DeployAppRow, action: &str) -> HashMap<String, String>
         ),
         ("KSHOP_DEPLOY_CODE_PATH".to_string(), app.code_path.clone()),
         ("KSHOP_DEPLOY_APP_HOME".to_string(), app.app_home.clone()),
+        ("KSHOP_DEPLOY_DOMAIN".to_string(), app.domain.clone()),
+        (
+            "KSHOP_DEPLOY_APP_PORT".to_string(),
+            app.app_port.to_string(),
+        ),
     ]);
     let server_side = app.project_type != "frontend";
     if server_side {

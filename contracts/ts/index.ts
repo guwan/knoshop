@@ -232,7 +232,7 @@ export interface AppSettings {
 // ---------- 应用部署（backend = Java，kotlin = Kotlin/JVM，frontend = Node 静态站点） ----------
 
 export type DeployProjectType = 'backend' | 'kotlin' | 'frontend';
-export type DeployAction = 'deploy' | 'start' | 'stop' | 'restart' | 'status';
+export type DeployAction = 'deploy' | 'start' | 'stop' | 'restart' | 'nginx' | 'status';
 export type MirrorChoice = 'official' | 'tencent' | 'aliyun' | 'npmmirror';
 
 export interface DeployAppInfo {
@@ -267,6 +267,10 @@ export interface DeployAppInfo {
   pkgVersion?: string;
   /** npm registry 镜像：official | npmmirror | tencent */
   npmRegistryMirror?: MirrorChoice;
+  /** nginx server_name（域名/IP）；留空 catch-all */
+  domain?: string;
+  /** 后端监听端口（nginx 反代目标）；0 = 未配置 */
+  appPort?: number;
   createdAt: string;
   updatedAt: string;
 }
@@ -294,7 +298,8 @@ export interface CreateDeployAppRequest {
   distDir?: string;
   nodeVersion?: string;
   pkgVersion?: string;
-  npmRegistryMirror?: MirrorChoice;
+  domain?: string;
+  appPort?: number;
 }
 
 export interface DeployActionRequest {

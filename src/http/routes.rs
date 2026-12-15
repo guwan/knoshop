@@ -845,6 +845,13 @@ fn deploy_row_from_body(
         } else {
             or_default(&body.npm_registry_mirror, "official")
         },
+        // nginx 配置（"配置 Nginx" 动作使用）
+        domain: or_default(&body.domain, ""),
+        app_port: if server_side {
+            body.app_port.unwrap_or(0)
+        } else {
+            0
+        },
         created_at: created_at.to_string(),
         updated_at: updated_at.to_string(),
     })
