@@ -18,6 +18,10 @@ UNIT_FILE="/etc/systemd/system/knoshop.service"
 log() { printf '[knoshop] %s\n' "$*"; }
 die() { printf '[knoshop] error: %s\n' "$*" >&2; exit 20; }
 
+# 临时目录必须在脚本顶层（函数内 local 会让 EXIT trap 在返回后取不到变量）
+TMP_DIR=""
+trap 'if [ -n "$TMP_DIR" ]; then rm -rf "$TMP_DIR"; fi' EXIT
+
 while [ "$#" -gt 0 ]; do
   case "$1" in
     --uninstall) UNINSTALL=1; shift ;;
@@ -68,24 +72,22 @@ do_install() {
 
   local archive="knoshop-${VERSION}-${TARGET}.tar.gz"
   local url="${BASE_URL}/knoshop-v${VERSION}/${archive}"
-  local tmp
-  tmp="$(mktemp -d)"
-  trap 'rm -rf "$tmp"' EXIT
+  TMP_DIR="$(mktemp -d)"
 
   log "downloading $url"
-  run curl -fsSL "$url" -o "$tmp/$archive"
+  run curl -fsSL "$url" -o "$TMP_DIR/$archive"
   log "downloading sha256sums.txt"
-  run curl -fsSL "${BASE_URL}/knoshop-v${VERSION}/sha256sums.txt" -o "$tmp/sha256sums.txt"
+  run curl -fsSL "${BASE_URL}/knoshop-v${VERSION}/sha256sums.txt" -o "$TMP_DIR/sha256sums.txt"
 
   if [ "$DRY_RUN" -eq 0 ]; then
-    (cd "$tmp" && grep " ${archive}\$" sha256sums.txt | sha256sum -c -) \
+    (cd "$TMP_DIR" && grep " ${archive}\$" sha256sums.txt | sha256sum -c -) \
       || die "checksum verification failed"
   fi
 
   log "creating user and directories"
   run id -u "$SERVICE_USER" >/dev/null 2>&1 || run useradd --system --no-create-home --shell /usr/sbin/nologin "$SERVICE_USER"
   run mkdir -p "$INSTALL_DIR" "$DATA_DIR" "$LOG_DIR/jobs"
-  run tar -xzf "$tmp/$archive" -C "$INSTALL_DIR"
+  run tar -xzf "$TMP_DIR/$archive" -C "$INSTALL_DIR"
   run chown -R "$SERVICE_USER:$SERVICE_USER" "$INSTALL_DIR" "$DATA_DIR" "$LOG_DIR"
 
   local token=""
