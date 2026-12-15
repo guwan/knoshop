@@ -345,6 +345,11 @@ pub async fn update_server(
         .store
         .get_server(&id)?
         .ok_or_else(|| AppError::not_found("server not found"))?;
+    if existing.id == "local" {
+        return Err(AppError::bad_request(
+            "built-in local server cannot be modified",
+        ));
+    }
     let secret_enc = match &body.secret {
         Some(secret) if !secret.is_empty() => Some(state.secret_box.encrypt(secret)?),
         _ => existing.secret_enc.clone(),

@@ -110,6 +110,12 @@ impl Store {
         conn.pragma_update(None, "foreign_keys", "ON")?;
         conn.pragma_update(None, "busy_timeout", 5000)?;
         conn.execute_batch(DDL)?;
+        // 内置本机服务器：随存储初始化自动存在，无需手动添加。
+        conn.execute(
+            "INSERT OR IGNORE INTO server (id, name, kind, host, port, username, auth_type, secret_enc, sudo_mode, host_key_fp, tags, created_at)
+             VALUES ('local', '本机', 'local', '127.0.0.1', 0, '', 'none', NULL, 'nopasswd', NULL, '[]', ?1)",
+            params![now_iso()],
+        )?;
         Ok(Self {
             conn: Mutex::new(conn),
         })
@@ -220,7 +226,9 @@ impl Store {
 
     pub fn list_servers(&self) -> AppResult<Vec<ServerInfo>> {
         let conn = self.conn.lock().unwrap();
-        let mut stmt = conn.prepare("SELECT * FROM server ORDER BY created_at DESC")?;
+        let mut stmt = conn.prepare(
+            "SELECT * FROM server ORDER BY CASE WHEN kind = 'local' THEN 0 ELSE 1 END, created_at DESC",
+        )?;
         let rows: Vec<ServerRow> = stmt
             .query_map([], map_server)?
             .collect::<Result<Vec<_>, _>>()?;
