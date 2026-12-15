@@ -160,7 +160,8 @@ do_tarball_install() {
   case "$key" in
     # Temurin 官方 API：按特性版本号解析最新 GA 二进制（跟随小版本更新）
     java) url="${source}/latest/${version}/ga/linux/${arch}/jdk/hotspot/normal/eclipse" ;;
-    *) url="${source}/dist/v${version}/node-v${version}-linux-${arch}.tar.xz" ;;
+    # source 即发行版根（https://nodejs.org/dist），其下直接是 v<版本>/ 归档
+    *) url="${source}/v${version}/node-v${version}-linux-${arch}.tar.xz" ;;
   esac
 
   local tmp
