@@ -71,6 +71,23 @@ run_cmd() {
   fi
 }
 
+# 网络类命令必须有超时，否则 npm/apt/curl 卡住会让作业永远停在某个步骤。
+# 有 GNU timeout 时硬超时；没有时退化为直接执行（再由各命令自身的超时参数兜底）。
+run_cmd_timeout() {
+  local seconds="$1"
+  shift
+  if [ "$DRY_RUN" = "1" ]; then
+    log_info "[dry-run] $*"
+    return 0
+  fi
+  log_info "exec (timeout ${seconds}s): $*"
+  if command -v timeout >/dev/null 2>&1; then
+    timeout --kill-after=10s "${seconds}s" "$@"
+  else
+    "$@"
+  fi
+}
+
 backup_file() {
   local path="$1"
   if [ -e "$path" ] && [ "$DRY_RUN" != "1" ]; then
@@ -106,8 +123,8 @@ do_apt_install() {
     candidate="$(apt-cache policy "$package" 2>/dev/null | awk '/Candidate:/{print $2}')"
     log_info "apt candidate for $package: ${candidate:-none}"
   fi
-  run_cmd apt-get update -y
-  run_cmd apt-get install -y --no-install-recommends "$package"
+  run_cmd_timeout 600 apt-get update -y || die_step "$key" "apt-get update failed or timed out (600s)" 14
+  run_cmd_timeout 900 apt-get install -y --no-install-recommends "$package" || die_step "$key" "apt-get install $package failed or timed out (900s)" 14
   step_end "$key" ok
 }
 
@@ -124,7 +141,14 @@ do_npm_global() {
   if ! command -v npm >/dev/null 2>&1; then
     die_step "$key" "npm is required to install $binary (install node first)" 14
   fi
-  run_cmd npm install -g "$binary"
+  # npm 拉包可能很慢；先打日志，再限制重试/超时，避免作业静默挂死。
+  # 官方源超时后自动回退 npmmirror，兼顾国内网络。
+  log_info "installing $binary via npm registry (this may take a while)"
+  if ! run_cmd_timeout 180 npm install -g --fetch-retries=1 --fetch-timeout=30000 "$binary"; then
+    log_warn "npm 官方源安装 $binary 失败或超时，尝试 npmmirror 镜像"
+    run_cmd_timeout 180 npm install -g --registry=https://registry.npmmirror.com --fetch-retries=1 --fetch-timeout=30000 "$binary" \
+      || die_step "$key" "npm install -g $binary failed or timed out (official + npmmirror)" 14
+  fi
   step_end "$key" ok
 }
 
@@ -169,7 +193,8 @@ do_tarball_install() {
   local tmp="$KSHOP_TMP_DIR"
   trap 'rm -rf -- "$KSHOP_TMP_DIR"' RETURN
   log_info "downloading $url"
-  run_cmd curl -fsSL "$url" -o "$tmp/package.tar"
+  run_cmd_timeout 600 curl -fsSL --connect-timeout 20 --max-time 540 "$url" -o "$tmp/package.tar" \
+    || die_step "$key" "download failed or timed out: $url" 14
 
   if [ "$DRY_RUN" != "1" ]; then
     backup_file "/usr/local/${key}-${version}"
