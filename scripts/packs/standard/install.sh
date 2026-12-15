@@ -105,7 +105,10 @@ do_tarball_install() {
   local arch
   version="$(plan_item "$key" version)"
   source="$(plan_item "$key" source)"
-  arch="$KSHOP_ARCH"
+  case "$KSHOP_ARCH" in
+    x86_64) arch="x64" ;;
+    *) arch="$KSHOP_ARCH" ;;
+  esac
   step_begin "$key" "$label"
 
   if [ -z "$version" ] || [ -z "$source" ]; then
@@ -121,9 +124,11 @@ do_tarball_install() {
     log_warn "$binary exists but version differs: $current"
   fi
 
-  local url="${source}/dist/v${version}/node-v${version}-linux-${arch}.tar.xz"
+  local url
   case "$key" in
-    java) url="${source}/jdk-${version}/jdk-${version}_linux-${arch}.tar.gz" ;;
+    # Temurin 官方 API：按特性版本号解析最新 GA 二进制（跟随小版本更新）
+    java) url="${source}/latest/${version}/ga/linux/${arch}/jdk/hotspot/normal/eclipse" ;;
+    *) url="${source}/dist/v${version}/node-v${version}-linux-${arch}.tar.xz" ;;
   esac
 
   local tmp
@@ -146,10 +151,32 @@ do_tarball_install() {
   step_end "$key" ok
 }
 
+# 按 plan 中 item 的 method 分发：apt | tarball | bundled
+install_item() {
+  local key="$1"
+  local label="$2"
+  local binary="$3"
+  local method
+  method="$(plan_item "$key" method)"
+  case "$method" in
+    apt) do_apt_install "$key" "$label" "$(plan_item "$key" package)" "$binary" ;;
+    tarball) do_tarball_install "$key" "$label" "$binary" ;;
+    *)
+      if command -v "$binary" >/dev/null 2>&1; then
+        log_info "$key ($method) already available; skipped"
+        step_begin "$key" "$label"
+        step_end "$key" skip
+      else
+        die_step "$key" "$key not found (method: $method)" 14
+      fi
+      ;;
+  esac
+}
+
 main() {
   do_check_os
-  do_apt_install nginx "安装 nginx" "$(plan_item nginx package)" nginx
-  do_tarball_install node "安装 Node.js" node
+  install_item nginx "安装 nginx" nginx
+  install_item node "安装 Node.js" node
   step_begin s3 "安装 npm"
   if command -v npm >/dev/null 2>&1; then
     log_info "npm is bundled with Node.js; skipped"
@@ -157,8 +184,8 @@ main() {
   else
     die_step s3 "npm not found after Node.js installation" 14
   fi
-  do_tarball_install java "安装 Java (Temurin)" java
-  do_apt_install git "安装 git" "$(plan_item git package)" git
+  install_item java "安装 Java (Temurin)" java
+  install_item git "安装 git" git
   log_info "standard pack installation finished"
 }
 

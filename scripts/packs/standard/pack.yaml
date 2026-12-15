@@ -7,14 +7,30 @@ os:
 items:
   - key: nginx
     required: true
+    defaults:
+      method: apt
+      package: nginx
   - key: node
     required: true
+    defaults:
+      method: tarball
+      version: "22.14.0"
+      source: "https://nodejs.org/dist"
   - key: npm
     required: true
+    defaults:
+      method: bundled
   - key: java
     required: true
+    defaults:
+      method: tarball
+      version: "21"
+      source: "https://api.adoptium.net/v3/binary"
   - key: git
     required: true
+    defaults:
+      method: apt
+      package: git
 script:
   install: install.sh
   verify: verify.sh

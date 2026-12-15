@@ -77,6 +77,10 @@ impl Resolver {
                             return Ok(cached);
                         }
                     }
+                    // 中台不可达且无历史快照：降级到内嵌清单的离线计划
+                    if let Some(manifest) = crate::core::local_packs::find(pack_code) {
+                        return Ok(crate::core::local_packs::resolve_local(&manifest, fingerprint));
+                    }
                 }
                 Err(error)
             }
@@ -156,13 +160,11 @@ impl Resolver {
     pub async fn list_packs(&self, config: &AppConfig) -> Vec<PackInfo> {
         let base = match reqwest::Url::parse(&config.catalog.base_url) {
             Ok(base) => base,
-            Err(_) => {
-                return vec![fallback_pack()];
-            }
+            Err(_) => return crate::core::local_packs::pack_infos(),
         };
         let url = match base.join("/api/v1/packs") {
             Ok(url) => url,
-            Err(_) => return vec![fallback_pack()],
+            Err(_) => return crate::core::local_packs::pack_infos(),
         };
         let response = self
             .http
@@ -175,8 +177,8 @@ impl Resolver {
             Ok(response) if response.status().is_success() => response
                 .json::<Vec<PackInfo>>()
                 .await
-                .unwrap_or_else(|_| vec![fallback_pack()]),
-            _ => vec![fallback_pack()],
+                .unwrap_or_else(|_| crate::core::local_packs::pack_infos()),
+            _ => crate::core::local_packs::pack_infos(),
         }
     }
 
@@ -199,13 +201,5 @@ impl Resolver {
             pack_code.to_lowercase(),
             suffix.join(",")
         )
-    }
-}
-
-fn fallback_pack() -> PackInfo {
-    PackInfo {
-        code: "standard".into(),
-        name: "标准 Web 服务包".into(),
-        description: Some("nginx + node + npm + java + git".into()),
     }
 }

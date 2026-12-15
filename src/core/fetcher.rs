@@ -12,6 +12,15 @@ pub async fn download(
     dest_dir: &Path,
     file_name: &str,
 ) -> AppResult<PathBuf> {
+    // 内嵌脚本（离线计划 repo=local）：内容编译进二进制，直接落盘，不经过供应链下载。
+    if script.repo == "local" {
+        let content = crate::core::local_packs::script_content(&script.path).ok_or_else(|| {
+            AppError::internal(format!("embedded script not found: {}", script.path))
+        })?;
+        tracing::info!(path = %script.path, "using embedded pack script");
+        return write_script(dest_dir, file_name, content);
+    }
+
     let base = config.scripts.base_url.trim_end_matches('/');
     let url = format!(
         "{}/{}/{}",
@@ -50,9 +59,13 @@ pub async fn download(
         }
     }
 
+    write_script(dest_dir, file_name, &String::from_utf8_lossy(&bytes))
+}
+
+fn write_script(dest_dir: &Path, file_name: &str, content: &str) -> AppResult<PathBuf> {
     std::fs::create_dir_all(dest_dir)?;
     let target = dest_dir.join(file_name);
-    std::fs::write(&target, &bytes)?;
+    std::fs::write(&target, content)?;
     Ok(target)
 }
 
