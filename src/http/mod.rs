@@ -43,6 +43,21 @@ pub fn session_cookie(
     cookie
 }
 
+/// 会话 Cookie 是否加 Secure：按实际对外协议判断。
+/// - 反向代理透传 `X-Forwarded-Proto: https` → Secure
+/// - `server.publicUrl` 配置为 https:// → Secure
+/// - 明文 HTTP 访问（如内网 http://ip:8899）→ 不加 Secure，
+///   否则浏览器拒绝保存 Cookie，登录永远无法保持（手册 §11）
+pub fn is_secure_request(headers: &HeaderMap, config: &crate::config::AppConfig) -> bool {
+    let forwarded_https = headers
+        .get("x-forwarded-proto")
+        .and_then(|v| v.to_str().ok())
+        .and_then(|v| v.split(',').next())
+        .map(|v| v.trim().eq_ignore_ascii_case("https"))
+        .unwrap_or(false);
+    forwarded_https || config.server.public_url.starts_with("https://")
+}
+
 pub fn unauthorized_response(message: &str) -> Response {
     let body = ApiErrorBody {
         code: crate::error::CODE_UNAUTHORIZED.to_string(),

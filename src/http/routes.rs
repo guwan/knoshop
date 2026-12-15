@@ -53,13 +53,14 @@ fn create_session(
 
 fn cookies_response(
     state: &AppState,
+    headers: &HeaderMap,
     session_token: &str,
     csrf: &str,
     body: impl serde::Serialize,
 ) -> Response {
     let config = state.config();
     let max_age = (config.security.session_ttl_hours * 3600) as i64;
-    let secure = !config.dev;
+    let secure = crate::http::is_secure_request(headers, &config);
     let mut response = Json(body).into_response();
     let headers = response.headers_mut();
     headers.append(
@@ -132,6 +133,7 @@ pub async fn setup_init(
         .audit(&body.username, "setup-init", "user", None)?;
     Ok(cookies_response(
         &state,
+        &headers,
         &session_token,
         &csrf,
         &CurrentUser {
@@ -200,6 +202,7 @@ pub async fn login(
     )?;
     Ok(cookies_response(
         &state,
+        &headers,
         &session_token,
         &csrf,
         &CurrentUser {
@@ -217,16 +220,17 @@ pub async fn logout(State(state): State<AppState>, headers: HeaderMap) -> AppRes
     }
     let mut response = Json(serde_json::json!({ "ok": true })).into_response();
     let config = state.config();
+    let secure = crate::http::is_secure_request(&headers, &config);
     let headers_map = response.headers_mut();
     headers_map.append(
         axum::http::header::SET_COOKIE,
-        session_cookie("knoshop_session", "", 0, true, !config.dev)
+        session_cookie("knoshop_session", "", 0, true, secure)
             .parse()
             .unwrap(),
     );
     headers_map.append(
         axum::http::header::SET_COOKIE,
-        session_cookie("knoshop_csrf", "", 0, false, !config.dev)
+        session_cookie("knoshop_csrf", "", 0, false, secure)
             .parse()
             .unwrap(),
     );

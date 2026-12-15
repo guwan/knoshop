@@ -1,7 +1,7 @@
 name: release
 
 # 产物供 scripts/bootstrap/install.sh 消费：
-#   release tag: knoshop-v0.1.1
+#   release tag: knoshop-v0.1.2
 #   assets: knoshop-0.1.1-linux-x64.tar.gz / knoshop-0.1.1-linux-arm64.tar.gz / sha256sums.txt
 # 归档内容：knoshop（二进制）+ assets/web/（Web 控制台静态资源）
 on:
