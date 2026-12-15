@@ -69,7 +69,7 @@ knoshop (Rust, tokio + axum, 单二进制单进程)
 **A. 安装 knoshop 自身**
 
 ```
-curl -fsSL https://raw.githubusercontent.com/guwan/knoshop/main/scripts/bootstrap/install.sh | bash
+curl -fsSL https://raw.githubusercontent.com/guwan/knoshop/main/scripts/bootstrap/install.sh | sudo bash
 ```
 
 `install.sh` 完成：架构识别 → 下载 release 包 → 校验 sha256 → 建用户与目录 → 写 systemd unit → 启动 → 打印访问地址与一次性初始化令牌。

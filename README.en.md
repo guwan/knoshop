@@ -14,8 +14,15 @@ One command installs itself (systemd service, listening on port 8899); the Web c
 Run as root on a Linux host (systemd, curl and openssl are required):
 
 ```bash
-curl -fsSL https://raw.githubusercontent.com/guwan/knoshop/main/scripts/bootstrap/install.sh | bash
+curl -fsSL https://raw.githubusercontent.com/guwan/knoshop/main/scripts/bootstrap/install.sh | sudo bash
 ```
+
+> Note: the installer requires root, so pipe into `sudo bash`. Do not add `-E` (`sudo -E` is ignored with a warning under many Ubuntu configurations, and the script does not need your environment). To pass variables such as `KSHOP_VERSION`, download the script first and run it explicitly:
+>
+> ```bash
+> curl -fsSL https://raw.githubusercontent.com/guwan/knoshop/main/scripts/bootstrap/install.sh -o /tmp/knoshop-install.sh
+> sudo env KSHOP_VERSION=0.1.0 bash /tmp/knoshop-install.sh
+> ```
 
 The installer will: detect the architecture → download the matching binary from GitHub Releases → verify its SHA-256 → create the `knoshop` system user and directories → write a systemd unit → start the service → print the access URL and a one-time initialization token.
 

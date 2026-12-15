@@ -14,8 +14,15 @@
 在 Linux 主机上以 root 执行（需要 systemd、curl、openssl）：
 
 ```bash
-curl -fsSL https://raw.githubusercontent.com/guwan/knoshop/main/scripts/bootstrap/install.sh | bash
+curl -fsSL https://raw.githubusercontent.com/guwan/knoshop/main/scripts/bootstrap/install.sh | sudo bash
 ```
+
+> 说明：安装脚本要求 root，所以在 curl 后面用 `sudo bash`。不要加 `-E`（`sudo -E` 在很多 Ubuntu 配置里会被忽略并报警告，且脚本不需要保留当前用户环境变量）。如果你需要传入 `KSHOP_VERSION` 等变量，推荐先下载再执行：
+>
+> ```bash
+> curl -fsSL https://raw.githubusercontent.com/guwan/knoshop/main/scripts/bootstrap/install.sh -o /tmp/knoshop-install.sh
+> sudo env KSHOP_VERSION=0.1.0 bash /tmp/knoshop-install.sh
+> ```
 
 安装脚本会：识别架构 → 从 GitHub Release 下载对应二进制 → 校验 sha256 → 创建 `knoshop` 系统用户与目录 → 写 systemd unit → 启动服务 → 打印访问地址与一次性初始化令牌。
 
