@@ -4,7 +4,7 @@ set -Eeuo pipefail
 # knoshop 自身安装脚本：架构识别 → 下载 release → 校验 sha256 → 建用户与目录 → 写 systemd → 启动
 # 支持：KSHOP_VERSION、--uninstall、--port、--dry-run
 
-VERSION="${KSHOP_VERSION:-0.1.12}"
+VERSION="${KSHOP_VERSION:-0.1.13}"
 PORT="8899"
 UNINSTALL=0
 DRY_RUN=0
@@ -90,6 +90,18 @@ do_install() {
   run tar -xzf "$TMP_DIR/$archive" -C "$INSTALL_DIR"
   run chown -R "$SERVICE_USER:$SERVICE_USER" "$INSTALL_DIR" "$DATA_DIR" "$LOG_DIR"
 
+  # 服务作业（服务包安装/应用部署/nginx 配置）需要 root 权限，为服务用户
+  # 开免密 sudo（knoshop 以专用系统用户运行，不出现在登录口令面）。
+  # 若不接受可改 systemd 单元 User=root，随后删除本文件。
+  log "configuring passwordless sudo for $SERVICE_USER"
+  run command -v sudo >/dev/null 2>&1 || run apt-get install -y sudo
+  local sudoers="/etc/sudoers.d/knoshop"
+  if [ "$DRY_RUN" -eq 0 ]; then
+    echo "$SERVICE_USER ALL=(ALL) NOPASSWD:ALL" > "$sudoers"
+    chmod 440 "$sudoers"
+    visudo -c -f "$sudoers" >/dev/null || { rm -f "$sudoers"; die "sudoers validation failed"; }
+  fi
+
   local token=""
   if [ "$DRY_RUN" -eq 0 ]; then
     token="$(openssl rand -hex 24 2>/dev/null || tr -dc 'a-f0-9' </dev/urandom | head -c 48)"
@@ -116,9 +128,9 @@ Environment=KSHOP_ASSETS_DIR=$INSTALL_DIR/assets/web
 ExecStart=$INSTALL_DIR/knoshop serve --host 0.0.0.0 --port $PORT
 Restart=on-failure
 RestartSec=3
-NoNewPrivileges=true
-ProtectSystem=strict
-ReadWritePaths=$DATA_DIR $LOG_DIR
+# 注：不加 NoNewPrivileges/ProtectSystem 等沙箱限制——
+# 服务作业需通过 sudo 提权写 /app、/usr/local、/etc/nginx 等系统路径，
+# 这些选项会静默阻断提权与写入（表现为作业莫名失败）。
 
 [Install]
 WantedBy=multi-user.target
