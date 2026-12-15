@@ -82,6 +82,7 @@ impl Resolver {
                         return Ok(crate::core::local_packs::resolve_local(
                             &manifest,
                             fingerprint,
+                            overrides,
                         ));
                     }
                 }

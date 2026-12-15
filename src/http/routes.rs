@@ -625,7 +625,7 @@ fn deploy_row_from_body(
             .unwrap_or(&format!("/app/{}", body.name))
             .to_string(),
         log_path: if backend {
-            or_default(&body.log_path, "/var/backend/logs")
+            or_default(&body.log_path, &format!("/var/backend/logs/{}", body.name))
         } else {
             String::new()
         },
@@ -635,17 +635,18 @@ fn deploy_row_from_body(
             String::new()
         },
         spring_profile: if backend {
-            or_default(&body.spring_profile, "dev,local")
+            or_default(&body.spring_profile, "prod")
         } else {
             String::new()
         },
+        // 留空 = 脚本不追加 -Xms/-Xmx，由 JVM 默认值决定
         jvm_xms: if backend {
-            or_default(&body.jvm_xms, "256m")
+            or_default(&body.jvm_xms, "")
         } else {
             String::new()
         },
         jvm_xmx: if backend {
-            or_default(&body.jvm_xmx, "1024m")
+            or_default(&body.jvm_xmx, "")
         } else {
             String::new()
         },

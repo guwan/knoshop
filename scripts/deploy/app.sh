@@ -125,7 +125,7 @@ do_start() {
         export SPRING_CONFIG_IMPORT="${import_items[*]}"
     fi
 
-    local profile="${KSHOP_DEPLOY_SPRING_PROFILE:-dev}"
+    local profile="${KSHOP_DEPLOY_SPRING_PROFILE:-prod}"
     log "启动命令: java ${jvm_memory} ${KSHOP_DEPLOY_JVM_EXTRA_OPTS:-} -Dspring.profiles.active=${profile} -jar ${APP}.jar"
     nohup "$java_bin" ${jvm_memory} ${KSHOP_DEPLOY_JVM_EXTRA_OPTS:-} \
         "-Dspring.profiles.active=${profile}" \

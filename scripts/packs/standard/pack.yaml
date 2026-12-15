@@ -1,6 +1,6 @@
 code: standard
 name: 标准 Web 服务包
-description: nginx + node + npm + java + git
+description: nginx + node + java + git + pnpm + postgresql + mysql + mariadb + redis
 os:
   family: [ubuntu, debian]
   minVersion: "22.04"
@@ -10,6 +10,7 @@ items:
     defaults:
       method: apt
       package: nginx
+      version: latest
   - key: node
     required: true
     defaults:
@@ -20,6 +21,10 @@ items:
     required: true
     defaults:
       method: bundled
+  - key: pnpm
+    required: true
+    defaults:
+      method: npm_global
   - key: java
     required: true
     defaults:
@@ -31,6 +36,31 @@ items:
     defaults:
       method: apt
       package: git
+      version: latest
+  - key: postgresql
+    required: false
+    defaults:
+      method: apt
+      package: postgresql
+      version: latest
+  - key: mysql
+    required: false
+    defaults:
+      method: apt
+      package: mysql-server
+      version: latest
+  - key: mariadb
+    required: false
+    defaults:
+      method: apt
+      package: mariadb-server
+      version: latest
+  - key: redis
+    required: false
+    defaults:
+      method: apt
+      package: redis-server
+      version: latest
 script:
   install: install.sh
   verify: verify.sh

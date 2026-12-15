@@ -91,8 +91,30 @@ do_apt_install() {
     step_end "$key" skip
     return
   fi
+  if [ "$DRY_RUN" != "1" ]; then
+    local candidate
+    candidate="$(apt-cache policy "$package" 2>/dev/null | awk '/Candidate:/{print $2}')"
+    log_info "apt candidate for $package: ${candidate:-none}"
+  fi
   run_cmd apt-get update -y
   run_cmd apt-get install -y --no-install-recommends "$package"
+  step_end "$key" ok
+}
+
+do_npm_global() {
+  local key="$1"
+  local label="$2"
+  local binary="$3"
+  step_begin "$key" "$label"
+  if command -v "$binary" >/dev/null 2>&1 && [ "$FORCE" != "1" ]; then
+    log_info "$binary already installed; skipped"
+    step_end "$key" skip
+    return
+  fi
+  if ! command -v npm >/dev/null 2>&1; then
+    die_step "$key" "npm is required to install $binary (install node first)" 14
+  fi
+  run_cmd npm install -g "$binary"
   step_end "$key" ok
 }
 
@@ -151,7 +173,7 @@ do_tarball_install() {
   step_end "$key" ok
 }
 
-# 按 plan 中 item 的 method 分发：apt | tarball | bundled
+# 按 plan 中 item 的 method 分发：apt | tarball | npm_global | bundled
 install_item() {
   local key="$1"
   local label="$2"
@@ -161,6 +183,7 @@ install_item() {
   case "$method" in
     apt) do_apt_install "$key" "$label" "$(plan_item "$key" package)" "$binary" ;;
     tarball) do_tarball_install "$key" "$label" "$binary" ;;
+    npm_global) do_npm_global "$key" "$label" "$binary" ;;
     *)
       if command -v "$binary" >/dev/null 2>&1; then
         log_info "$key ($method) already available; skipped"
@@ -177,15 +200,14 @@ main() {
   do_check_os
   install_item nginx "安装 nginx" nginx
   install_item node "安装 Node.js" node
-  step_begin s3 "安装 npm"
-  if command -v npm >/dev/null 2>&1; then
-    log_info "npm is bundled with Node.js; skipped"
-    step_end s3 skip
-  else
-    die_step s3 "npm not found after Node.js installation" 14
-  fi
+  install_item npm "安装 npm" npm
+  install_item pnpm "安装 pnpm" pnpm
   install_item java "安装 Java (Temurin)" java
   install_item git "安装 git" git
+  install_item postgresql "安装 PostgreSQL" psql
+  install_item mysql "安装 MySQL" mysql
+  install_item mariadb "安装 MariaDB" mariadbd
+  install_item redis "安装 Redis" redis-server
   log_info "standard pack installation finished"
 }
 

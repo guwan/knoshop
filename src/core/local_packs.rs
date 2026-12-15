@@ -102,19 +102,33 @@ fn yaml_str(value: Option<&serde_yaml::Value>) -> String {
     }
 }
 
-/// 由内嵌清单生成离线解析计划（版本/来源来自 pack.yaml 的 defaults）。
-pub fn resolve_local(manifest: &PackManifest, fingerprint: &OsFingerprint) -> ResolveResponse {
+/// 由内嵌清单生成离线解析计划（版本/来源来自 pack.yaml 的 defaults，
+/// 可被 overrides 覆盖：键为 `<item>.<field>`，如 `java.version=17`）。
+pub fn resolve_local(
+    manifest: &PackManifest,
+    fingerprint: &OsFingerprint,
+    overrides: &std::collections::HashMap<String, String>,
+) -> ResolveResponse {
+    let override_for = |key: &str, field: &str| -> Option<String> {
+        overrides
+            .get(&format!("{key}.{field}"))
+            .map(|value| value.trim().to_string())
+            .filter(|value| !value.is_empty())
+    };
     let items = manifest
         .items
         .iter()
         .map(|item| {
-            let get = |field: &str| yaml_str(item.defaults.get(field));
+            let get = |field: &str| -> String {
+                override_for(&item.key, field).unwrap_or_else(|| yaml_str(item.defaults.get(field)))
+            };
             ResolvedItem {
                 key: item.key.clone(),
                 version: get("version"),
                 method: match get("method").as_str() {
                     "tarball" => "tarball",
                     "bundled" => "bundled",
+                    "npm_global" => "npm_global",
                     _ => "apt",
                 }
                 .to_string(),
