@@ -219,6 +219,31 @@ pub struct PackSummary {
     pub items: Vec<ResolvedItem>,
     #[serde(skip_serializing_if = "Option::is_none")]
     pub unresolved: Option<bool>,
+    /// 用户自定义包（可编辑/删除）；内置包仅可复制
+    #[serde(default)]
+    pub custom: bool,
+    #[serde(rename = "customId", skip_serializing_if = "Option::is_none")]
+    pub custom_id: Option<String>,
+}
+
+#[derive(Debug, Clone, Serialize)]
+pub struct CustomPackInfo {
+    pub id: String,
+    pub code: String,
+    pub name: String,
+    #[serde(skip_serializing_if = "Option::is_none")]
+    pub description: Option<String>,
+    pub yaml: String,
+    #[serde(rename = "createdAt")]
+    pub created_at: String,
+    #[serde(rename = "updatedAt")]
+    pub updated_at: String,
+}
+
+#[derive(Debug, Clone, Deserialize)]
+pub struct SaveCustomPackRequest {
+    pub code: String,
+    pub yaml: String,
 }
 
 #[derive(Debug, Clone, Serialize)]

@@ -77,7 +77,14 @@ impl Resolver {
                             return Ok(cached);
                         }
                     }
-                    // 中台不可达且无历史快照：降级到内嵌清单的离线计划
+                    // 中台不可达且无历史快照：先试用户自定义包，再降级到内嵌清单
+                    if let Ok(Some(custom)) = self.store.get_custom_pack_by_code(pack_code) {
+                        return crate::core::local_packs::resolve_custom(
+                            &custom.yaml,
+                            fingerprint,
+                            overrides,
+                        );
+                    }
                     if let Some(manifest) = crate::core::local_packs::find(pack_code) {
                         return Ok(crate::core::local_packs::resolve_local(
                             &manifest,
@@ -161,14 +168,53 @@ impl Resolver {
             .map_err(|e| AppError::internal(format!("invalid resolve payload: {e}")))
     }
 
+    /// 自定义包 + （在线包 或 内置包），按 code 去重（自定义 > 在线 > 内置）。
     pub async fn list_packs(&self, config: &AppConfig) -> Vec<PackInfo> {
+        let mut result: Vec<PackInfo> = Vec::new();
+        let mut seen: std::collections::HashSet<String> = std::collections::HashSet::new();
+        let push = |pack: PackInfo,
+                    result: &mut Vec<PackInfo>,
+                    seen: &mut std::collections::HashSet<String>| {
+            if seen.insert(pack.code.clone()) {
+                result.push(pack);
+            }
+        };
+
+        if let Ok(customs) = self.store.list_custom_packs() {
+            for row in customs {
+                if let Ok(manifest) = crate::core::local_packs::parse_manifest(&row.yaml) {
+                    push(
+                        PackInfo {
+                            code: manifest.code,
+                            name: manifest.name,
+                            description: (!manifest.description.is_empty())
+                                .then_some(manifest.description),
+                        },
+                        &mut result,
+                        &mut seen,
+                    );
+                }
+            }
+        }
+
+        let online = self.list_online_packs(config).await;
+        for pack in online {
+            push(pack, &mut result, &mut seen);
+        }
+        for pack in crate::core::local_packs::pack_infos() {
+            push(pack, &mut result, &mut seen);
+        }
+        result
+    }
+
+    async fn list_online_packs(&self, config: &AppConfig) -> Vec<PackInfo> {
         let base = match reqwest::Url::parse(&config.catalog.base_url) {
             Ok(base) => base,
-            Err(_) => return crate::core::local_packs::pack_infos(),
+            Err(_) => return Vec::new(),
         };
         let url = match base.join("/api/v1/packs") {
             Ok(url) => url,
-            Err(_) => return crate::core::local_packs::pack_infos(),
+            Err(_) => return Vec::new(),
         };
         let response = self
             .http
@@ -178,11 +224,10 @@ impl Resolver {
             .send()
             .await;
         match response {
-            Ok(response) if response.status().is_success() => response
-                .json::<Vec<PackInfo>>()
-                .await
-                .unwrap_or_else(|_| crate::core::local_packs::pack_infos()),
-            _ => crate::core::local_packs::pack_infos(),
+            Ok(response) if response.status().is_success() => {
+                response.json::<Vec<PackInfo>>().await.unwrap_or_default()
+            }
+            _ => Vec::new(),
         }
     }
 

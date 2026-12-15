@@ -187,6 +187,13 @@ pub fn build_router(state: AppState) -> Router {
         // packs
         .route("/api/packs", get(routes::list_packs))
         .route("/api/packs/{code}", get(routes::pack_detail))
+        .route("/api/packs/{code}/yaml", get(routes::pack_yaml))
+        .route("/api/packs/custom", post(routes::save_custom_pack))
+        .route("/api/packs/custom/list", get(routes::list_custom_packs))
+        .route(
+            "/api/packs/custom/{id}",
+            axum::routing::delete(routes::delete_custom_pack),
+        )
         // jobs
         .route("/api/jobs", get(routes::list_jobs).post(routes::create_job))
         .route("/api/jobs/{id}", get(routes::get_job))

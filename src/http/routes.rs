@@ -2,9 +2,10 @@
 
 use crate::config::AppConfig;
 use crate::contracts::{
-    CreateDeployAppRequest, CreateJobRequest, CreateServerRequest, CurrentUser,
+    CreateDeployAppRequest, CreateJobRequest, CreateServerRequest, CurrentUser, CustomPackInfo,
     DeployActionRequest, DeployAppInfo, DeployAppStatus, JobInfo, LogEvent, OsFingerprint,
-    PackDetail, PackSummary, ServerInfo, SetupStatus, SystemInfo, TestServerResult,
+    PackDetail, PackSummary, SaveCustomPackRequest, ServerInfo, SetupStatus, SystemInfo,
+    TestServerResult,
 };
 use crate::core::deploy;
 use crate::core::job::local_fingerprint;
@@ -473,8 +474,15 @@ pub async fn list_packs(
     let fingerprint = fingerprint_for(&state, &server_id)?;
     let config = state.config();
     let packs = state.resolver.list_packs(&config).await;
+    let custom_map: HashMap<String, String> = state
+        .store
+        .list_custom_packs()?
+        .into_iter()
+        .map(|row| (row.code, row.id))
+        .collect();
     let mut result = Vec::with_capacity(packs.len());
     for pack in packs {
+        let custom_id = custom_map.get(&pack.code).cloned();
         match state
             .resolver
             .resolve(&config, &fingerprint, &pack.code, &HashMap::new())
@@ -486,6 +494,8 @@ pub async fn list_packs(
                 description: pack.description.or(resolved.pack.description),
                 items: resolved.items,
                 unresolved: None,
+                custom: custom_id.is_some(),
+                custom_id,
             }),
             Err(_) => result.push(PackSummary {
                 code: pack.code,
@@ -493,10 +503,135 @@ pub async fn list_packs(
                 description: pack.description,
                 items: Vec::new(),
                 unresolved: Some(true),
+                custom: custom_id.is_some(),
+                custom_id,
             }),
         }
     }
     Ok(Json(result))
+}
+
+// ---------- custom packs（复制/编辑服务包；内置包只读） ----------
+
+fn custom_pack_info(row: &crate::store::CustomPackRow) -> CustomPackInfo {
+    let (name, description) = crate::core::local_packs::parse_manifest(&row.yaml)
+        .map(|manifest| (manifest.name, manifest.description))
+        .unwrap_or_else(|_| (row.code.clone(), String::new()));
+    CustomPackInfo {
+        id: row.id.clone(),
+        code: row.code.clone(),
+        name,
+        description: (!description.is_empty()).then_some(description),
+        yaml: row.yaml.clone(),
+        created_at: row.created_at.clone(),
+        updated_at: row.updated_at.clone(),
+    }
+}
+
+pub async fn list_custom_packs(
+    State(state): State<AppState>,
+    Extension(user): Extension<Option<CurrentUser>>,
+) -> AppResult<Json<Vec<CustomPackInfo>>> {
+    require_user(&user)?;
+    Ok(Json(
+        state
+            .store
+            .list_custom_packs()?
+            .iter()
+            .map(custom_pack_info)
+            .collect(),
+    ))
+}
+
+pub async fn save_custom_pack(
+    State(state): State<AppState>,
+    Extension(user): Extension<Option<CurrentUser>>,
+    Json(body): Json<SaveCustomPackRequest>,
+) -> AppResult<Json<CustomPackInfo>> {
+    let actor = require_user(&user)?;
+    let code = body.code.trim().to_lowercase();
+    if !code
+        .chars()
+        .all(|c| c.is_ascii_lowercase() || c.is_ascii_digit() || c == '-' || c == '_')
+        || code.is_empty()
+    {
+        return Err(AppError::validation(
+            "code 只允许小写字母/数字/连字符/下划线",
+        ));
+    }
+    let manifest = crate::core::local_packs::parse_manifest(&body.yaml)?;
+    if manifest.code != code {
+        return Err(AppError::validation("yaml 中的 code 与表单 code 不一致"));
+    }
+    if crate::core::local_packs::find(&code).is_some() {
+        return Err(AppError::validation(
+            "与内置服务包 code 冲突，内置包不可覆盖",
+        ));
+    }
+    let existing = state.store.get_custom_pack_by_code(&code)?;
+    let now = crate::store::now_iso();
+    let action;
+    let row = match existing {
+        Some(mut row) => {
+            row.yaml = body.yaml.clone();
+            row.updated_at = now.clone();
+            state.store.update_custom_pack(&row)?;
+            action = "update-custom-pack";
+            row
+        }
+        None => {
+            let row = crate::store::CustomPackRow {
+                id: uuid::Uuid::now_v7().to_string(),
+                code: code.clone(),
+                yaml: body.yaml.clone(),
+                created_at: now.clone(),
+                updated_at: now.clone(),
+            };
+            state.store.insert_custom_pack(&row)?;
+            action = "create-custom-pack";
+            row
+        }
+    };
+    state
+        .store
+        .audit(&actor.username, action, &row.id, Some(&code))?;
+    Ok(Json(custom_pack_info(&row)))
+}
+
+pub async fn delete_custom_pack(
+    State(state): State<AppState>,
+    Extension(user): Extension<Option<CurrentUser>>,
+    Path(id): Path<String>,
+) -> AppResult<Json<serde_json::Value>> {
+    let actor = require_user(&user)?;
+    let existing = state
+        .store
+        .get_custom_pack(&id)?
+        .ok_or_else(|| AppError::not_found("custom pack not found"))?;
+    state.store.delete_custom_pack(&id)?;
+    state.store.audit(
+        &actor.username,
+        "delete-custom-pack",
+        &id,
+        Some(&existing.code),
+    )?;
+    Ok(Json(serde_json::json!({ "ok": true })))
+}
+
+/// 包清单 YAML：内置包导出原文（供复制），自定义包返回存储内容。
+pub async fn pack_yaml(
+    State(state): State<AppState>,
+    Extension(user): Extension<Option<CurrentUser>>,
+    Path(code): Path<String>,
+) -> AppResult<Json<serde_json::Value>> {
+    require_user(&user)?;
+    if let Some(custom) = state.store.get_custom_pack_by_code(&code)? {
+        return Ok(Json(serde_json::json!({ "yaml": custom.yaml })));
+    }
+    if let Some(raw) = crate::core::local_packs::builtin_yaml(&code) {
+        return Ok(Json(serde_json::json!({ "yaml": raw })));
+    }
+    Err(AppError::not_found("pack not found"))
 }
 
 pub async fn pack_detail(

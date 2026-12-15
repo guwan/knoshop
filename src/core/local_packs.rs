@@ -2,6 +2,7 @@
 //!
 //! 清单与脚本均 `include_str!` 编译进二进制（同 deploy.rs 的 app.sh），
 //! knoshop 单独安装即可完成服务包解析与安装，不依赖在线中台。
+//! 用户自定义包（复制/编辑）解析 YAML 后复用内置 standard 安装脚本。
 
 use crate::contracts::{
     OsFingerprint, OsMatch, PackInfo, ResolveResponse, ResolvedItem, ResolvedScript,
@@ -58,12 +59,12 @@ pub struct ManifestScript {
 pub fn manifests() -> Vec<PackManifest> {
     PACK_MANIFESTS
         .iter()
-        .filter_map(|(code, raw)| {
+        .map(|(code, raw)| {
             let manifest: PackManifest = serde_yaml::from_str(raw).unwrap_or_else(|error| {
                 tracing::error!(pack = code, error = %error, "embedded pack manifest invalid");
                 panic!("embedded pack manifest invalid: {code}");
             });
-            Some(manifest)
+            manifest
         })
         .collect()
 }
@@ -93,6 +94,25 @@ pub fn script_content(path: &str) -> Option<&'static str> {
         .map(|(_, content)| *content)
 }
 
+/// 内置包清单原文（供前端“复制服务包”使用）。
+pub fn builtin_yaml(code: &str) -> Option<&'static str> {
+    PACK_MANIFESTS
+        .iter()
+        .find(|(known, _)| *known == code)
+        .map(|(_, raw)| *raw)
+}
+
+/// 内置 standard 安装脚本路径：自定义包统一复用该脚本（按 plan 中的 method 分发）。
+pub fn standard_install_path() -> &'static str {
+    "packs/standard/install.sh"
+}
+
+/// 解析用户自定义包 YAML（结构解析；唯一性校验由调用方完成）。
+pub fn parse_manifest(yaml: &str) -> Result<PackManifest, crate::error::AppError> {
+    serde_yaml::from_str::<PackManifest>(yaml)
+        .map_err(|error| crate::error::AppError::validation(format!("pack yaml invalid: {error}")))
+}
+
 fn yaml_str(value: Option<&serde_yaml::Value>) -> String {
     match value {
         Some(serde_yaml::Value::String(text)) => text.clone(),
@@ -102,12 +122,37 @@ fn yaml_str(value: Option<&serde_yaml::Value>) -> String {
     }
 }
 
-/// 由内嵌清单生成离线解析计划（版本/来源来自 pack.yaml 的 defaults，
+/// 由内嵌清单生成离线解析计划（版本/来源来自 defaults，
 /// 可被 overrides 覆盖：键为 `<item>.<field>`，如 `java.version=17`）。
 pub fn resolve_local(
     manifest: &PackManifest,
     fingerprint: &OsFingerprint,
     overrides: &std::collections::HashMap<String, String>,
+) -> ResolveResponse {
+    let script_path = format!("packs/{}/{}", manifest.code, manifest.script.install);
+    resolve_manifest(manifest, fingerprint, overrides, &script_path)
+}
+
+/// 用户自定义包：解析 YAML 并复用内置 standard 安装脚本。
+pub fn resolve_custom(
+    yaml: &str,
+    fingerprint: &OsFingerprint,
+    overrides: &std::collections::HashMap<String, String>,
+) -> Result<ResolveResponse, crate::error::AppError> {
+    let manifest = parse_manifest(yaml)?;
+    Ok(resolve_manifest(
+        &manifest,
+        fingerprint,
+        overrides,
+        standard_install_path(),
+    ))
+}
+
+fn resolve_manifest(
+    manifest: &PackManifest,
+    fingerprint: &OsFingerprint,
+    overrides: &std::collections::HashMap<String, String>,
+    script_path: &str,
 ) -> ResolveResponse {
     let override_for = |key: &str, field: &str| -> Option<String> {
         overrides
@@ -136,13 +181,12 @@ pub fn resolve_local(
                 package: (!get("package").is_empty()).then(|| get("package")),
                 vendor: None,
                 alternatives: Vec::new(),
-                notes: Some("离线内置计划（无中台解析结果）".into()),
+                notes: Some("离线计划".into()),
             }
         })
         .collect();
 
-    let install_path = format!("packs/{}/{}", manifest.code, manifest.script.install);
-    let sha256 = script_content(&install_path)
+    let sha256 = script_content(script_path)
         .map(|content| hex::encode(Sha256::digest(content.as_bytes())))
         .unwrap_or_default();
 
@@ -164,7 +208,7 @@ pub fn resolve_local(
         script: ResolvedScript {
             repo: "local".into(),
             script_ref: "local".into(),
-            path: install_path,
+            path: script_path.to_string(),
             sha256,
         },
         cached: false,

@@ -167,6 +167,24 @@ export interface PackSummary {
   description?: string;
   items: ResolvedItem[];
   unresolved?: boolean;
+  /** 用户自定义包（可编辑/删除）；内置包仅可复制 */
+  custom?: boolean;
+  customId?: string;
+}
+
+export interface CustomPackInfo {
+  id: string;
+  code: string;
+  name: string;
+  description?: string;
+  yaml: string;
+  createdAt: string;
+  updatedAt: string;
+}
+
+export interface SaveCustomPackRequest {
+  code: string;
+  yaml: string;
 }
 
 export interface PackDetail extends PackSummary {

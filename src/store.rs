@@ -38,6 +38,10 @@ CREATE TABLE IF NOT EXISTS job_log (
 );
 CREATE INDEX IF NOT EXISTS idx_job_log_job ON job_log(job_id);
 CREATE INDEX IF NOT EXISTS idx_job_server ON job(server_id);
+CREATE TABLE IF NOT EXISTS custom_pack (
+  id TEXT PRIMARY KEY, code TEXT NOT NULL UNIQUE,
+  yaml TEXT NOT NULL, created_at TEXT NOT NULL, updated_at TEXT NOT NULL
+);
 CREATE TABLE IF NOT EXISTS setting (key TEXT PRIMARY KEY, value TEXT NOT NULL);
 CREATE TABLE IF NOT EXISTS audit_log (
   id TEXT PRIMARY KEY, actor TEXT NOT NULL, action TEXT NOT NULL, target TEXT NOT NULL,
@@ -92,6 +96,15 @@ pub struct ServerRow {
     pub tags: String,
     pub fingerprint: Option<String>,
     pub created_at: String,
+}
+
+#[derive(Debug, Clone)]
+pub struct CustomPackRow {
+    pub id: String,
+    pub code: String,
+    pub yaml: String,
+    pub created_at: String,
+    pub updated_at: String,
 }
 
 pub struct Store {
@@ -668,6 +681,87 @@ impl Store {
     pub fn delete_deploy_app(&self, id: &str) -> AppResult<()> {
         let conn = self.conn.lock().unwrap();
         conn.execute("DELETE FROM deploy_app WHERE id = ?1", params![id])?;
+        Ok(())
+    }
+
+    // ---------- custom packs（用户复制/编辑的服务包定义，脚本复用内置 standard install.sh） ----------
+
+    pub fn list_custom_packs(&self) -> AppResult<Vec<CustomPackRow>> {
+        let conn = self.conn.lock().unwrap();
+        let mut stmt = conn.prepare("SELECT * FROM custom_pack ORDER BY created_at DESC")?;
+        let rows = stmt
+            .query_map([], |r| {
+                Ok(CustomPackRow {
+                    id: r.get("id")?,
+                    code: r.get("code")?,
+                    yaml: r.get("yaml")?,
+                    created_at: r.get("created_at")?,
+                    updated_at: r.get("updated_at")?,
+                })
+            })?
+            .collect::<Result<Vec<_>, _>>()?;
+        Ok(rows)
+    }
+
+    pub fn get_custom_pack(&self, id: &str) -> AppResult<Option<CustomPackRow>> {
+        let conn = self.conn.lock().unwrap();
+        Ok(conn
+            .query_row(
+                "SELECT * FROM custom_pack WHERE id = ?1",
+                params![id],
+                |r| {
+                    Ok(CustomPackRow {
+                        id: r.get("id")?,
+                        code: r.get("code")?,
+                        yaml: r.get("yaml")?,
+                        created_at: r.get("created_at")?,
+                        updated_at: r.get("updated_at")?,
+                    })
+                },
+            )
+            .optional()?)
+    }
+
+    pub fn get_custom_pack_by_code(&self, code: &str) -> AppResult<Option<CustomPackRow>> {
+        let conn = self.conn.lock().unwrap();
+        Ok(conn
+            .query_row(
+                "SELECT * FROM custom_pack WHERE code = ?1",
+                params![code],
+                |r| {
+                    Ok(CustomPackRow {
+                        id: r.get("id")?,
+                        code: r.get("code")?,
+                        yaml: r.get("yaml")?,
+                        created_at: r.get("created_at")?,
+                        updated_at: r.get("updated_at")?,
+                    })
+                },
+            )
+            .optional()?)
+    }
+
+    pub fn insert_custom_pack(&self, row: &CustomPackRow) -> AppResult<()> {
+        let conn = self.conn.lock().unwrap();
+        conn.execute(
+            "INSERT INTO custom_pack (id, code, yaml, created_at, updated_at) VALUES (?1,?2,?3,?4,?5)",
+            params![row.id, row.code, row.yaml, row.created_at, row.updated_at],
+        )?;
+        Ok(())
+    }
+
+    pub fn update_custom_pack(&self, row: &CustomPackRow) -> AppResult<()> {
+        let conn = self.conn.lock().unwrap();
+        conn.execute(
+            "UPDATE custom_pack SET code=?2, yaml=?3, updated_at=?4 WHERE id=?1",
+            params![row.id, row.code, row.yaml, row.updated_at],
+        )?;
+        Ok(())
+    }
+
+    pub fn delete_custom_pack(&self, id: &str) -> AppResult<()> {
+        let conn = self.conn.lock().unwrap();
+        conn.execute("DELETE FROM custom_pack WHERE id = ?1", params![id])?;
         Ok(())
     }
 
