@@ -101,6 +101,10 @@ impl Ctx {
         );
     }
 
+    pub fn append_result(&self, job_id: &str, json: &str) {
+        let _ = self.store.set_job_result(job_id, json);
+    }
+
     pub fn step_begin(&self, job_id: &str, key: &str, label: &str) {
         let seq = self.store.next_step_seq(job_id).unwrap_or(1);
         let ts = now_iso();
@@ -234,7 +238,7 @@ impl Ctx {
             .ok_or_else(|| AppError::internal("job vanished"))
     }
 
-    fn cleanup_job(&self, job_id: &str) {
+    pub(crate) fn cleanup_job(&self, job_id: &str) {
         self.cancels.lock().unwrap().remove(job_id);
         self.senders.lock().unwrap().remove(job_id);
     }
@@ -341,6 +345,8 @@ impl Ctx {
             plan_path: plan_path.to_string_lossy().to_string(),
             dry_run: false,
             force: false,
+            // 内置服务包脚本使用 bash 语法，固定解释器保证兼容；组件脚本可用每服务器 Shell。
+            shell: "bash".into(),
             extra_env: Default::default(),
         };
         let sink: Arc<dyn RunSink> = Arc::new(CtxSink(self.clone()));
@@ -434,6 +440,9 @@ impl RunSink for CtxSink {
     }
     fn step_end(&self, job_id: &str, key: &str, result: &str) {
         self.0.step_end(job_id, key, result);
+    }
+    fn result_json(&self, job_id: &str, json: &str) {
+        self.0.append_result(job_id, json);
     }
 }
 

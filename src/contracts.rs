@@ -3,7 +3,7 @@
 
 use serde::{Deserialize, Serialize};
 
-#[derive(Debug, Clone, Serialize, Deserialize)]
+#[derive(Debug, Clone, Default, Serialize, Deserialize)]
 pub struct OsFingerprint {
     pub family: String,
     pub version: String,
@@ -424,4 +424,163 @@ pub struct DeployAppStatus {
     pub running: bool,
     #[serde(skip_serializing_if = "Option::is_none")]
     pub pid: Option<i64>,
+}
+
+// ---------- 统一管理组件（运行时 / 系统服务 / Shell / 系统概况） ----------
+// 与 `contracts/ts/index.ts` 一一对应；新增字段视为破坏性变更。
+
+#[derive(Debug, Clone, Copy, PartialEq, Eq, Serialize, Deserialize)]
+#[serde(rename_all = "lowercase")]
+pub enum ComponentCategory {
+    Runtime,
+    Service,
+    Shell,
+}
+
+#[derive(Debug, Clone, Copy, PartialEq, Eq, Serialize, Deserialize)]
+#[serde(rename_all = "kebab-case")]
+pub enum ComponentAction {
+    Probe,
+    Install,
+    Uninstall,
+    SwitchVersion,
+    Start,
+    Stop,
+    Restart,
+    Enable,
+    Disable,
+    AllowPort,
+    DenyIp,
+    BanIp,
+    UnbanIp,
+    SetOption,
+    Select,
+}
+
+impl std::fmt::Display for ComponentAction {
+    fn fmt(&self, f: &mut std::fmt::Formatter<'_>) -> std::fmt::Result {
+        let value = match self {
+            ComponentAction::Probe => "probe",
+            ComponentAction::Install => "install",
+            ComponentAction::Uninstall => "uninstall",
+            ComponentAction::SwitchVersion => "switch-version",
+            ComponentAction::Start => "start",
+            ComponentAction::Stop => "stop",
+            ComponentAction::Restart => "restart",
+            ComponentAction::Enable => "enable",
+            ComponentAction::Disable => "disable",
+            ComponentAction::AllowPort => "allow-port",
+            ComponentAction::DenyIp => "deny-ip",
+            ComponentAction::BanIp => "ban-ip",
+            ComponentAction::UnbanIp => "unban-ip",
+            ComponentAction::SetOption => "set-option",
+            ComponentAction::Select => "select",
+        };
+        f.write_str(value)
+    }
+}
+
+#[derive(Debug, Clone, Serialize, Deserialize)]
+pub struct ConfigOption {
+    pub value: String,
+    pub label: String,
+}
+
+#[derive(Debug, Clone, Serialize, Deserialize)]
+pub struct ComponentConfigField {
+    pub key: String,
+    pub label: String,
+    #[serde(rename = "type")]
+    pub field_type: String,
+    #[serde(default)]
+    pub required: bool,
+    #[serde(default, skip_serializing_if = "Vec::is_empty")]
+    pub options: Vec<ConfigOption>,
+    #[serde(skip_serializing_if = "Option::is_none")]
+    pub placeholder: Option<String>,
+    #[serde(skip_serializing_if = "Option::is_none")]
+    pub help: Option<String>,
+    #[serde(skip_serializing_if = "Option::is_none")]
+    pub default: Option<String>,
+}
+
+#[derive(Debug, Clone, Default, Serialize, Deserialize)]
+pub struct ComponentState {
+    #[serde(default)]
+    pub installed: bool,
+    #[serde(skip_serializing_if = "Option::is_none")]
+    pub version: Option<String>,
+    #[serde(skip_serializing_if = "Option::is_none")]
+    pub path: Option<String>,
+    #[serde(skip_serializing_if = "Option::is_none")]
+    pub running: Option<bool>,
+    #[serde(skip_serializing_if = "Option::is_none")]
+    pub detail: Option<String>,
+    #[serde(skip_serializing_if = "Option::is_none")]
+    pub checked_at: Option<String>,
+    #[serde(skip_serializing_if = "Option::is_none")]
+    pub error: Option<String>,
+}
+
+#[derive(Debug, Clone, Serialize, Deserialize)]
+pub struct ManagedComponent {
+    pub key: String,
+    pub category: ComponentCategory,
+    pub name: String,
+    pub description: String,
+    pub capabilities: Vec<ComponentAction>,
+    pub config_schema: Vec<ComponentConfigField>,
+    pub config: std::collections::HashMap<String, String>,
+    #[serde(skip_serializing_if = "Option::is_none")]
+    pub state: Option<ComponentState>,
+}
+
+#[derive(Debug, Clone, Deserialize)]
+pub struct ComponentActionRequest {
+    pub action: ComponentAction,
+    #[serde(default)]
+    pub params: std::collections::HashMap<String, String>,
+}
+
+#[derive(Debug, Clone, Deserialize)]
+pub struct SaveComponentConfigRequest {
+    pub config: std::collections::HashMap<String, String>,
+}
+
+#[derive(Debug, Clone, Default, Serialize, Deserialize)]
+pub struct ServerOverview {
+    #[serde(rename = "serverId")]
+    pub server_id: String,
+    pub hostname: String,
+    pub os: OsFingerprint,
+    #[serde(rename = "knoshopVersion", skip_serializing_if = "Option::is_none")]
+    pub knoshop_version: Option<String>,
+    #[serde(rename = "cpuUsagePercent", skip_serializing_if = "Option::is_none")]
+    pub cpu_usage_percent: Option<f64>,
+    #[serde(rename = "load1", skip_serializing_if = "Option::is_none")]
+    pub load1: Option<f64>,
+    #[serde(rename = "memTotalMb", skip_serializing_if = "Option::is_none")]
+    pub mem_total_mb: Option<u64>,
+    #[serde(rename = "memUsedMb", skip_serializing_if = "Option::is_none")]
+    pub mem_used_mb: Option<u64>,
+    #[serde(rename = "diskTotalGb", skip_serializing_if = "Option::is_none")]
+    pub disk_total_gb: Option<u64>,
+    #[serde(rename = "diskUsedGb", skip_serializing_if = "Option::is_none")]
+    pub disk_used_gb: Option<u64>,
+    #[serde(rename = "uptimeSeconds", skip_serializing_if = "Option::is_none")]
+    pub uptime_seconds: Option<u64>,
+    #[serde(skip_serializing_if = "Option::is_none")]
+    pub shell: Option<String>,
+    #[serde(rename = "componentCount")]
+    pub component_count: usize,
+    #[serde(rename = "installedCount")]
+    pub installed_count: usize,
+    #[serde(rename = "runningJobCount")]
+    pub running_job_count: usize,
+    #[serde(rename = "failedJobCount")]
+    pub failed_job_count: usize,
+    #[serde(rename = "checkedAt", skip_serializing_if = "Option::is_none")]
+    pub checked_at: Option<String>,
+    #[serde(default)]
+    pub stale: bool,
 }

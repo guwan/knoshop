@@ -1,3 +1,4 @@
+pub mod components;
 pub mod deploy;
 pub mod fetcher;
 pub mod job;

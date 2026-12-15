@@ -10,6 +10,8 @@ pub struct RunEnv {
     pub plan_path: String,
     pub dry_run: bool,
     pub force: bool,
+    /// 作业脚本解释器；内置服务包/部署脚本固定 bash，管理组件脚本按每服务器配置选择
+    pub shell: String,
     /// 额外注入脚本的 KSHOP_* 环境变量（如应用部署配置，见 core/deploy.rs）
     pub extra_env: std::collections::HashMap<String, String>,
 }
@@ -18,6 +20,19 @@ pub trait RunSink: Send + Sync {
     fn log_line(&self, job_id: &str, stream: &str, line: &str, level: Option<&str>);
     fn step_begin(&self, job_id: &str, key: &str, label: &str);
     fn step_end(&self, job_id: &str, key: &str, result: &str);
+    /// `::knoshop:result:<json>` 结构化结果（探测/概况回传），默认忽略。
+    fn result_json(&self, _job_id: &str, _json: &str) {}
+}
+
+/// 每服务器 Shell 白名单；fish 与 POSIX 作业脚本不兼容，回退 sh 并由调用方告警。
+pub fn normalize_shell(shell: &str) -> (&'static str, bool) {
+    match shell {
+        "sh" => ("sh", false),
+        "dash" => ("dash", false),
+        "zsh" => ("zsh", false),
+        "fish" => ("sh", true),
+        _ => ("bash", false),
+    }
 }
 
 pub fn handle_line(job_id: &str, raw: &str, stream: &str, sink: &dyn RunSink) {
@@ -43,6 +58,10 @@ pub fn handle_line(job_id: &str, raw: &str, stream: &str, sink: &dyn RunSink) {
             _ => Some("info".to_string()),
         };
         sink.log_line(job_id, stream, message, level.as_deref());
+        return;
+    }
+    if let Some(rest) = line.strip_prefix("::knoshop:result:") {
+        sink.result_json(job_id, rest);
         return;
     }
     sink.log_line(job_id, stream, line, None);
@@ -87,7 +106,16 @@ pub async fn run_local(
     sink: std::sync::Arc<dyn RunSink>,
     cancel: std::sync::Arc<tokio::sync::Notify>,
 ) -> Result<i64, crate::error::AppError> {
-    let mut command = tokio::process::Command::new("bash");
+    let (interpreter, fallback) = normalize_shell(&env.shell);
+    if fallback {
+        sink.log_line(
+            job_id,
+            "stderr",
+            "fish 与 POSIX 作业脚本不兼容，已回退到 sh 执行",
+            Some("warn"),
+        );
+    }
+    let mut command = tokio::process::Command::new(interpreter);
     command
         .arg(script_path)
         .env("KSHOP_JOB_ID", &env.job_id)
@@ -164,6 +192,7 @@ mod tests {
         logs: Vec<(String, String, Option<String>)>,
         begins: Vec<(String, String)>,
         ends: Vec<(String, String)>,
+        results: Vec<String>,
     }
 
     impl RunSink for Mutex<Collector> {
@@ -185,6 +214,9 @@ mod tests {
                 .unwrap()
                 .ends
                 .push((job_id.to_string(), format!("{key}:{result}")));
+        }
+        fn result_json(&self, _job_id: &str, json: &str) {
+            self.lock().unwrap().results.push(json.to_string());
         }
     }
 
@@ -222,5 +254,19 @@ mod tests {
         let collector = sink.lock().unwrap();
         assert_eq!(collector.logs.len(), 1);
         assert_eq!(collector.logs[0].1, "stderr:red");
+    }
+
+    #[test]
+    fn routes_structured_result_without_logging_it() {
+        let sink: Mutex<Collector> = Mutex::new(Collector::default());
+        handle_line(
+            "j",
+            "::knoshop:result:{\"installed\":true}",
+            "stdout",
+            &sink,
+        );
+        let collector = sink.lock().unwrap();
+        assert_eq!(collector.results, vec!["{\"installed\":true}"]);
+        assert!(collector.logs.is_empty());
     }
 }

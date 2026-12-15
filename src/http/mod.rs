@@ -218,6 +218,22 @@ pub fn build_router(state: AppState) -> Router {
             "/api/deploy/apps/{id}/status",
             get(routes::deploy_app_status),
         )
+        // managed components (runtimes / system services / shell / overview)
+        .route("/api/components", get(routes::list_components))
+        .route(
+            "/api/components/{key}",
+            get(routes::get_component).patch(routes::save_component_config),
+        )
+        .route(
+            "/api/components/{key}/versions",
+            get(routes::component_versions),
+        )
+        .route(
+            "/api/components/{key}/actions",
+            post(routes::component_action),
+        )
+        .route("/api/overview", get(routes::server_overview))
+        .route("/api/overview/probe", post(routes::overview_probe))
         // system & settings
         .route("/api/system/info", get(routes::system_info))
         .route(

@@ -239,6 +239,7 @@ impl Ctx {
             plan_path: dir.join("plan.json").to_string_lossy().to_string(),
             dry_run: false,
             force: false,
+            shell: "bash".into(),
             extra_env: build_deploy_env(app, action),
         };
         let sink: Arc<dyn RunSink> = Arc::new(CtxSink(self.clone()));

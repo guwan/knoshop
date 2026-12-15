@@ -1,8 +1,11 @@
 //! SQLite 存储（WAL）：账号、会话、服务器、作业、日志、设置、审计与解析快照。
 
-use crate::contracts::{DeployAppInfo, JobInfo, JobStatus, JobStep, LogEvent, ServerInfo};
+use crate::contracts::{
+    ComponentState, DeployAppInfo, JobInfo, JobStatus, JobStep, LogEvent, ServerInfo,
+};
 use crate::error::AppResult;
 use rusqlite::{params, Connection, OptionalExtension, Row};
+use std::collections::HashMap;
 use std::path::Path;
 use std::sync::Mutex;
 
@@ -25,7 +28,8 @@ CREATE TABLE IF NOT EXISTS server (
 CREATE TABLE IF NOT EXISTS job (
   id TEXT PRIMARY KEY, server_id TEXT NOT NULL REFERENCES server(id), pack_code TEXT NOT NULL,
   status TEXT NOT NULL DEFAULT 'queued', params_json TEXT NOT NULL DEFAULT '{}', exit_code INTEGER,
-  error TEXT, created_by TEXT NOT NULL, created_at TEXT NOT NULL, started_at TEXT, finished_at TEXT
+  error TEXT, created_by TEXT NOT NULL, created_at TEXT NOT NULL, started_at TEXT, finished_at TEXT,
+  result_json TEXT
 );
 CREATE TABLE IF NOT EXISTS job_step (
   id TEXT PRIMARY KEY, job_id TEXT NOT NULL REFERENCES job(id), seq INTEGER NOT NULL,
@@ -70,6 +74,18 @@ CREATE TABLE IF NOT EXISTS deploy_app (
   domain TEXT NOT NULL DEFAULT '',
   app_port INTEGER NOT NULL DEFAULT 0,
   created_at TEXT NOT NULL, updated_at TEXT NOT NULL
+);
+CREATE TABLE IF NOT EXISTS component_config (
+  server_id TEXT NOT NULL, component_key TEXT NOT NULL, config_json TEXT NOT NULL DEFAULT '{}',
+  updated_at TEXT NOT NULL, updated_by TEXT NOT NULL DEFAULT '',
+  PRIMARY KEY (server_id, component_key)
+);
+CREATE TABLE IF NOT EXISTS component_state (
+  server_id TEXT NOT NULL, component_key TEXT NOT NULL, state_json TEXT NOT NULL DEFAULT '{}',
+  checked_at TEXT NOT NULL, PRIMARY KEY (server_id, component_key)
+);
+CREATE TABLE IF NOT EXISTS overview_cache (
+  server_id TEXT PRIMARY KEY, payload_json TEXT NOT NULL DEFAULT '{}', checked_at TEXT NOT NULL
 );
 "#;
 
@@ -156,6 +172,14 @@ fn migrate(conn: &Connection) -> AppResult<()> {
                 [],
             )?;
         }
+    }
+    let job_result_exists: i64 = conn.query_row(
+        "SELECT COUNT(*) FROM pragma_table_info('job') WHERE name = 'result_json'",
+        [],
+        |r| r.get(0),
+    )?;
+    if job_result_exists == 0 {
+        conn.execute("ALTER TABLE job ADD COLUMN result_json TEXT", [])?;
     }
     Ok(())
 }
@@ -837,6 +861,147 @@ impl Store {
                 |r| r.get::<_, String>(0),
             )
             .optional()?)
+    }
+
+    // ---------- 管理组件：配置 / 探测状态 / 概况缓存 ----------
+
+    pub fn set_job_result(&self, id: &str, result_json: &str) -> AppResult<()> {
+        let conn = self.conn.lock().unwrap();
+        conn.execute(
+            "UPDATE job SET result_json = ?2 WHERE id = ?1",
+            params![id, result_json],
+        )?;
+        Ok(())
+    }
+
+    pub fn get_job_result(&self, id: &str) -> AppResult<Option<String>> {
+        let conn = self.conn.lock().unwrap();
+        Ok(conn
+            .query_row(
+                "SELECT result_json FROM job WHERE id = ?1",
+                params![id],
+                |r| r.get(0),
+            )
+            .optional()?
+            .flatten())
+    }
+
+    pub fn get_component_config(
+        &self,
+        server_id: &str,
+        component_key: &str,
+    ) -> AppResult<HashMap<String, String>> {
+        let conn = self.conn.lock().unwrap();
+        let raw: Option<String> = conn
+            .query_row(
+                "SELECT config_json FROM component_config WHERE server_id = ?1 AND component_key = ?2",
+                params![server_id, component_key],
+                |r| r.get(0),
+            )
+            .optional()?;
+        Ok(match raw {
+            Some(raw) => serde_json::from_str(&raw).unwrap_or_default(),
+            None => HashMap::new(),
+        })
+    }
+
+    pub fn put_component_config(
+        &self,
+        server_id: &str,
+        component_key: &str,
+        config_json: &str,
+        updated_at: &str,
+        updated_by: &str,
+    ) -> AppResult<()> {
+        let conn = self.conn.lock().unwrap();
+        conn.execute(
+            "INSERT INTO component_config (server_id, component_key, config_json, updated_at, updated_by)
+             VALUES (?1, ?2, ?3, ?4, ?5)
+             ON CONFLICT(server_id, component_key) DO UPDATE SET
+               config_json = excluded.config_json, updated_at = excluded.updated_at, updated_by = excluded.updated_by",
+            params![server_id, component_key, config_json, updated_at, updated_by],
+        )?;
+        Ok(())
+    }
+
+    pub fn list_component_states(
+        &self,
+        server_id: &str,
+    ) -> AppResult<HashMap<String, ComponentState>> {
+        let conn = self.conn.lock().unwrap();
+        let mut stmt = conn.prepare(
+            "SELECT component_key, state_json FROM component_state WHERE server_id = ?1",
+        )?;
+        let rows = stmt.query_map(params![server_id], |r| {
+            Ok((r.get::<_, String>(0)?, r.get::<_, String>(1)?))
+        })?;
+        let mut result = HashMap::new();
+        for row in rows {
+            let (key, raw) = row?;
+            if let Ok(state) = serde_json::from_str::<ComponentState>(&raw) {
+                result.insert(key, state);
+            }
+        }
+        Ok(result)
+    }
+
+    pub fn put_component_state(
+        &self,
+        server_id: &str,
+        component_key: &str,
+        state_json: &str,
+        checked_at: &str,
+    ) -> AppResult<()> {
+        let conn = self.conn.lock().unwrap();
+        conn.execute(
+            "INSERT INTO component_state (server_id, component_key, state_json, checked_at)
+             VALUES (?1, ?2, ?3, ?4)
+             ON CONFLICT(server_id, component_key) DO UPDATE SET
+               state_json = excluded.state_json, checked_at = excluded.checked_at",
+            params![server_id, component_key, state_json, checked_at],
+        )?;
+        Ok(())
+    }
+
+    pub fn get_overview_cache(&self, server_id: &str) -> AppResult<Option<(String, String)>> {
+        let conn = self.conn.lock().unwrap();
+        Ok(conn
+            .query_row(
+                "SELECT payload_json, checked_at FROM overview_cache WHERE server_id = ?1",
+                params![server_id],
+                |r| Ok((r.get(0)?, r.get(1)?)),
+            )
+            .optional()?)
+    }
+
+    pub fn put_overview_cache(
+        &self,
+        server_id: &str,
+        payload_json: &str,
+        checked_at: &str,
+    ) -> AppResult<()> {
+        let conn = self.conn.lock().unwrap();
+        conn.execute(
+            "INSERT INTO overview_cache (server_id, payload_json, checked_at) VALUES (?1, ?2, ?3)
+             ON CONFLICT(server_id) DO UPDATE SET payload_json = excluded.payload_json, checked_at = excluded.checked_at",
+            params![server_id, payload_json, checked_at],
+        )?;
+        Ok(())
+    }
+
+    pub fn job_status_counts(&self) -> AppResult<(usize, usize)> {
+        let conn = self.conn.lock().unwrap();
+        let running: i64 = conn.query_row(
+            "SELECT COUNT(*) FROM job WHERE status IN ('queued', 'running')",
+            [],
+            |r| r.get(0),
+        )?;
+        let failed: i64 = conn.query_row(
+            "SELECT COUNT(*) FROM job WHERE status = 'failed'",
+            [],
+            |r| r.get(0),
+        )?;
+        Ok((running as usize, failed as usize))
     }
 }
 

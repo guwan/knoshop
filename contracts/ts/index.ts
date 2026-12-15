@@ -310,3 +310,91 @@ export interface DeployAppStatus {
   running: boolean;
   pid?: number;
 }
+
+// ---------- 统一管理组件（运行时 / 系统服务 / Shell / 系统概况） ----------
+
+export type ComponentCategory = 'runtime' | 'service' | 'shell';
+export type ComponentAction =
+  | 'probe'
+  | 'install'
+  | 'uninstall'
+  | 'switch-version'
+  | 'start'
+  | 'stop'
+  | 'restart'
+  | 'enable'
+  | 'disable'
+  | 'allow-port'
+  | 'deny-ip'
+  | 'ban-ip'
+  | 'unban-ip'
+  | 'set-option'
+  | 'select';
+
+export interface ConfigOption {
+  value: string;
+  label: string;
+}
+
+/** UI 据此自动生成配置表单（schema 驱动，避免每种服务写一套页面） */
+export interface ComponentConfigField {
+  key: string;
+  label: string;
+  type: 'text' | 'number' | 'boolean' | 'select';
+  required?: boolean;
+  options?: ConfigOption[];
+  placeholder?: string;
+  help?: string;
+  default?: string;
+}
+
+export interface ComponentState {
+  installed: boolean;
+  version?: string;
+  path?: string;
+  running?: boolean;
+  detail?: string;
+  checkedAt?: string;
+  error?: string;
+}
+
+export interface ManagedComponent {
+  key: string;
+  category: ComponentCategory;
+  name: string;
+  description: string;
+  capabilities: ComponentAction[];
+  configSchema: ComponentConfigField[];
+  config: Record<string, string>;
+  state?: ComponentState;
+}
+
+export interface ComponentActionRequest {
+  action: ComponentAction;
+  params?: Record<string, string>;
+}
+
+export interface SaveComponentConfigRequest {
+  config: Record<string, string>;
+}
+
+export interface ServerOverview {
+  serverId: string;
+  hostname: string;
+  os: OsFingerprint;
+  knoshopVersion?: string;
+  cpuUsagePercent?: number;
+  load1?: number;
+  memTotalMb?: number;
+  memUsedMb?: number;
+  diskTotalGb?: number;
+  diskUsedGb?: number;
+  uptimeSeconds?: number;
+  shell?: string;
+  componentCount: number;
+  installedCount: number;
+  runningJobCount: number;
+  failedJobCount: number;
+  checkedAt?: string;
+  stale?: boolean;
+}

@@ -21,7 +21,7 @@ curl -fsSL https://raw.githubusercontent.com/guwan/knoshop/main/scripts/bootstra
 >
 > ```bash
 > curl -fsSL https://raw.githubusercontent.com/guwan/knoshop/main/scripts/bootstrap/install.sh -o /tmp/knoshop-install.sh
-> sudo env KSHOP_VERSION=0.1.14 bash /tmp/knoshop-install.sh
+> sudo env KSHOP_VERSION=0.1.15 bash /tmp/knoshop-install.sh
 > ```
 
 安装脚本会：识别架构 → 从 GitHub Release 下载对应二进制 → 校验 sha256 → 创建 `knoshop` 系统用户与目录 → 写 systemd unit → 启动服务 → 打印访问地址与一次性初始化令牌。
@@ -32,7 +32,7 @@ curl -fsSL https://raw.githubusercontent.com/guwan/knoshop/main/scripts/bootstra
 
 ```bash
 # 指定版本 / 端口
-KSHOP_VERSION=0.1.14 bash install.sh --port 8899
+KSHOP_VERSION=0.1.15 bash install.sh --port 8899
 # 只检查安装过程，不实际改动系统
 bash install.sh --dry-run
 # 卸载服务（保留数据目录）
@@ -47,7 +47,11 @@ bash install.sh --uninstall
   - backend（Java/Spring Boot）：git 拉取 → Gradle/Maven 编译 → 停旧进程 → `nohup java -jar` 启动 → 日志探活；支持外部 `application-secret.yml` 通过 `SPRING_CONFIG_IMPORT` 合并加载
   - frontend（Node.js）：pnpm/npm/yarn 安装依赖 → 构建 → 发布 `dist` 到 Nginx root
   - `GET/POST /api/deploy/apps`、`POST /api/deploy/apps/{id}/actions`（deploy/start/stop/restart，frontend 仅 deploy）、`GET /api/deploy/apps/{id}/status`
-- **安全**：argon2id 密码、HttpOnly Cookie + CSRF、SSH 凭据加密落库、host key 指纹校验（变更即拒绝）、脚本固定 ref + sha256
+- **统一管理组件**：Node/JDK 等运行时（清单、安装/卸载/版本切换）与 UFW/firewalld/Fail2Ban 等系统服务共用一套契约；探测结果缓存、动作经作业管道执行并审计。配置表单由后端 `configSchema` 驱动，控制台无需为每种服务写专用页面。按服务器选择 Shell（bash/sh/dash/zsh/fish，fish 回退 sh），内置服务包与部署脚本仍固定 bash。
+- **服务器概况**：`/api/overview` 提供负载、内存、磁盘、运行时长、Shell 与组件统计；本机首次访问自动采集，远程由探测作业刷新。
+- **安全**：argon2id 密码、HttpOnly Cookie + CSRF、SSH 凭据加密落库、host key 指纹校验（变更即拒绝）、脚本固定 ref + sha256；组件动作参数白名单校验后经环境变量传入脚本，不接受任意命令字符串
+
+组件相关端点：`GET /api/components?serverId=`、`GET /api/components/{key}`、`GET /api/components/{key}/versions`、`POST /api/components/{key}/actions`、`PATCH /api/components/{key}`、`GET /api/overview?serverId=`、`POST /api/overview/probe`。契约在 `contracts/ts/index.ts` 与 `src/contracts.rs` 之间一一对应，修改需同步 knoshop-web 的 `src/types.ts`。
 
 ## 技术栈
 
@@ -82,7 +86,7 @@ KSHOP_DATA_DIR=./.data cargo run -- serve --dev --port 8899
 - `.github/workflows/ci.yml`：PR 与 push 到 main 时执行 `cargo fmt --check`、`cargo clippy`、`cargo build --release`、`cargo test`
 - `.github/workflows/release.yml`：推送 `knoshop-v*` tag 时，原生 runner 构建 `linux-x64` / `linux-arm64` 包，生成 `sha256sums.txt` 并发布到 GitHub Release（一键安装脚本消费的产物）
 
-版本 tag 格式：`knoshop-v0.1.14`（对应 `scripts/bootstrap/install.sh` 中的 `KSHOP_VERSION=0.1.14`）。发布包内含后端二进制与 Web 控制台静态资源（`assets/web/`）。
+版本 tag 格式：`knoshop-v0.1.15`（对应 `scripts/bootstrap/install.sh` 中的 `KSHOP_VERSION=0.1.15`）。发布包内含后端二进制与 Web 控制台静态资源（`assets/web/`）。
 
 ## 配置（YAML）
 

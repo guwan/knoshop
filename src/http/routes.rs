@@ -2,12 +2,15 @@
 
 use crate::config::AppConfig;
 use crate::contracts::{
-    CreateDeployAppRequest, CreateJobRequest, CreateServerRequest, CurrentUser, CustomPackInfo,
-    DeployActionRequest, DeployAppInfo, DeployAppStatus, JobInfo, LogEvent, OsFingerprint,
-    PackDetail, PackSummary, SaveCustomPackRequest, ServerInfo, SetupStatus, SystemInfo,
-    TestServerResult,
+    ComponentAction, ComponentActionRequest, CreateDeployAppRequest, CreateJobRequest,
+    CreateServerRequest, CurrentUser, CustomPackInfo, DeployActionRequest, DeployAppInfo,
+    DeployAppStatus, JobInfo, LogEvent, ManagedComponent, OsFingerprint, PackDetail, PackSummary,
+    SaveComponentConfigRequest, SaveCustomPackRequest, ServerInfo, ServerOverview, SetupStatus,
+    SystemInfo, TestServerResult,
 };
+use crate::core::components;
 use crate::core::deploy;
+use crate::core::fetcher;
 use crate::core::job::local_fingerprint;
 use crate::core::ssh;
 use crate::error::{AppError, AppResult};
@@ -1056,5 +1059,139 @@ pub async fn patch_settings(
         .audit(&actor.username, "update-settings", "settings", None)?;
     Ok(Json(
         serde_json::json!({ "ok": true, "restartRequired": restart_required }),
+    ))
+}
+
+// ---------- 统一管理组件（运行时 / 系统服务 / Shell / 系统概况） ----------
+
+fn query_server_id(query: &HashMap<String, String>) -> String {
+    query
+        .get("serverId")
+        .cloned()
+        .filter(|id| !id.is_empty())
+        .unwrap_or_else(|| "local".into())
+}
+
+pub async fn list_components(
+    State(state): State<AppState>,
+    Query(query): Query<HashMap<String, String>>,
+) -> AppResult<Json<Vec<ManagedComponent>>> {
+    let server_id = query_server_id(&query);
+    components::check_server(&state.store, &server_id)?;
+    Ok(Json(state.list_components(&server_id)?))
+}
+
+pub async fn get_component(
+    State(state): State<AppState>,
+    Path(key): Path<String>,
+    Query(query): Query<HashMap<String, String>>,
+) -> AppResult<Json<ManagedComponent>> {
+    let server_id = query_server_id(&query);
+    components::check_server(&state.store, &server_id)?;
+    state
+        .list_components(&server_id)?
+        .into_iter()
+        .find(|component| component.key == key)
+        .map(Json)
+        .ok_or_else(|| AppError::not_found("component not found"))
+}
+
+/// 版本候选复用服务包版本源（node / jdk→java）；其他组件由用户手填。
+pub async fn component_versions(
+    Extension(user): Extension<Option<CurrentUser>>,
+    Path(item): Path<String>,
+) -> AppResult<Json<Vec<String>>> {
+    require_user(&user)?;
+    let upstream = match item.as_str() {
+        "node" => "node",
+        "jdk" => "java",
+        _ => return Ok(Json(Vec::new())),
+    };
+    Ok(Json(fetcher::version_candidates(upstream).await?))
+}
+
+pub async fn component_action(
+    State(state): State<AppState>,
+    Extension(user): Extension<Option<CurrentUser>>,
+    Path(key): Path<String>,
+    Query(query): Query<HashMap<String, String>>,
+    Json(body): Json<ComponentActionRequest>,
+) -> AppResult<Json<JobInfo>> {
+    let actor = require_user(&user)?;
+    let server_id = query_server_id(&query);
+    Ok(Json(
+        state
+            .create_component_job(&actor.id, &server_id, &key, body.action, &body.params)
+            .await?,
+    ))
+}
+
+/// 保存组件配置（schema 白名单），Shell 组件同时刷新探测状态。
+pub async fn save_component_config(
+    State(state): State<AppState>,
+    Extension(user): Extension<Option<CurrentUser>>,
+    Path(key): Path<String>,
+    Query(query): Query<HashMap<String, String>>,
+    Json(body): Json<SaveComponentConfigRequest>,
+) -> AppResult<Json<serde_json::Value>> {
+    let actor = require_user(&user)?;
+    let server_id = query_server_id(&query);
+    components::check_server(&state.store, &server_id)?;
+    let config = components::validate_config(&key, &body.config)?;
+    let raw = serde_json::to_string(&config)?;
+    state.store.put_component_config(
+        &server_id,
+        &key,
+        &raw,
+        &crate::store::now_iso(),
+        &actor.username,
+    )?;
+    if key == "shell" {
+        if let Some(shell) = config.get("shell") {
+            let state_json = serde_json::to_string(&serde_json::json!({
+                "installed": true, "version": shell, "path": "", "running": true,
+                "detail": "已保存的解释器配置，点击探测验证可用性"
+            }))?;
+            state.store.put_component_state(
+                &server_id,
+                "shell",
+                &state_json,
+                &crate::store::now_iso(),
+            )?;
+        }
+    }
+    state
+        .store
+        .audit(&actor.username, "update-component-config", &key, Some(&raw))?;
+    Ok(Json(serde_json::json!({ "ok": true })))
+}
+
+pub async fn server_overview(
+    State(state): State<AppState>,
+    Query(query): Query<HashMap<String, String>>,
+) -> AppResult<Json<ServerOverview>> {
+    let server_id = query_server_id(&query);
+    components::check_server(&state.store, &server_id)?;
+    Ok(Json(state.server_overview(&server_id)?))
+}
+
+/// 触发系统概况探测作业；完成后前端重新拉取 /api/overview 即可。
+pub async fn overview_probe(
+    State(state): State<AppState>,
+    Extension(user): Extension<Option<CurrentUser>>,
+    Query(query): Query<HashMap<String, String>>,
+) -> AppResult<Json<JobInfo>> {
+    let actor = require_user(&user)?;
+    let server_id = query_server_id(&query);
+    Ok(Json(
+        state
+            .create_component_job(
+                &actor.id,
+                &server_id,
+                "system",
+                ComponentAction::Probe,
+                &HashMap::new(),
+            )
+            .await?,
     ))
 }

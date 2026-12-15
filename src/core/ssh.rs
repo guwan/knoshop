@@ -1,7 +1,7 @@
 //! SSH 远程执行（免 Agent）：host key 指纹校验、SFTP 上传、sudo 执行、日志回传。
 
 use crate::contracts::{OsFingerprint, TestServerResult};
-use crate::core::runner::{handle_line, RunEnv, RunSink};
+use crate::core::runner::{handle_line, normalize_shell, RunEnv, RunSink};
 use crate::error::{AppError, AppResult, CODE_HOST_KEY_CHANGED, CODE_TARGET_UNREACHABLE};
 use crate::security::SecretBox;
 use crate::store::ServerRow;
@@ -338,21 +338,27 @@ async fn write_remote(
 }
 
 fn build_run_script(row: &ServerRow, env: &RunEnv, use_sudo: bool) -> String {
+    let (shell, fallback) = normalize_shell(&env.shell);
     let sudo = if use_sudo {
         if row.sudo_mode == "password" {
-            "exec sudo -S bash ./install.sh"
+            format!("exec sudo -S {shell} ./install.sh")
         } else {
-            "exec sudo -n bash ./install.sh"
+            format!("exec sudo -n {shell} ./install.sh")
         }
     } else {
-        "exec bash ./install.sh"
+        format!("exec {shell} ./install.sh")
     };
     let mut extra = String::new();
     for (key, value) in &env.extra_env {
         extra.push_str(&format!("export {}={}\n", key, sh_quote(value)));
     }
+    let warning = if fallback {
+        "echo 'fish 与 POSIX 作业脚本不兼容，已回退到 sh 执行' >&2\n"
+    } else {
+        ""
+    };
     format!(
-        "#!/usr/bin/env bash\nset -Eeuo pipefail\ncd {}\nexport KSHOP_JOB_ID={}\nexport KSHOP_PACK_CODE={}\nexport KSHOP_PLAN_FILE=./plan.json\nexport KSHOP_OS_FAMILY={}\nexport KSHOP_OS_VERSION={}\nexport KSHOP_ARCH={}\nexport KSHOP_DRY_RUN={}\nexport KSHOP_FORCE={}\n{}{}\n",
+        "#!/usr/bin/env bash\nset -Eeuo pipefail\ncd {}\n{warning}export KSHOP_JOB_ID={}\nexport KSHOP_PACK_CODE={}\nexport KSHOP_PLAN_FILE=./plan.json\nexport KSHOP_OS_FAMILY={}\nexport KSHOP_OS_VERSION={}\nexport KSHOP_ARCH={}\nexport KSHOP_DRY_RUN={}\nexport KSHOP_FORCE={}\n{}{}\n",
         sh_quote(&format!("/tmp/knoshop-{}", env.job_id)),
         sh_quote(&env.job_id),
         sh_quote(&env.pack_code),
