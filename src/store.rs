@@ -57,6 +57,12 @@ CREATE TABLE IF NOT EXISTS deploy_app (
   app_config_file TEXT NOT NULL DEFAULT '',
   node_home TEXT NOT NULL DEFAULT '', pkg_manager TEXT NOT NULL DEFAULT 'pnpm',
   dist_dir TEXT NOT NULL DEFAULT 'dist',
+  jdk_version TEXT NOT NULL DEFAULT '',
+  gradle_mirror TEXT NOT NULL DEFAULT 'official',
+  java_repo_mirror TEXT NOT NULL DEFAULT 'official',
+  node_version TEXT NOT NULL DEFAULT '',
+  pkg_version TEXT NOT NULL DEFAULT '',
+  npm_registry_mirror TEXT NOT NULL DEFAULT 'official',
   created_at TEXT NOT NULL, updated_at TEXT NOT NULL
 );
 "#;
@@ -102,6 +108,41 @@ fn parse_job_status(value: &str) -> JobStatus {
     }
 }
 
+/// 存量数据库列迁移：CREATE TABLE IF NOT EXISTS 不会为旧库补列，这里按需 ALTER。
+fn migrate(conn: &Connection) -> AppResult<()> {
+    const DEPLOY_COLUMNS: &[(&str, &str)] = &[
+        ("jdk_version", "jdk_version TEXT NOT NULL DEFAULT ''"),
+        (
+            "gradle_mirror",
+            "gradle_mirror TEXT NOT NULL DEFAULT 'official'",
+        ),
+        (
+            "java_repo_mirror",
+            "java_repo_mirror TEXT NOT NULL DEFAULT 'official'",
+        ),
+        ("node_version", "node_version TEXT NOT NULL DEFAULT ''"),
+        ("pkg_version", "pkg_version TEXT NOT NULL DEFAULT ''"),
+        (
+            "npm_registry_mirror",
+            "npm_registry_mirror TEXT NOT NULL DEFAULT 'official'",
+        ),
+    ];
+    for (name, definition) in DEPLOY_COLUMNS {
+        let exists: i64 = conn.query_row(
+            "SELECT COUNT(*) FROM pragma_table_info('deploy_app') WHERE name = ?1",
+            params![name],
+            |r| r.get(0),
+        )?;
+        if exists == 0 {
+            conn.execute(
+                &format!("ALTER TABLE deploy_app ADD COLUMN {definition}"),
+                [],
+            )?;
+        }
+    }
+    Ok(())
+}
+
 impl Store {
     pub fn open(data_dir: &Path) -> AppResult<Self> {
         std::fs::create_dir_all(data_dir)?;
@@ -110,12 +151,46 @@ impl Store {
         conn.pragma_update(None, "foreign_keys", "ON")?;
         conn.pragma_update(None, "busy_timeout", 5000)?;
         conn.execute_batch(DDL)?;
+        migrate(&conn)?;
         // 内置本机服务器：随存储初始化自动存在，无需手动添加。
         conn.execute(
             "INSERT OR IGNORE INTO server (id, name, kind, host, port, username, auth_type, secret_enc, sudo_mode, host_key_fp, tags, created_at)
              VALUES ('local', '本机', 'local', '127.0.0.1', 0, '', 'none', NULL, 'nopasswd', NULL, '[]', ?1)",
             params![now_iso()],
         )?;
+        // 首次初始化时种子两个示例部署应用（可编辑/删除，删空后不再重新生成）。
+        let deploy_count: i64 = conn
+            .query_row("SELECT COUNT(*) FROM deploy_app", [], |r| r.get(0))
+            .unwrap_or(0);
+        if deploy_count == 0 {
+            let ts = now_iso();
+            let _ = conn.execute(
+                "INSERT OR IGNORE INTO deploy_app (id, name, project_type, server_id, git_repo, git_branch,
+                 code_path, app_home, log_path, java_home, spring_profile, jvm_xms, jvm_xmx,
+                 jvm_extra_opts, app_config_file, node_home, pkg_manager, dist_dir,
+                 jdk_version, gradle_mirror, java_repo_mirror, node_version, pkg_version,
+                 npm_registry_mirror, created_at, updated_at)
+                 VALUES ('example-knoshop-server', 'knoshop-server', 'kotlin', 'local',
+                 'https://github.com/guwan/knoshop-server.git', 'main',
+                 '/data/codes', '/app/knoshop-server', '/var/backend/logs/knoshop-server',
+                 '', 'prod', '', '', '', '', '', '', '',
+                 '26', 'official', 'official', '', '', 'official', ?1, ?1)",
+                params![ts],
+            );
+            let _ = conn.execute(
+                "INSERT OR IGNORE INTO deploy_app (id, name, project_type, server_id, git_repo, git_branch,
+                 code_path, app_home, log_path, java_home, spring_profile, jvm_xms, jvm_xmx,
+                 jvm_extra_opts, app_config_file, node_home, pkg_manager, dist_dir,
+                 jdk_version, gradle_mirror, java_repo_mirror, node_version, pkg_version,
+                 npm_registry_mirror, created_at, updated_at)
+                 VALUES ('example-knoshop-server-web', 'knoshop-server-web', 'frontend', 'local',
+                 'https://github.com/guwan/knoshop-server-web.git', 'main',
+                 '/data/codes/frontend', '/app/knoshop-server-web', '',
+                 '', '', '', '', '', '', 'pnpm', 'dist',
+                 '', '', '', '22.14.0', '', 'official', ?1, ?1)",
+                params![ts],
+            );
+        }
         Ok(Self {
             conn: Mutex::new(conn),
         })
@@ -514,8 +589,9 @@ impl Store {
             "INSERT INTO deploy_app (id, name, project_type, server_id, git_repo, git_branch,
              code_path, app_home, log_path, java_home, spring_profile, jvm_xms, jvm_xmx,
              jvm_extra_opts, app_config_file, node_home, pkg_manager, dist_dir,
-             created_at, updated_at)
-             VALUES (?1,?2,?3,?4,?5,?6,?7,?8,?9,?10,?11,?12,?13,?14,?15,?16,?17,?18,?19,?20)",
+             jdk_version, gradle_mirror, java_repo_mirror, node_version, pkg_version,
+             npm_registry_mirror, created_at, updated_at)
+             VALUES (?1,?2,?3,?4,?5,?6,?7,?8,?9,?10,?11,?12,?13,?14,?15,?16,?17,?18,?19,?20,?21,?22,?23,?24,?25,?26)",
             params![
                 row.id,
                 row.name,
@@ -535,6 +611,12 @@ impl Store {
                 row.node_home,
                 row.pkg_manager,
                 row.dist_dir,
+                row.jdk_version,
+                row.gradle_mirror,
+                row.java_repo_mirror,
+                row.node_version,
+                row.pkg_version,
+                row.npm_registry_mirror,
                 row.created_at,
                 row.updated_at,
             ],
@@ -550,7 +632,8 @@ impl Store {
              git_branch=?6, code_path=?7, app_home=?8, log_path=?9, java_home=?10,
              spring_profile=?11, jvm_xms=?12, jvm_xmx=?13, jvm_extra_opts=?14,
              app_config_file=?15, node_home=?16, pkg_manager=?17, dist_dir=?18,
-             updated_at=?19 WHERE id=?1",
+             jdk_version=?19, gradle_mirror=?20, java_repo_mirror=?21, node_version=?22,
+             pkg_version=?23, npm_registry_mirror=?24, updated_at=?25 WHERE id=?1",
             params![
                 row.id,
                 row.name,
@@ -570,6 +653,12 @@ impl Store {
                 row.node_home,
                 row.pkg_manager,
                 row.dist_dir,
+                row.jdk_version,
+                row.gradle_mirror,
+                row.java_repo_mirror,
+                row.node_version,
+                row.pkg_version,
+                row.npm_registry_mirror,
                 row.updated_at,
             ],
         )?;
@@ -722,6 +811,12 @@ pub struct DeployAppRow {
     pub node_home: String,
     pub pkg_manager: String,
     pub dist_dir: String,
+    pub jdk_version: String,
+    pub gradle_mirror: String,
+    pub java_repo_mirror: String,
+    pub node_version: String,
+    pub pkg_version: String,
+    pub npm_registry_mirror: String,
     pub created_at: String,
     pub updated_at: String,
 }
@@ -746,6 +841,18 @@ fn map_deploy_app(r: &Row<'_>) -> rusqlite::Result<DeployAppRow> {
         node_home: r.get("node_home")?,
         pkg_manager: r.get("pkg_manager")?,
         dist_dir: r.get("dist_dir")?,
+        jdk_version: r.get("jdk_version").unwrap_or_default(),
+        gradle_mirror: r
+            .get("gradle_mirror")
+            .unwrap_or_else(|_| "official".to_string()),
+        java_repo_mirror: r
+            .get("java_repo_mirror")
+            .unwrap_or_else(|_| "official".to_string()),
+        node_version: r.get("node_version").unwrap_or_default(),
+        pkg_version: r.get("pkg_version").unwrap_or_default(),
+        npm_registry_mirror: r
+            .get("npm_registry_mirror")
+            .unwrap_or_else(|_| "official".to_string()),
         created_at: r.get("created_at")?,
         updated_at: r.get("updated_at")?,
     })
@@ -771,6 +878,12 @@ fn to_deploy_app_info(row: &DeployAppRow) -> DeployAppInfo {
         node_home: row.node_home.clone(),
         pkg_manager: row.pkg_manager.clone(),
         dist_dir: row.dist_dir.clone(),
+        jdk_version: row.jdk_version.clone(),
+        gradle_mirror: row.gradle_mirror.clone(),
+        java_repo_mirror: row.java_repo_mirror.clone(),
+        node_version: row.node_version.clone(),
+        pkg_version: row.pkg_version.clone(),
+        npm_registry_mirror: row.npm_registry_mirror.clone(),
         created_at: row.created_at.clone(),
         updated_at: row.updated_at.clone(),
     }

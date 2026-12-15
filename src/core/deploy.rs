@@ -53,7 +53,7 @@ impl Ctx {
                 "unknown deploy action: {action}"
             )));
         }
-        if app.project_type != "backend" && action != "deploy" {
+        if !matches!(app.project_type.as_str(), "backend" | "kotlin") && action != "deploy" {
             return Err(AppError::validation(
                 "frontend project only supports the deploy action",
             ));
@@ -370,7 +370,8 @@ fn build_deploy_env(app: &DeployAppRow, action: &str) -> HashMap<String, String>
         ("KSHOP_DEPLOY_CODE_PATH".to_string(), app.code_path.clone()),
         ("KSHOP_DEPLOY_APP_HOME".to_string(), app.app_home.clone()),
     ]);
-    if app.project_type == "backend" {
+    let server_side = app.project_type != "frontend";
+    if server_side {
         vars.insert("KSHOP_DEPLOY_LOG_PATH".to_string(), app.log_path.clone());
         vars.insert("KSHOP_DEPLOY_JAVA_HOME".to_string(), app.java_home.clone());
         vars.insert(
@@ -387,6 +388,18 @@ fn build_deploy_env(app: &DeployAppRow, action: &str) -> HashMap<String, String>
             "KSHOP_DEPLOY_APP_CONFIG_FILE".to_string(),
             app.app_config_file.clone(),
         );
+        vars.insert(
+            "KSHOP_DEPLOY_JDK_VERSION".to_string(),
+            app.jdk_version.clone(),
+        );
+        vars.insert(
+            "KSHOP_DEPLOY_GRADLE_MIRROR".to_string(),
+            app.gradle_mirror.clone(),
+        );
+        vars.insert(
+            "KSHOP_DEPLOY_JAVA_REPO_MIRROR".to_string(),
+            app.java_repo_mirror.clone(),
+        );
     } else {
         vars.insert("KSHOP_DEPLOY_NODE_HOME".to_string(), app.node_home.clone());
         vars.insert(
@@ -394,6 +407,18 @@ fn build_deploy_env(app: &DeployAppRow, action: &str) -> HashMap<String, String>
             app.pkg_manager.clone(),
         );
         vars.insert("KSHOP_DEPLOY_DIST_DIR".to_string(), app.dist_dir.clone());
+        vars.insert(
+            "KSHOP_DEPLOY_NODE_VERSION".to_string(),
+            app.node_version.clone(),
+        );
+        vars.insert(
+            "KSHOP_DEPLOY_PKG_VERSION".to_string(),
+            app.pkg_version.clone(),
+        );
+        vars.insert(
+            "KSHOP_DEPLOY_NPM_REGISTRY_MIRROR".to_string(),
+            app.npm_registry_mirror.clone(),
+        );
     }
     vars
 }

@@ -7,9 +7,12 @@
 #
 #  支持：
 #    backend  = Java/Spring Boot jar（git 拉取 → 编译 → 重启）
+#    kotlin   = Kotlin/JVM jar（构建链同 backend，Gradle/Maven 自动识别）
 #    frontend = Node 静态站点（git 拉取 → 安装依赖 → 构建 → 发布）
 #  动作：deploy | start | stop | restart | status
 #    frontend 仅支持 deploy（无守护进程）。
+#  自动装配：git / 指定版本 JDK(Temurin) / Node / pnpm|yarn 缺失时自动安装；
+#    支持 Gradle 发行版、Java 依赖仓库、npm registry 三类镜像切换。
 # ============================================================
 set -Eeuo pipefail
 
@@ -31,15 +34,110 @@ step_ok()    { echo "::knoshop:step:end:$1:ok"; }
 step_skip()  { echo "::knoshop:step:end:$1:skip"; }
 step_fail()  { echo "::knoshop:step:end:$1:fail"; }
 
-require_backend() {
-    if [ "$PROJECT_TYPE" != "backend" ]; then
-        err "前端项目无需 ${ACTION}（仅支持 deploy）"
-        exit 1
-    fi
+require_server_side() {
+    case "$PROJECT_TYPE" in
+        backend|kotlin) ;;
+        *) err "前端项目无需 ${ACTION}（仅支持 deploy）"; exit 1 ;;
+    esac
 }
 
 jar_pid() {
     pgrep -f "${APP}.jar" 2>/dev/null | head -1 || true
+}
+
+arch_for_dist() {
+    case "$(uname -m)" in
+        aarch64|arm64) echo "aarch64" ;;
+        *) echo "x64" ;;
+    esac
+}
+
+ensure_git() {
+    command -v git >/dev/null 2>&1 && return 0
+    step_begin "git" "安装 git"
+    if [ "$(id -u)" -eq 0 ]; then
+        apt-get update -y && apt-get install -y git
+    elif sudo -n true 2>/dev/null; then
+        sudo -n apt-get update -y && sudo -n apt-get install -y git
+    else
+        step_fail "git"
+        err "未安装 git 且无 root/sudo 权限，无法自动安装"
+        return 1
+    fi
+    step_ok "git"
+}
+
+# JDK 解析顺序：显式 javaHome > 指定版本（缺失自动装 Temurin）> 目标机 PATH 中的 java
+ensure_java() {
+    if [ -n "${KSHOP_DEPLOY_JAVA_HOME:-}" ] && [ -x "${KSHOP_DEPLOY_JAVA_HOME}/bin/java" ]; then
+        export JAVA_HOME="${KSHOP_DEPLOY_JAVA_HOME}"
+        return 0
+    fi
+    local want="${KSHOP_DEPLOY_JDK_VERSION:-}"
+    if [ -z "$want" ]; then
+        if command -v java >/dev/null 2>&1; then return 0; fi
+        err "未找到 java：请先安装 java 服务包，或在应用配置中指定 JDK 版本 / javaHome"
+        return 1
+    fi
+    local jdk_root="/usr/local/knoshop/jdk/${want}"
+    if [ -x "${jdk_root}/bin/java" ]; then
+        export JAVA_HOME="$jdk_root"
+        log "使用已安装 JDK: ${jdk_root}"
+        return 0
+    fi
+    step_begin "jdk" "安装 JDK ${want} (Temurin)"
+    local arch
+    arch="$(arch_for_dist)"
+    local url="https://api.adoptium.net/v3/binary/latest/${want}/ga/linux/${arch}/jdk/hotspot/normal/eclipse"
+    local tmp
+    tmp="$(mktemp -d)"
+    # shellcheck disable=SC2064
+    trap 'rm -rf "$tmp"' RETURN
+    log "下载 ${url}"
+    curl -fsSL "$url" -o "$tmp/jdk.tar.gz"
+    mkdir -p "$jdk_root"
+    tar -xzf "$tmp/jdk.tar.gz" -C "$jdk_root" --strip-components=1
+    export JAVA_HOME="$jdk_root"
+    log "JDK ${want} 已安装: ${jdk_root}（经 JAVA_HOME 引用）"
+    step_ok "jdk"
+}
+
+# Java 依赖仓库镜像（Maven settings.xml / Gradle init script）与 Gradle 发行版镜像
+apply_java_mirrors() {
+    local dir="$1"
+    local repo_url=""
+    case "${KSHOP_DEPLOY_JAVA_REPO_MIRROR:-official}" in
+        tencent) repo_url="https://mirrors.cloud.tencent.com/nexus/repository/maven-public/" ;;
+        aliyun) repo_url="https://maven.aliyun.com/repository/public" ;;
+    esac
+    if [ -n "$repo_url" ]; then
+        if [ -f pom.xml ]; then
+            cat > "$dir/.knoshop-maven-settings.xml" <<XML
+<settings xmlns="http://maven.apache.org/SETTINGS/1.0.0">
+  <mirrors>
+    <mirror><id>knoshop-mirror</id><mirrorOf>central</mirrorOf><url>${repo_url}</url></mirror>
+  </mirrors>
+</settings>
+XML
+            log "Maven central → ${repo_url}"
+        fi
+        if ls build.gradle* >/dev/null 2>&1; then
+            cat > "$dir/.knoshop-init.gradle" <<GRADLE
+allprojects {
+    repositories {
+        maven { url '${repo_url}' }
+    }
+}
+GRADLE
+            log "Gradle 依赖仓库（前置）→ ${repo_url}"
+        fi
+    fi
+    if [ "${KSHOP_DEPLOY_GRADLE_MIRROR:-official}" = "tencent" ] \
+        && [ -f gradle/wrapper/gradle-wrapper.properties ]; then
+        sed -i 's#https://services.gradle.org/distributions#https://mirrors.cloud.tencent.com/gradle#g' \
+            gradle/wrapper/gradle-wrapper.properties
+        log "Gradle Wrapper 发行版 → 腾讯云镜像"
+    fi
 }
 
 # ---------- 动作实现 ----------
@@ -86,12 +184,15 @@ do_start() {
         return 0
     fi
 
-    local java_bin="${KSHOP_DEPLOY_JAVA_HOME:-}/bin/java"
-    if [ ! -x "$java_bin" ]; then
+    ensure_java || return 1
+    local java_bin
+    if [ -n "${JAVA_HOME:-}" ] && [ -x "${JAVA_HOME}/bin/java" ]; then
+        java_bin="${JAVA_HOME}/bin/java"
+    else
         java_bin="$(command -v java 2>/dev/null || true)"
     fi
     if [ -z "$java_bin" ] || [ ! -x "$java_bin" ]; then
-        err "未找到可执行 java：请先安装 java 服务包，或在应用配置中填写 javaHome"
+        err "未找到可执行 java：请先安装 java 服务包，或在应用配置中指定 JDK 版本 / javaHome"
         return 1
     fi
 
@@ -178,24 +279,33 @@ pull_code() {
 build_backend_jar() {
     cd "$CODE_DIR"
     local jar_name=""
+    apply_java_mirrors "$CODE_DIR"
+    local gradle_init=""
+    [ -f "$CODE_DIR/.knoshop-init.gradle" ] && gradle_init="-I $CODE_DIR/.knoshop-init.gradle"
+    local maven_settings=""
+    [ -f "$CODE_DIR/.knoshop-maven-settings.xml" ] && maven_settings="-s $CODE_DIR/.knoshop-maven-settings.xml"
 
     if [ -f "./gradlew" ]; then
         step_begin "build" "Gradle Wrapper 编译"
         [ ! -x ./gradlew ] && chmod +x ./gradlew
-        ./gradlew clean build --no-daemon -x test
+        # shellcheck disable=SC2086
+        ./gradlew clean build --no-daemon -x test $gradle_init
         jar_name="$(ls build/libs/*.jar 2>/dev/null | grep -v plain | head -1 || true)"
     elif [ -f "./mvnw" ]; then
         step_begin "build" "Maven Wrapper 编译"
         [ ! -x ./mvnw ] && chmod +x ./mvnw
-        ./mvnw clean install -Dmaven.test.skip=true -P "${KSHOP_DEPLOY_SPRING_PROFILE:-dev}"
+        # shellcheck disable=SC2086
+        ./mvnw clean install -Dmaven.test.skip=true $maven_settings -P "${KSHOP_DEPLOY_SPRING_PROFILE:-prod}"
         jar_name="$(ls "target/${APP}"*.jar 2>/dev/null | grep -v plain | head -1 || true)"
     elif [ -f "pom.xml" ]; then
         step_begin "build" "Maven 编译"
-        mvn clean install -Dmaven.test.skip=true
+        # shellcheck disable=SC2086
+        mvn clean install -Dmaven.test.skip=true $maven_settings
         jar_name="$(ls "target/${APP}"*.jar 2>/dev/null | grep -v plain | head -1 || true)"
     elif [ -f "build.gradle" ] || [ -f "build.gradle.kts" ]; then
         step_begin "build" "Gradle 编译"
-        gradle clean build --no-daemon
+        # shellcheck disable=SC2086
+        gradle clean build --no-daemon $gradle_init
         jar_name="$(ls build/libs/*.jar 2>/dev/null | grep -v plain | head -1 || true)"
     else
         step_begin "build" "识别构建工具"
@@ -216,15 +326,91 @@ build_backend_jar() {
     log "已复制到: ${APP_HOME}/${APP}.jar"
 }
 
-build_frontend_dist() {
-    local pm="${KSHOP_DEPLOY_PKG_MANAGER:-pnpm}"
+npm_registry_url() {
+    case "${KSHOP_DEPLOY_NPM_REGISTRY_MIRROR:-official}" in
+        npmmirror) echo "https://registry.npmmirror.com" ;;
+        tencent) echo "https://mirrors.cloud.tencent.com/npm/" ;;
+        *) echo "" ;;
+    esac
+}
+
+# Node 解析顺序：显式 nodeHome > 指定版本（缺失自动装，PATH 前置引用）> 目标机 PATH
+ensure_node() {
     local node_home="${KSHOP_DEPLOY_NODE_HOME:-}"
     if [ -n "$node_home" ] && [ -x "${node_home}/bin/node" ]; then
         export PATH="${node_home}/bin:$PATH"
-        log "Node → $("${node_home}/bin/node" --version)"
+        log "Node → $("${node_home}/bin/node" --version)（指定路径）"
+        return 0
     fi
+    local want="${KSHOP_DEPLOY_NODE_VERSION:-}"
+    if [ -z "$want" ]; then
+        command -v node >/dev/null 2>&1 || { err "未找到 node：请先安装 node 服务包，或在应用配置中指定 Node 版本"; return 1; }
+        return 0
+    fi
+    local node_root="/usr/local/knoshop/node/${want}"
+    if [ -x "${node_root}/bin/node" ]; then
+        export PATH="${node_root}/bin:$PATH"
+        log "使用已安装 Node $(node --version)（PATH 前置）"
+        return 0
+    fi
+    step_begin "node" "安装 Node ${want}"
+    local arch
+    arch="$(arch_for_dist)"
+    local url="https://nodejs.org/dist/v${want}/node-v${want}-linux-${arch}.tar.xz"
+    local tmp
+    tmp="$(mktemp -d)"
+    # shellcheck disable=SC2064
+    trap 'rm -rf "$tmp"' RETURN
+    log "下载 ${url}"
+    curl -fsSL "$url" -o "$tmp/node.tar.xz"
+    mkdir -p "$node_root"
+    tar -xJf "$tmp/node.tar.xz" -C "$node_root" --strip-components=1
+    export PATH="${node_root}/bin:$PATH"
+    log "Node ${want} 已安装: ${node_root}（PATH 前置引用，不改全局软链）"
+    step_ok "node"
+}
+
+# pnpm/yarn 解析：目标机已有 → 直接用；指定版本 → 版本不符时重装；缺失 → npm -g 安装
+ensure_pkg_manager() {
+    local pm="${KSHOP_DEPLOY_PKG_MANAGER:-pnpm}"
+    local want="${KSHOP_DEPLOY_PKG_VERSION:-}"
+    local reg
+    reg="$(npm_registry_url)"
+    if [ -n "$reg" ]; then
+        export npm_config_registry="$reg"
+        log "npm registry → ${reg}"
+    fi
+    if command -v "$pm" >/dev/null 2>&1; then
+        if [ -z "$want" ]; then
+            log "${pm} → $("${pm}" --version 2>/dev/null || echo 已有版本)"
+            return 0
+        fi
+        local current
+        current="$("$pm" --version 2>/dev/null || true)"
+        if [ "$current" = "$want" ]; then
+            log "${pm} ${want} 已就绪"
+            return 0
+        fi
+        log "${pm} 当前 ${current:-未知}，切换到指定版本 ${want}"
+    elif ! command -v npm >/dev/null 2>&1; then
+        err "未找到 npm（需先安装 node），无法安装 ${pm}"
+        return 1
+    fi
+    step_begin "pkgmgr" "安装 ${pm}${want:+@${want}}"
+    if [ -n "$reg" ]; then
+        npm install -g "${pm}${want:+@${want}}" --registry="$reg"
+    else
+        npm install -g "${pm}${want:+@${want}}"
+    fi
+    step_ok "pkgmgr"
+}
+
+build_frontend_dist() {
+    ensure_node || return 1
+    ensure_pkg_manager
+    local pm="${KSHOP_DEPLOY_PKG_MANAGER:-pnpm}"
     if ! command -v "$pm" >/dev/null 2>&1; then
-        err "未找到包管理器 ${pm}，请先安装 node 服务包或调整配置"
+        err "未找到包管理器 ${pm}，请检查配置"
         return 1
     fi
 
@@ -255,26 +441,27 @@ build_frontend_dist() {
 
 case "$ACTION" in
     status)
-        require_backend
+        require_server_side
         do_status
         ;;
     stop)
-        require_backend
+        require_server_side
         do_stop
         ;;
     start)
-        require_backend
+        require_server_side
         do_start
         ;;
     restart)
-        require_backend
+        require_server_side
         do_stop
         do_start
         ;;
     deploy)
         make_dirs
+        ensure_git
         pull_code
-        if [ "$PROJECT_TYPE" = "backend" ]; then
+        if [ "$PROJECT_TYPE" != "frontend" ]; then
             build_backend_jar
             do_stop
             do_start

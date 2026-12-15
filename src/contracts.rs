@@ -280,7 +280,7 @@ pub struct DeployAppInfo {
     pub app_home: String,
     #[serde(rename = "logPath", skip_serializing_if = "String::is_empty")]
     pub log_path: String,
-    // backend 专属
+    // backend/kotlin 专属
     #[serde(rename = "javaHome", skip_serializing_if = "String::is_empty")]
     pub java_home: String,
     #[serde(rename = "springProfile", skip_serializing_if = "String::is_empty")]
@@ -294,6 +294,15 @@ pub struct DeployAppInfo {
     /// 外部配置文件（application-secret.yml 路径，留空则用 APP_HOME 默认约定）
     #[serde(rename = "appConfigFile", skip_serializing_if = "String::is_empty")]
     pub app_config_file: String,
+    /// JDK 特性版本（如 21/26）；留空用目标机现有 java，缺失时自动安装 Temurin
+    #[serde(rename = "jdkVersion", skip_serializing_if = "String::is_empty")]
+    pub jdk_version: String,
+    /// Gradle 发行版镜像：official | tencent | aliyun
+    #[serde(rename = "gradleMirror", skip_serializing_if = "String::is_empty")]
+    pub gradle_mirror: String,
+    /// Java 依赖仓库镜像：official | tencent | aliyun
+    #[serde(rename = "javaRepoMirror", skip_serializing_if = "String::is_empty")]
+    pub java_repo_mirror: String,
     // frontend 专属
     #[serde(rename = "nodeHome", skip_serializing_if = "String::is_empty")]
     pub node_home: String,
@@ -301,6 +310,15 @@ pub struct DeployAppInfo {
     pub pkg_manager: String,
     #[serde(rename = "distDir", skip_serializing_if = "String::is_empty")]
     pub dist_dir: String,
+    /// Node 版本（如 22.14.0）；留空用目标机现有 node，缺失时自动安装
+    #[serde(rename = "nodeVersion", skip_serializing_if = "String::is_empty")]
+    pub node_version: String,
+    /// pnpm/yarn 版本；留空用目标机现有版本或最新版
+    #[serde(rename = "pkgVersion", skip_serializing_if = "String::is_empty")]
+    pub pkg_version: String,
+    /// npm registry 镜像：official | npmmirror | tencent
+    #[serde(rename = "npmRegistryMirror", skip_serializing_if = "String::is_empty")]
+    pub npm_registry_mirror: String,
     #[serde(rename = "createdAt")]
     pub created_at: String,
     #[serde(rename = "updatedAt")]
@@ -336,12 +354,24 @@ pub struct CreateDeployAppRequest {
     pub jvm_extra_opts: Option<String>,
     #[serde(rename = "appConfigFile", default)]
     pub app_config_file: Option<String>,
+    #[serde(rename = "jdkVersion", default)]
+    pub jdk_version: Option<String>,
+    #[serde(rename = "gradleMirror", default)]
+    pub gradle_mirror: Option<String>,
+    #[serde(rename = "javaRepoMirror", default)]
+    pub java_repo_mirror: Option<String>,
     #[serde(rename = "nodeHome", default)]
     pub node_home: Option<String>,
     #[serde(rename = "pkgManager", default)]
     pub pkg_manager: Option<String>,
     #[serde(rename = "distDir", default)]
     pub dist_dir: Option<String>,
+    #[serde(rename = "nodeVersion", default)]
+    pub node_version: Option<String>,
+    #[serde(rename = "pkgVersion", default)]
+    pub pkg_version: Option<String>,
+    #[serde(rename = "npmRegistryMirror", default)]
+    pub npm_registry_mirror: Option<String>,
 }
 
 #[derive(Debug, Clone, Deserialize)]

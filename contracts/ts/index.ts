@@ -211,10 +211,11 @@ export interface AppSettings {
   security: { sessionTtlHours: number; loginRateLimit: string; allowRemoteWithoutTls: boolean };
 }
 
-// ---------- 应用部署（backend = Java/Spring Boot，frontend = Node 静态站点） ----------
+// ---------- 应用部署（backend = Java，kotlin = Kotlin/JVM，frontend = Node 静态站点） ----------
 
-export type DeployProjectType = 'backend' | 'frontend';
+export type DeployProjectType = 'backend' | 'kotlin' | 'frontend';
 export type DeployAction = 'deploy' | 'start' | 'stop' | 'restart' | 'status';
+export type MirrorChoice = 'official' | 'tencent' | 'aliyun' | 'npmmirror';
 
 export interface DeployAppInfo {
   id: string;
@@ -233,9 +234,21 @@ export interface DeployAppInfo {
   jvmXmx?: string;
   jvmExtraOpts?: string;
   appConfigFile?: string;
+  /** JDK 特性版本（如 21/26）；留空用目标机 java，缺失自动安装 Temurin */
+  jdkVersion?: string;
+  /** Gradle 发行版镜像：official | tencent */
+  gradleMirror?: MirrorChoice;
+  /** Java 依赖仓库镜像：official | tencent | aliyun */
+  javaRepoMirror?: MirrorChoice;
   nodeHome?: string;
   pkgManager?: string;
   distDir?: string;
+  /** Node 版本；留空用目标机 node，缺失自动安装（PATH 前置引用） */
+  nodeVersion?: string;
+  /** pnpm/yarn 版本；留空用目标机已有或最新 */
+  pkgVersion?: string;
+  /** npm registry 镜像：official | npmmirror | tencent */
+  npmRegistryMirror?: MirrorChoice;
   createdAt: string;
   updatedAt: string;
 }
@@ -255,9 +268,15 @@ export interface CreateDeployAppRequest {
   jvmXmx?: string;
   jvmExtraOpts?: string;
   appConfigFile?: string;
+  jdkVersion?: string;
+  gradleMirror?: MirrorChoice;
+  javaRepoMirror?: MirrorChoice;
   nodeHome?: string;
   pkgManager?: string;
   distDir?: string;
+  nodeVersion?: string;
+  pkgVersion?: string;
+  npmRegistryMirror?: MirrorChoice;
 }
 
 export interface DeployActionRequest {

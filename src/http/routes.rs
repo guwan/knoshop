@@ -590,17 +590,17 @@ fn deploy_row_from_body(
 ) -> AppResult<DeployAppRow> {
     deploy::validate_app_name(&body.name)?;
     let project_type = match body.project_type.as_str() {
-        "backend" | "frontend" => body.project_type.clone(),
+        "backend" | "kotlin" | "frontend" => body.project_type.clone(),
         _ => {
             return Err(AppError::validation(
-                "projectType must be backend or frontend",
+                "projectType must be backend, kotlin or frontend",
             ))
         }
     };
     if body.git_repo.trim().is_empty() {
         return Err(AppError::validation("gitRepo is required"));
     }
-    let backend = project_type == "backend";
+    let server_side = project_type != "frontend";
     let or_default = |value: &Option<String>, fallback: &str| -> String {
         value
             .as_deref()
@@ -624,33 +624,33 @@ fn deploy_row_from_body(
             .filter(|v| !v.is_empty())
             .unwrap_or(&format!("/app/{}", body.name))
             .to_string(),
-        log_path: if backend {
+        log_path: if server_side {
             or_default(&body.log_path, &format!("/var/backend/logs/{}", body.name))
         } else {
             String::new()
         },
-        java_home: if backend {
+        java_home: if server_side {
             or_default(&body.java_home, "")
         } else {
             String::new()
         },
-        spring_profile: if backend {
+        spring_profile: if server_side {
             or_default(&body.spring_profile, "prod")
         } else {
             String::new()
         },
         // 留空 = 脚本不追加 -Xms/-Xmx，由 JVM 默认值决定
-        jvm_xms: if backend {
+        jvm_xms: if server_side {
             or_default(&body.jvm_xms, "")
         } else {
             String::new()
         },
-        jvm_xmx: if backend {
+        jvm_xmx: if server_side {
             or_default(&body.jvm_xmx, "")
         } else {
             String::new()
         },
-        jvm_extra_opts: if backend {
+        jvm_extra_opts: if server_side {
             or_default(
                 &body.jvm_extra_opts,
                 "-XX:+UseG1GC -XX:+HeapDumpOnOutOfMemoryError",
@@ -658,25 +658,57 @@ fn deploy_row_from_body(
         } else {
             String::new()
         },
-        app_config_file: if backend {
+        app_config_file: if server_side {
             or_default(&body.app_config_file, "")
         } else {
             String::new()
         },
-        node_home: if backend {
+        // 指定 JDK 特性版本（如 21/26）：目标机缺失时自动安装 Temurin 并以 JAVA_HOME 引用
+        jdk_version: if server_side {
+            or_default(&body.jdk_version, "")
+        } else {
+            String::new()
+        },
+        gradle_mirror: if server_side {
+            or_default(&body.gradle_mirror, "official")
+        } else {
+            String::new()
+        },
+        java_repo_mirror: if server_side {
+            or_default(&body.java_repo_mirror, "official")
+        } else {
+            String::new()
+        },
+        node_home: if server_side {
             String::new()
         } else {
             or_default(&body.node_home, "")
         },
-        pkg_manager: if backend {
+        pkg_manager: if server_side {
             String::new()
         } else {
             or_default(&body.pkg_manager, "pnpm")
         },
-        dist_dir: if backend {
+        dist_dir: if server_side {
             String::new()
         } else {
             or_default(&body.dist_dir, "dist")
+        },
+        // 指定 Node 版本：目标机缺失时自动安装并以 PATH 引用
+        node_version: if server_side {
+            String::new()
+        } else {
+            or_default(&body.node_version, "")
+        },
+        pkg_version: if server_side {
+            String::new()
+        } else {
+            or_default(&body.pkg_version, "")
+        },
+        npm_registry_mirror: if server_side {
+            String::new()
+        } else {
+            or_default(&body.npm_registry_mirror, "official")
         },
         created_at: created_at.to_string(),
         updated_at: updated_at.to_string(),
