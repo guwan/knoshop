@@ -2,6 +2,7 @@
 
 pub mod routes;
 pub mod sse;
+pub mod terminal;
 
 use crate::contracts::CurrentUser;
 use crate::error::{ApiErrorBody, AppError};
@@ -218,6 +219,10 @@ pub fn build_router(state: AppState) -> Router {
             "/api/deploy/apps/{id}/status",
             get(routes::deploy_app_status),
         )
+        .route(
+            "/api/deploy/apps/{id}/logs",
+            get(routes::deploy_app_logs),
+        )
         // managed components (runtimes / system services / shell / overview)
         .route("/api/components", get(routes::list_components))
         .route(
@@ -229,11 +234,17 @@ pub fn build_router(state: AppState) -> Router {
             get(routes::component_versions),
         )
         .route(
+            "/api/components/{key}/check-update",
+            get(routes::check_component_update),
+        )
+        .route(
             "/api/components/{key}/actions",
             post(routes::component_action),
         )
         .route("/api/overview", get(routes::server_overview))
+        .route("/api/overview/history", get(routes::overview_history))
         .route("/api/overview/probe", post(routes::overview_probe))
+        .route("/api/terminal", get(terminal::terminal_ws))
         // system & settings
         .route("/api/system/info", get(routes::system_info))
         .route(

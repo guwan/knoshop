@@ -40,14 +40,17 @@ impl client::Handler for ClientHandler {
     }
 }
 
-fn load_secret(row: &ServerRow, secret_box: &SecretBox) -> AppResult<Option<String>> {
+pub(crate) fn load_secret(row: &ServerRow, secret_box: &SecretBox) -> AppResult<Option<String>> {
     match &row.secret_enc {
         Some(enc) => Some(secret_box.decrypt(enc)).transpose(),
         None => Ok(None),
     }
 }
 
-async fn connect(row: &ServerRow, secret: Option<&str>) -> AppResult<(SshHandle, Option<String>)> {
+pub(crate) async fn connect(
+    row: &ServerRow,
+    secret: Option<&str>,
+) -> AppResult<(SshHandle, Option<String>)> {
     let addr = format!("{}:{}", row.host, row.port);
     let handler = ClientHandler {
         expected_fp: row.host_key_fp.clone(),
@@ -374,6 +377,30 @@ fn build_run_script(row: &ServerRow, env: &RunEnv, use_sudo: bool) -> String {
 
 fn sh_quote(value: &str) -> String {
     format!("'{}'", value.replace('\'', "'\\''"))
+}
+
+/// 打开交互式 shell 通道（PTY + shell）；返回 (handle, channel)，两者需同时存活。
+pub async fn open_shell_channel(
+    row: &ServerRow,
+    secret_box: &SecretBox,
+    cols: u32,
+    rows: u32,
+) -> AppResult<(SshHandle, russh::Channel<client::Msg>)> {
+    let secret = load_secret(row, secret_box)?;
+    let (handle, _fp) = connect(row, secret.as_deref()).await?;
+    let mut channel = handle
+        .channel_open_session()
+        .await
+        .map_err(|e| AppError::internal(format!("channel open failed: {e}")))?;
+    channel
+        .request_pty(false, "xterm-256color", cols, rows, 0, 0, &[])
+        .await
+        .map_err(|e| AppError::internal(format!("pty request failed: {e}")))?;
+    channel
+        .request_shell(false)
+        .await
+        .map_err(|e| AppError::internal(format!("shell request failed: {e}")))?;
+    Ok((handle, channel))
 }
 
 /// 单次远程命令（用于部署状态查询等轻量探针），返回 (stdout, stderr, exit_code)。

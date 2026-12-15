@@ -53,7 +53,7 @@ impl Ctx {
                 "unknown deploy action: {action}"
             )));
         }
-        if !matches!(app.project_type.as_str(), "backend" | "kotlin") && action != "deploy" {
+        if app.project_type == "frontend" && action != "deploy" {
             return Err(AppError::validation(
                 "frontend project only supports the deploy action",
             ));
@@ -131,14 +131,14 @@ impl Ctx {
             .ok_or_else(|| AppError::internal("job vanished right after insert"))
     }
 
-    /// 同步查询 backend 应用运行状态（pgrep 匹配 `{name}.jar`）。
+    /// 同步查询守护进程状态（pgrep 匹配按项目类型区分的模式）。
     pub async fn deploy_app_status(&self, app: &DeployAppRow) -> AppResult<DeployAppStatus> {
-        if app.project_type != "backend" {
+        if app.project_type == "frontend" {
             return Err(AppError::validation(
                 "frontend project has no daemon process",
             ));
         }
-        let pattern = format!("{}.jar", app.name);
+        let pattern = daemon_pattern(app);
         let server = server_row_for(self.store.as_ref(), &app.server_id)?;
         let stdout = if server.kind == "local" {
             let output = tokio::process::Command::new("pgrep")
@@ -283,6 +283,7 @@ impl Ctx {
                     Some(0),
                     None,
                 );
+                self.notify_job_finished(job_id, "succeeded", &format!("deploy:{}", app.name), None);
                 self.emit(
                     job_id,
                     JobEvent::State(StateEvent {
@@ -318,6 +319,14 @@ impl Ctx {
             Some(1),
             Some(message),
         );
+        let pack_code = self
+            .store
+            .get_job(job_id)
+            .ok()
+            .flatten()
+            .map(|job| job.pack_code)
+            .unwrap_or_default();
+        self.notify_job_finished(job_id, "failed", &pack_code, Some(message));
         self.append_log(job_id, "stderr", message, Some("error"));
         self.emit(
             job_id,
@@ -438,6 +447,16 @@ fn build_deploy_env(app: &DeployAppRow, action: &str) -> HashMap<String, String>
     vars
 }
 
-fn sh_quote(value: &str) -> String {
+/// 守护进程 pgrep 模式：与 scripts/deploy/app.sh 的 daemon_pattern() 保持一致。
+fn daemon_pattern(app: &DeployAppRow) -> String {
+    match app.project_type.as_str() {
+        "go" => format!("{}/{}", app.app_home.trim_end_matches('/'), app.name),
+        "python" => format!("{}/{}", app.code_path.trim_end_matches('/'), app.name),
+        // backend / kotlin：jar 产物名
+        _ => format!("{}.jar", app.name),
+    }
+}
+
+pub(crate) fn sh_quote(value: &str) -> String {
     format!("'{}'", value.replace('\'', "'\\''"))
 }

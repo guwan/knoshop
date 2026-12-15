@@ -223,6 +223,7 @@ impl Ctx {
             None,
             Some("cancelled by user"),
         )?;
+        self.notify_job_finished(job_id, "cancelled", &job.pack_code, Some("cancelled by user"));
         self.emit(
             job_id,
             JobEvent::State(StateEvent {
@@ -268,6 +269,14 @@ impl Ctx {
             Some(1),
             Some(message),
         );
+        let pack_code = self
+            .store
+            .get_job(job_id)
+            .ok()
+            .flatten()
+            .map(|job| job.pack_code)
+            .unwrap_or_default();
+        self.notify_job_finished(job_id, "failed", &pack_code, Some(message));
         self.append_log(job_id, "stderr", message, Some("error"));
         self.emit(
             job_id,
@@ -426,6 +435,7 @@ impl Ctx {
                     Some(0),
                     None,
                 );
+                self.notify_job_finished(job_id, "succeeded", &request.pack_code, None);
                 self.emit(
                     job_id,
                     JobEvent::State(StateEvent {

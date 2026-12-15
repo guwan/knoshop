@@ -8,6 +8,8 @@
 #  支持：
 #    backend  = Java/Spring Boot jar（git 拉取 → 编译 → 重启）
 #    kotlin   = Kotlin/JVM jar（构建链同 backend，Gradle/Maven 自动识别）
+#    go       = Go 服务（git 拉取 → go build → 二进制守护）
+#    python   = Python 服务（git 拉取 → pip 安装依赖 → 入口脚本守护）
 #    frontend = Node 静态站点（git 拉取 → 安装依赖 → 构建 → 发布）
 #  动作：deploy | start | stop | restart | status
 #    frontend 仅支持 deploy（无守护进程）。
@@ -46,13 +48,23 @@ step_fail()  { echo "::knoshop:step:end:$1:fail"; }
 
 require_server_side() {
     case "$PROJECT_TYPE" in
-        backend|kotlin) ;;
+        backend|kotlin|go|python) ;;
         *) err "前端项目无需 ${ACTION}（仅支持 deploy）"; exit 1 ;;
     esac
 }
 
+# 守护进程识别：按项目类型返回 pgrep -f 匹配模式（每应用唯一）。
+daemon_pattern() {
+    case "$PROJECT_TYPE" in
+        backend|kotlin) echo "${APP}.jar" ;;
+        go)             echo "${APP_HOME%/}/${APP}" ;;
+        python)         echo "${CODE_PATH%/}/${APP}" ;;
+        *)              echo "${APP}.jar" ;;
+    esac
+}
+
 jar_pid() {
-    pgrep -f "${APP}.jar" 2>/dev/null | head -1 || true
+    pgrep -f "$(daemon_pattern)" 2>/dev/null | head -1 || true
 }
 
 arch_for_dist() {
@@ -166,12 +178,12 @@ do_stop() {
     local pid
     pid="$(jar_pid)"
     if [ -z "$pid" ]; then
-        warn "${APP}.jar 未在运行"
-        step_begin "stop" "停止 ${APP}.jar"
+        warn "${APP} 未在运行"
+        step_begin "stop" "停止 ${APP}"
         step_skip "stop"
         return 0
     fi
-    step_begin "stop" "停止 ${APP}.jar (PID: ${pid})"
+    step_begin "stop" "停止 ${APP} (PID: ${pid})"
     kill "$pid" 2>/dev/null || true
     local i
     for i in $(seq 1 10); do
@@ -186,12 +198,72 @@ do_stop() {
     log "✅ ${APP} 已停止 (PID: ${pid})"
 }
 
+is_java_type() {
+    case "$PROJECT_TYPE" in
+        backend|kotlin) return 0 ;;
+        *) return 1 ;;
+    esac
+}
+
+start_go() {
+    local bin="${APP_HOME%/}/${APP}"
+    if [ ! -x "$bin" ]; then
+        err "可执行文件不存在: ${bin}（请先执行 deploy 编译）"
+        return 1
+    fi
+    cd "$APP_HOME"
+    log "启动命令: PORT=${KSHOP_DEPLOY_APP_PORT:-} ${bin}"
+    nohup env PORT="${KSHOP_DEPLOY_APP_PORT:-8080}" "$bin" >> "$LOG_FILE" 2>&1 &
+    local new_pid=$!
+    log "等待启动 (PID: ${new_pid})，日志: ${LOG_FILE}"
+    local i
+    for i in $(seq 1 15); do
+        kill -0 "$new_pid" 2>/dev/null || { err "${APP} 启动后立即退出，日志："; tail -n 30 "$LOG_FILE" 2>/dev/null || true; return 1; }
+        sleep 1
+    done
+    log "✅ ${APP} 已启动 (PID: ${new_pid})"
+}
+
+# Python 入口：按 main.py / app.py / run.py / manage.py 顺序探测。
+python_entry() {
+    local candidate
+    for candidate in main.py app.py run.py manage.py; do
+        [ -f "${CODE_PATH%/}/${APP}/${candidate}" ] && { echo "${candidate}"; return 0; }
+    done
+    return 1
+}
+
+start_python() {
+    local entry
+    entry="$(python_entry)" || { err "未找到 Python 入口（main.py / app.py / run.py / manage.py）"; return 1; }
+    command -v python3 >/dev/null 2>&1 || { err "未找到 python3：请先安装 python 服务包"; return 1; }
+    cd "${CODE_PATH%/}/${APP}"
+    log "启动命令: python3 ${entry}（工作目录 ${CODE_PATH%/}/${APP}）"
+    nohup python3 "$entry" >> "$LOG_FILE" 2>&1 &
+    local new_pid=$!
+    log "等待启动 (PID: ${new_pid})，日志: ${LOG_FILE}"
+    local i
+    for i in $(seq 1 15); do
+        kill -0 "$new_pid" 2>/dev/null || { err "${APP} 启动后立即退出，日志："; tail -n 30 "$LOG_FILE" 2>/dev/null || true; return 1; }
+        sleep 1
+    done
+    log "✅ ${APP} 已启动 (PID: ${new_pid})"
+}
+
 do_start() {
     local pid
     pid="$(jar_pid)"
     if [ -n "$pid" ]; then
-        warn "${APP}.jar 已在运行，PID: ${pid}"
+        warn "${APP} 已在运行，PID: ${pid}"
         return 0
+    fi
+
+    if ! is_java_type; then
+        case "$PROJECT_TYPE" in
+            go)     start_go ;;
+            python) start_python ;;
+        esac
+        return $?
     fi
 
     ensure_java || return 1
@@ -265,9 +337,9 @@ do_start() {
 make_dirs() {
     step_begin "dirs" "准备目录"
     mkdir -p "$APP_HOME" "$CODE_PATH"
-    if [ "$PROJECT_TYPE" = "backend" ]; then
-        mkdir -p "$LOG_PATH"
-    fi
+    case "$PROJECT_TYPE" in
+        backend|kotlin|go|python) mkdir -p "$LOG_PATH" ;;
+    esac
     step_ok "dirs"
 }
 
@@ -334,6 +406,48 @@ build_backend_jar() {
     log "编译产物: ${jar_name}"
     cp -f "$jar_name" "${APP_HOME}/${APP}.jar"
     log "已复制到: ${APP_HOME}/${APP}.jar"
+}
+
+# Go：需要 go.mod；产物二进制固定为 ${APP_HOME}/${APP}。
+build_go() {
+    cd "$CODE_DIR"
+    if [ ! -f go.mod ]; then
+        err "仓库根目录缺少 go.mod，无法识别为 Go 项目"
+        return 1
+    fi
+    if ! command -v go >/dev/null 2>&1; then
+        step_begin "go" "安装 golang"
+        if [ "$(id -u)" -eq 0 ]; then
+            apt-get update -y && apt-get install -y golang-go
+        elif sudo -n true 2>/dev/null; then
+            sudo -n apt-get update -y && sudo -n apt-get install -y golang-go
+        else
+            step_fail "go"
+            err "未安装 go 且无 root/sudo 权限，无法自动安装"
+            return 1
+        fi
+        step_ok "go"
+    fi
+    log "Go → $(go version)"
+    step_begin "build" "go build"
+    go build -o "${APP_HOME%/}/${APP}" .
+    step_ok "build"
+    log "编译产物: ${APP_HOME%/}/${APP}"
+}
+
+# Python：需要 requirements.txt；安装依赖后由入口脚本守护。
+build_python() {
+    cd "$CODE_DIR"
+    command -v python3 >/dev/null 2>&1 || { err "未找到 python3：请先安装 python 服务包"; return 1; }
+    if [ -f requirements.txt ]; then
+        step_begin "deps" "pip install -r requirements.txt"
+        python3 -m pip install -r requirements.txt
+        step_ok "deps"
+    else
+        warn "仓库根目录没有 requirements.txt，跳过依赖安装"
+    fi
+    python_entry >/dev/null || { err "未找到 Python 入口（main.py / app.py / run.py / manage.py）"; return 1; }
+    log "Python 入口: $(python_entry)"
 }
 
 npm_registry_url() {
@@ -567,13 +681,26 @@ case "$ACTION" in
         make_dirs
         ensure_git
         pull_code
-        if [ "$PROJECT_TYPE" != "frontend" ]; then
-            build_backend_jar
-            do_stop
-            do_start
-        else
-            build_frontend_dist
-        fi
+        case "$PROJECT_TYPE" in
+            backend|kotlin)
+                build_backend_jar
+                do_stop
+                do_start
+                ;;
+            go)
+                build_go
+                do_stop
+                do_start
+                ;;
+            python)
+                build_python
+                do_stop
+                do_start
+                ;;
+            *)
+                build_frontend_dist
+                ;;
+        esac
         log "🎉 部署完成"
         ;;
     nginx)

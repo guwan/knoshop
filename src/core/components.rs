@@ -5,8 +5,8 @@
 //! 杜绝用户输入进入 shell 字符串。
 
 use crate::contracts::{
-    ComponentAction, ComponentCategory, ComponentConfigField, ComponentState, ConfigOption,
-    JobEvent, JobInfo, JobStatus, ManagedComponent, ServerOverview, StateEvent,
+    ComponentAction, ComponentCategory, ComponentConfigField, ComponentState, ComponentUpdateCheck,
+    ConfigOption, JobEvent, JobInfo, JobStatus, ManagedComponent, ServerOverview, StateEvent,
 };
 use crate::core::deploy::server_row_for;
 use crate::core::fetcher;
@@ -369,7 +369,101 @@ pub fn validate_config(
     Ok(out)
 }
 
+/// 取版本号主段：`v21.0.5+11` → 21；无前导数字返回 None。
+fn major_version(version: &str) -> Option<u64> {
+    let core = version.trim().trim_start_matches('v');
+    let end = core.find(|c: char| !c.is_ascii_digit()).unwrap_or(core.len());
+    if end == 0 {
+        return None;
+    }
+    core[..end].parse().ok()
+}
+
+/// 点分数值比较：candidate 是否比 installed 新。忽略 `v` 前缀，无法解析的段按 0 处理。
+fn version_newer(candidate: &str, installed: &str) -> bool {
+    let parse = |value: &str| -> Vec<u64> {
+        value
+            .trim()
+            .trim_start_matches('v')
+            .split(['.', '+', '-', '_'])
+            .map(|part| part.parse::<u64>().unwrap_or(0))
+            .take(4)
+            .collect()
+    };
+    let (left, right) = (parse(candidate), parse(installed));
+    for index in 0..left.len().max(right.len()) {
+        let a = left.get(index).copied().unwrap_or(0);
+        let b = right.get(index).copied().unwrap_or(0);
+        if a != b {
+            return a > b;
+        }
+    }
+    false
+}
+
 impl Ctx {
+    /// 检查组件更新：node/jdk 对比官方发行版最新版本；其余组件给出升级方式提示。
+    pub async fn check_component_update(
+        &self,
+        server_id: &str,
+        key: &str,
+    ) -> AppResult<ComponentUpdateCheck> {
+        if find_def(key).is_none() {
+            return Err(AppError::not_found("component not found"));
+        }
+        let installed = self
+            .store
+            .list_component_states(server_id)?
+            .get(key)
+            .cloned()
+            .and_then(|state| state.version)
+            .map(|version| version.trim().trim_start_matches('v').to_string())
+            .filter(|version| !version.is_empty());
+        if matches!(key, "node" | "jdk") {
+            let item = if key == "node" { "node" } else { "java" };
+            let latest = crate::core::fetcher::version_candidates(item)
+                .await?
+                .into_iter()
+                .next();
+            let up_to_date: Option<bool> = match (&installed, &latest) {
+                (Some(installed_version), Some(latest_version)) => {
+                    if key == "jdk" {
+                        // JDK 候选为特性版本号（如 25），与已装版本的主段比较。
+                        Some(match (
+                            major_version(installed_version),
+                            major_version(latest_version),
+                        ) {
+                            (Some(a), Some(b)) => a >= b,
+                            _ => installed_version == latest_version,
+                        })
+                    } else {
+                        Some(!version_newer(latest_version, installed_version))
+                    }
+                }
+                _ => None,
+            };
+            Ok(ComponentUpdateCheck {
+                key: key.into(),
+                installed_version: installed.clone(),
+                latest_version: latest,
+                up_to_date,
+                source: "official-dist".into(),
+                note: None,
+            })
+        } else {
+            Ok(ComponentUpdateCheck {
+                key: key.into(),
+                installed_version: installed.clone(),
+                latest_version: None,
+                up_to_date: None,
+                source: "system-package".into(),
+                note: Some(
+                    "组件由系统包管理器管理；重新执行安装动作即可升级到最新稳定版".into(),
+                ),
+            })
+        }
+    }
+
     /// 每服务器 Shell：来自 component_config(shell)，缺省 bash。
     pub fn shell_for(&self, server_id: &str) -> String {
         self.store
@@ -455,7 +549,7 @@ impl Ctx {
             shell: Some(self.shell_for(server_id)),
             ..Default::default()
         };
-        if let Some((payload, checked_at)) = cached {
+        if let Some((payload, checked_at)) = cached.clone() {
             if let Ok(metrics) = serde_json::from_str::<serde_json::Value>(&payload) {
                 overview.hostname = metrics
                     .get("hostname")
@@ -484,8 +578,49 @@ impl Ctx {
                 return self.server_overview(server_id);
             }
         }
+        // 资源趋势采样：距上次 ≥60s 才写一条，dashboard 曲线用。
+        if let Some((payload, _)) = cached {
+            self.maybe_sample_overview(server_id, &payload);
+        }
         let _ = config;
         Ok(overview)
+    }
+
+    /// 限流写入资源采样：距上次采样不足 60s 则跳过。
+    fn maybe_sample_overview(&self, server_id: &str, payload_json: &str) {
+        let should_sample = match self.store.latest_overview_sample_at(server_id) {
+            Ok(Some(last)) => chrono::DateTime::parse_from_rfc3339(&last)
+                .map(|last| {
+                    last.signed_duration_since(chrono::Utc::now()).num_seconds() >= 60
+                })
+                .unwrap_or(true),
+            Ok(None) => true,
+            Err(_) => false,
+        };
+        if should_sample {
+            let _ = self.store.put_overview_history(server_id, payload_json, &now_iso());
+        }
+    }
+
+    /// 资源趋势：最近 points 个采样，按时间正序。
+    pub fn overview_history(
+        &self,
+        server_id: &str,
+        points: usize,
+    ) -> AppResult<Vec<serde_json::Value>> {
+        let mut result = Vec::new();
+        for (ts, payload) in self.store.list_overview_history(server_id, points)? {
+            let mut entry = serde_json::json!({ "ts": ts });
+            if let Ok(metrics) = serde_json::from_str::<serde_json::Value>(&payload) {
+                entry["load1"] = metrics.get("load1").cloned().unwrap_or(serde_json::Value::Null);
+                entry["memUsedMb"] = metrics.get("memUsedMb").cloned().unwrap_or(serde_json::Value::Null);
+                entry["memTotalMb"] = metrics.get("memTotalMb").cloned().unwrap_or(serde_json::Value::Null);
+                entry["diskUsedGb"] = metrics.get("diskUsedGb").cloned().unwrap_or(serde_json::Value::Null);
+                entry["diskTotalGb"] = metrics.get("diskTotalGb").cloned().unwrap_or(serde_json::Value::Null);
+            }
+            result.push(entry);
+        }
+        Ok(result)
     }
 
     /// 创建并异步执行组件动作；返回作业供 UI 用 SSE 跟踪。
@@ -671,6 +806,12 @@ impl Ctx {
                     Some(0),
                     None,
                 );
+                self.notify_job_finished(
+                    job_id,
+                    "succeeded",
+                    &format!("{COMPONENT_PACK_PREFIX}{key}"),
+                    None,
+                );
                 self.emit(
                     job_id,
                     JobEvent::State(StateEvent {
@@ -749,6 +890,14 @@ impl Ctx {
             Some(1),
             Some(message),
         );
+        let pack_code = self
+            .store
+            .get_job(job_id)
+            .ok()
+            .flatten()
+            .map(|job| job.pack_code)
+            .unwrap_or_default();
+        self.notify_job_finished(job_id, "failed", &pack_code, Some(message));
         self.append_log(job_id, "stderr", message, Some("error"));
         self.emit(
             job_id,
@@ -857,5 +1006,20 @@ mod tests {
         .unwrap();
         assert_eq!(filtered.len(), 1);
         assert_eq!(filtered.get("shell").map(String::as_str), Some("bash"));
+    }
+
+    #[test]
+    fn version_compare_semantics() {
+        assert!(version_newer("22.15.0", "22.14.0"));
+        assert!(version_newer("23.0.0", "22.14.0"));
+        assert!(!version_newer("22.14.0", "22.14.0"));
+        assert!(!version_newer("21.0.1", "21.0.5+11"));
+        assert!(!version_newer("22.14.0", "22.14.1"));
+        assert!(!version_newer("bad", "22.14.0"));
+        assert!(version_newer("24", "23.9.9"));
+        assert_eq!(major_version("21.0.5+11"), Some(21));
+        assert_eq!(major_version("v25"), Some(25));
+        assert_eq!(major_version("temurin"), None);
+        assert_eq!(major_version(""), None);
     }
 }

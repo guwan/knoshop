@@ -57,6 +57,16 @@ pub struct SecurityConfig {
     pub allow_remote_without_tls: bool,
 }
 
+/// 作业终态 Webhook 通知：kind = raw | wecom | dingtalk | feishu。
+#[derive(Debug, Clone, Serialize, Deserialize, Default)]
+#[serde(default)]
+pub struct NotifyConfig {
+    #[serde(rename = "webhookUrl")]
+    pub webhook_url: String,
+    #[serde(rename = "webhookKind")]
+    pub webhook_kind: String,
+}
+
 #[derive(Debug, Clone, Serialize, Deserialize, Default)]
 #[serde(default)]
 pub struct AppConfig {
@@ -65,6 +75,7 @@ pub struct AppConfig {
     pub scripts: ScriptsConfig,
     pub storage: StorageConfig,
     pub security: SecurityConfig,
+    pub notify: NotifyConfig,
     #[serde(skip)]
     pub dev: bool,
 }
@@ -98,6 +109,10 @@ pub fn defaults() -> AppConfig {
             session_ttl_hours: 12,
             login_rate_limit: "10/5m".into(),
             allow_remote_without_tls: false,
+        },
+        notify: NotifyConfig {
+            webhook_url: String::new(),
+            webhook_kind: "raw".into(),
         },
         dev: false,
     }
@@ -249,6 +264,18 @@ fn merge(base: AppConfig, over: AppConfig) -> AppConfig {
             },
             allow_remote_without_tls: over.security.allow_remote_without_tls
                 || base.security.allow_remote_without_tls,
+        },
+        notify: NotifyConfig {
+            webhook_url: if over.notify.webhook_url.is_empty() {
+                base.notify.webhook_url
+            } else {
+                over.notify.webhook_url
+            },
+            webhook_kind: if over.notify.webhook_kind.is_empty() {
+                base.notify.webhook_kind
+            } else {
+                over.notify.webhook_kind
+            },
         },
         dev: over.dev || base.dev,
     }

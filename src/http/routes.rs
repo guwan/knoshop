@@ -2,11 +2,11 @@
 
 use crate::config::AppConfig;
 use crate::contracts::{
-    ComponentAction, ComponentActionRequest, CreateDeployAppRequest, CreateJobRequest,
-    CreateServerRequest, CurrentUser, CustomPackInfo, DeployActionRequest, DeployAppInfo,
-    DeployAppStatus, JobInfo, LogEvent, ManagedComponent, OsFingerprint, PackDetail, PackSummary,
-    SaveComponentConfigRequest, SaveCustomPackRequest, ServerInfo, ServerOverview, SetupStatus,
-    SystemInfo, TestServerResult,
+    ComponentAction, ComponentActionRequest, ComponentUpdateCheck, CreateDeployAppRequest,
+    CreateJobRequest, CreateServerRequest, CurrentUser, CustomPackInfo, DeployActionRequest,
+    DeployAppInfo, DeployAppStatus, JobInfo, LogEvent, ManagedComponent, OsFingerprint, PackDetail,
+    PackSummary, SaveComponentConfigRequest, SaveCustomPackRequest, ServerInfo, ServerOverview,
+    SetupStatus, SystemInfo, TestServerResult,
 };
 use crate::core::components;
 use crate::core::deploy;
@@ -28,7 +28,7 @@ use serde::Deserialize;
 use std::collections::HashMap;
 use std::net::SocketAddr;
 
-fn require_user(user: &Option<CurrentUser>) -> AppResult<CurrentUser> {
+pub(crate) fn require_user(user: &Option<CurrentUser>) -> AppResult<CurrentUser> {
     user.clone()
         .ok_or_else(|| AppError::unauthorized("authentication required"))
 }
@@ -737,10 +737,10 @@ fn deploy_row_from_body(
 ) -> AppResult<DeployAppRow> {
     deploy::validate_app_name(&body.name)?;
     let project_type = match body.project_type.as_str() {
-        "backend" | "kotlin" | "frontend" => body.project_type.clone(),
+        "backend" | "kotlin" | "go" | "python" | "frontend" => body.project_type.clone(),
         _ => {
             return Err(AppError::validation(
-                "projectType must be backend, kotlin or frontend",
+                "projectType must be backend, kotlin, go, python or frontend",
             ))
         }
     };
@@ -986,6 +986,55 @@ pub async fn deploy_app_status(
     Ok(Json(state.deploy_app_status(&app).await?))
 }
 
+/// tail 应用日志：远程经 SSH tail，本地直接读文件末尾。
+pub async fn deploy_app_logs(
+    State(state): State<AppState>,
+    Extension(user): Extension<Option<CurrentUser>>,
+    Path(id): Path<String>,
+    Query(query): Query<HashMap<String, String>>,
+) -> AppResult<Json<serde_json::Value>> {
+    let actor = require_user(&user)?;
+    let app = state
+        .store
+        .get_deploy_app(&id)?
+        .ok_or_else(|| AppError::not_found("deploy app not found"))?;
+    let lines: usize = query
+        .get("lines")
+        .and_then(|v| v.parse().ok())
+        .unwrap_or(200)
+        .clamp(1, 2000);
+    let log_file = format!("{}/{}.log", app.log_path.trim_end_matches('/'), app.name);
+    let server = deploy::server_row_for(&state.store, &app.server_id)?;
+    let content = if server.kind == "local" {
+        match tokio::fs::read(&log_file).await {
+            Ok(bytes) => {
+                let text = String::from_utf8_lossy(&bytes);
+                let collected: Vec<&str> = text.lines().collect();
+                let start = collected.len().saturating_sub(lines);
+                collected[start..].join("\n")
+            }
+            Err(_) => String::new(),
+        }
+    } else {
+        let command = format!("tail -n {lines} -- {}", deploy::sh_quote(&log_file));
+        let (stdout, stderr, code) =
+            ssh::exec_command(&server, &state.secret_box, &command).await?;
+        if code != 0 {
+            return Err(AppError::internal(format!(
+                "读取日志失败（{log_file}）：{}",
+                stderr.trim()
+            )));
+        }
+        stdout
+    };
+    state
+        .store
+        .audit(&actor.username, "deploy-app-logs", &app.id, Some(&log_file))?;
+    Ok(Json(
+        serde_json::json!({ "logFile": log_file, "content": content }),
+    ))
+}
+
 // ---------- system & settings ----------
 
 pub async fn system_info(State(state): State<AppState>) -> Json<SystemInfo> {
@@ -1013,7 +1062,11 @@ pub async fn get_settings(State(state): State<AppState>) -> Json<serde_json::Val
             "offlineFallback": config.catalog.offline_fallback
         },
         "scripts": config.scripts,
-        "security": config.security
+        "security": config.security,
+        "notify": {
+            "webhookUrl": config.notify.webhook_url,
+            "webhookKind": config.notify.webhook_kind
+        }
     }))
 }
 
@@ -1025,6 +1078,10 @@ pub struct PatchSettingsBody {
     pub cache_ttl_seconds: Option<u64>,
     pub session_ttl_hours: Option<u64>,
     pub allow_remote_without_tls: Option<bool>,
+    pub notify_webhook_url: Option<String>,
+    pub notify_webhook_kind: Option<String>,
+    pub scripts_base_url: Option<String>,
+    pub scripts_ref: Option<String>,
 }
 
 pub async fn patch_settings(
@@ -1051,6 +1108,36 @@ pub async fn patch_settings(
     if let Some(allow) = body.allow_remote_without_tls {
         config.security.allow_remote_without_tls = allow;
     }
+    if let Some(url) = &body.notify_webhook_url {
+        config.notify.webhook_url = url.trim().to_string();
+    }
+    if let Some(kind) = &body.notify_webhook_kind {
+        let kind = kind.trim().to_string();
+        if !matches!(kind.as_str(), "" | "raw" | "wecom" | "dingtalk" | "feishu") {
+            return Err(AppError::validation(
+                "webhookKind must be raw, wecom, dingtalk or feishu",
+            ));
+        }
+        config.notify.webhook_kind = if kind.is_empty() { "raw".into() } else { kind };
+    }
+    if let Some(url) = &body.scripts_base_url {
+        let url = url.trim().trim_end_matches('/').to_string();
+        if !url.is_empty() && reqwest::Url::parse(&url).is_err() {
+            return Err(AppError::validation("scriptsBaseUrl 不是合法 URL"));
+        }
+        config.scripts.base_url = url;
+    }
+    if let Some(script_ref) = &body.scripts_ref {
+        let script_ref = script_ref.trim().to_string();
+        if script_ref.len() > 64
+            || !script_ref
+                .chars()
+                .all(|c| c.is_ascii_alphanumeric() || matches!(c, '.' | '-' | '_' | '/'))
+        {
+            return Err(AppError::validation("scriptsRef 格式不合法"));
+        }
+        config.scripts.script_ref = script_ref;
+    }
     state.resolver.clear();
     crate::config::persist(&config)?;
     *state.config.write().unwrap() = std::sync::Arc::new(config);
@@ -1064,7 +1151,7 @@ pub async fn patch_settings(
 
 // ---------- 统一管理组件（运行时 / 系统服务 / Shell / 系统概况） ----------
 
-fn query_server_id(query: &HashMap<String, String>) -> String {
+pub(crate) fn query_server_id(query: &HashMap<String, String>) -> String {
     query
         .get("serverId")
         .cloned()
@@ -1108,6 +1195,21 @@ pub async fn component_versions(
         _ => return Ok(Json(Vec::new())),
     };
     Ok(Json(fetcher::version_candidates(upstream).await?))
+}
+
+/// 检查组件更新：node/jdk 对比官方发行版最新版本，其余组件返回升级方式提示。
+pub async fn check_component_update(
+    State(state): State<AppState>,
+    Extension(user): Extension<Option<CurrentUser>>,
+    Path(key): Path<String>,
+    Query(query): Query<HashMap<String, String>>,
+) -> AppResult<Json<ComponentUpdateCheck>> {
+    require_user(&user)?;
+    let server_id = query_server_id(&query);
+    components::check_server(&state.store, &server_id)?;
+    Ok(Json(
+        state.check_component_update(&server_id, &key).await?,
+    ))
 }
 
 pub async fn component_action(
@@ -1173,6 +1275,23 @@ pub async fn server_overview(
     let server_id = query_server_id(&query);
     components::check_server(&state.store, &server_id)?;
     Ok(Json(state.server_overview(&server_id)?))
+}
+
+/// 资源趋势采样（dashboard 曲线）：最近 points 个点，按时间正序。
+pub async fn overview_history(
+    State(state): State<AppState>,
+    Extension(user): Extension<Option<CurrentUser>>,
+    Query(query): Query<HashMap<String, String>>,
+) -> AppResult<Json<Vec<serde_json::Value>>> {
+    require_user(&user)?;
+    let server_id = query_server_id(&query);
+    components::check_server(&state.store, &server_id)?;
+    let points: usize = query
+        .get("points")
+        .and_then(|v| v.parse().ok())
+        .unwrap_or(60)
+        .clamp(10, 1440);
+    Ok(Json(state.overview_history(&server_id, points)?))
 }
 
 /// 触发系统概况探测作业；完成后前端重新拉取 /api/overview 即可。

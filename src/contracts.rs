@@ -536,6 +536,22 @@ pub struct ManagedComponent {
     pub state: Option<ComponentState>,
 }
 
+/// 组件更新检查结果：node/jdk 对比官方发行版；包管理器组件仅提示升级方式。
+#[derive(Debug, Clone, Serialize, Deserialize)]
+pub struct ComponentUpdateCheck {
+    pub key: String,
+    #[serde(rename = "installedVersion", skip_serializing_if = "Option::is_none")]
+    pub installed_version: Option<String>,
+    #[serde(rename = "latestVersion", skip_serializing_if = "Option::is_none")]
+    pub latest_version: Option<String>,
+    /// None 表示无法比较（系统包管理器组件 / 未探测）。
+    #[serde(rename = "upToDate", skip_serializing_if = "Option::is_none")]
+    pub up_to_date: Option<bool>,
+    pub source: String,
+    #[serde(skip_serializing_if = "Option::is_none")]
+    pub note: Option<String>,
+}
+
 #[derive(Debug, Clone, Deserialize)]
 pub struct ComponentActionRequest {
     pub action: ComponentAction,

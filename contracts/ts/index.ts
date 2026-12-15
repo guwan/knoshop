@@ -227,11 +227,12 @@ export interface AppSettings {
   catalog: { baseUrl: string; timeoutMs: number; cacheTtlSeconds: number; offlineFallback: boolean };
   scripts: { baseUrl: string; ref: string; verifySha256: boolean };
   security: { sessionTtlHours: number; loginRateLimit: string; allowRemoteWithoutTls: boolean };
+  notify: { webhookUrl: string; webhookKind: string };
 }
 
 // ---------- 应用部署（backend = Java，kotlin = Kotlin/JVM，frontend = Node 静态站点） ----------
 
-export type DeployProjectType = 'backend' | 'kotlin' | 'frontend';
+export type DeployProjectType = 'backend' | 'kotlin' | 'go' | 'python' | 'frontend';
 export type DeployAction = 'deploy' | 'start' | 'stop' | 'restart' | 'nginx' | 'status';
 export type MirrorChoice = 'official' | 'tencent' | 'aliyun' | 'npmmirror';
 
@@ -374,8 +375,29 @@ export interface ComponentActionRequest {
   params?: Record<string, string>;
 }
 
+/** 组件更新检查结果：node/jdk 对比官方发行版；包管理器组件仅提示升级方式。 */
+export interface ComponentUpdateCheck {
+  key: string;
+  installedVersion?: string;
+  latestVersion?: string;
+  /** undefined 表示无法比较（系统包管理器组件 / 未探测）。 */
+  upToDate?: boolean;
+  source: string;
+  note?: string;
+}
+
 export interface SaveComponentConfigRequest {
   config: Record<string, string>;
+}
+
+/** 资源趋势采样点（dashboard 曲线）。 */
+export interface OverviewTrendPoint {
+  ts: string;
+  load1?: number;
+  memUsedMb?: number;
+  memTotalMb?: number;
+  diskUsedGb?: number;
+  diskTotalGb?: number;
 }
 
 export interface ServerOverview {

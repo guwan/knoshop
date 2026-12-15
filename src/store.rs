@@ -87,6 +87,11 @@ CREATE TABLE IF NOT EXISTS component_state (
 CREATE TABLE IF NOT EXISTS overview_cache (
   server_id TEXT PRIMARY KEY, payload_json TEXT NOT NULL DEFAULT '{}', checked_at TEXT NOT NULL
 );
+CREATE TABLE IF NOT EXISTS overview_history (
+  id INTEGER PRIMARY KEY AUTOINCREMENT,
+  server_id TEXT NOT NULL, payload_json TEXT NOT NULL DEFAULT '{}', sampled_at TEXT NOT NULL
+);
+CREATE INDEX IF NOT EXISTS idx_overview_history ON overview_history (server_id, id);
 "#;
 
 pub struct UserRow {
@@ -987,6 +992,62 @@ impl Store {
             params![server_id, payload_json, checked_at],
         )?;
         Ok(())
+    }
+
+    /// 资源趋势采样：每机保留最近 OVERVIEW_HISTORY_MAX 条（超过即删最旧）。
+    pub fn put_overview_history(
+        &self,
+        server_id: &str,
+        payload_json: &str,
+        sampled_at: &str,
+    ) -> AppResult<()> {
+        const OVERVIEW_HISTORY_MAX: i64 = 1440;
+        let conn = self.conn.lock().unwrap();
+        conn.execute(
+            "INSERT INTO overview_history (server_id, payload_json, sampled_at) VALUES (?1, ?2, ?3)",
+            params![server_id, payload_json, sampled_at],
+        )?;
+        conn.execute(
+            "DELETE FROM overview_history WHERE server_id = ?1 AND id NOT IN (
+                 SELECT id FROM overview_history WHERE server_id = ?1 ORDER BY id DESC LIMIT ?2
+             )",
+            params![server_id, OVERVIEW_HISTORY_MAX],
+        )?;
+        Ok(())
+    }
+
+    /// 最近一次采样时间（ISO 字符串）；无记录返回 None。
+    pub fn latest_overview_sample_at(&self, server_id: &str) -> AppResult<Option<String>> {
+        let conn = self.conn.lock().unwrap();
+        let ts: Option<String> = conn
+            .query_row(
+                "SELECT sampled_at FROM overview_history WHERE server_id = ?1 ORDER BY id DESC LIMIT 1",
+                params![server_id],
+                |r| r.get(0),
+            )
+            .ok();
+        Ok(ts)
+    }
+
+    /// 按时间正序返回最近 points 个采样（ts + payload JSON）。
+    pub fn list_overview_history(
+        &self,
+        server_id: &str,
+        points: usize,
+    ) -> AppResult<Vec<(String, String)>> {
+        let conn = self.conn.lock().unwrap();
+        let mut stmt = conn.prepare(
+            "SELECT sampled_at, payload_json FROM (
+                 SELECT id, sampled_at, payload_json FROM overview_history
+                 WHERE server_id = ?1 ORDER BY id DESC LIMIT ?2
+             ) ORDER BY id ASC",
+        )?;
+        let rows = stmt
+            .query_map(params![server_id, points as i64], |r| {
+                Ok((r.get::<_, String>(0)?, r.get::<_, String>(1)?))
+            })?
+            .collect::<Result<Vec<_>, _>>()?;
+        Ok(rows)
     }
 
     pub fn job_status_counts(&self) -> AppResult<(usize, usize)> {
