@@ -4,7 +4,7 @@ set -Eeuo pipefail
 # knoshop 自身安装脚本：架构识别 → 下载 release → 校验 sha256 → 建用户与目录 → 写 systemd → 启动
 # 支持：KSHOP_VERSION、--uninstall、--port、--dry-run
 
-VERSION="${KSHOP_VERSION:-0.1.0}"
+VERSION="${KSHOP_VERSION:-0.1.1}"
 PORT="8899"
 UNINSTALL=0
 DRY_RUN=0
@@ -112,6 +112,7 @@ User=$SERVICE_USER
 Group=$SERVICE_USER
 WorkingDirectory=$DATA_DIR
 Environment=KSHOP_DATA_DIR=$DATA_DIR
+Environment=KSHOP_ASSETS_DIR=$INSTALL_DIR/assets/web
 ExecStart=$INSTALL_DIR/knoshop serve --host 0.0.0.0 --port $PORT
 Restart=on-failure
 RestartSec=3
