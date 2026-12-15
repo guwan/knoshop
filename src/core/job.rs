@@ -243,7 +243,23 @@ impl Ctx {
         self.senders.lock().unwrap().remove(job_id);
     }
 
+    /// 取消后作业进程可能还在收尾；终态一旦写入 cancelled 就不允许被后台任务覆盖。
+    pub(crate) fn is_cancelled(&self, job_id: &str) -> bool {
+        matches!(
+            self.store
+                .get_job(job_id)
+                .ok()
+                .flatten()
+                .map(|job| job.status),
+            Some(JobStatus::Cancelled)
+        )
+    }
+
     async fn fail_job(&self, job_id: &str, server_id: &str, message: &str) {
+        if self.is_cancelled(job_id) {
+            self.cleanup_job(job_id);
+            return;
+        }
         let _ = self.store.set_job_status(
             job_id,
             "failed",
@@ -393,6 +409,12 @@ impl Ctx {
         };
 
         self.per_server.lock().unwrap().remove(&request.server_id);
+        if self.is_cancelled(job_id) {
+            tracing::info!(job_id, "job was cancelled; discarding late result");
+            let _ = std::fs::remove_dir_all(&dir);
+            self.cleanup_job(job_id);
+            return;
+        }
 
         match result {
             Ok(code) if code == 0 => {

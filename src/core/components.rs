@@ -654,6 +654,11 @@ impl Ctx {
             Err(error) => Err(error),
         };
         self.per_server.lock().unwrap().remove(server_id);
+        if self.is_cancelled(job_id) {
+            let _ = std::fs::remove_dir_all(&dir);
+            self.cleanup_job(job_id);
+            return;
+        }
 
         match result {
             Ok(0) => {
@@ -732,6 +737,10 @@ impl Ctx {
     }
 
     fn fail_component_job(&self, job_id: &str, server_id: &str, message: &str) {
+        if self.is_cancelled(job_id) {
+            self.cleanup_job(job_id);
+            return;
+        }
         let _ = self.store.set_job_status(
             job_id,
             "failed",

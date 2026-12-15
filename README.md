@@ -21,7 +21,7 @@ curl -fsSL https://raw.githubusercontent.com/guwan/knoshop/main/scripts/bootstra
 >
 > ```bash
 > curl -fsSL https://raw.githubusercontent.com/guwan/knoshop/main/scripts/bootstrap/install.sh -o /tmp/knoshop-install.sh
-> sudo env KSHOP_VERSION=0.1.17 bash /tmp/knoshop-install.sh
+> sudo env KSHOP_VERSION=0.1.18 bash /tmp/knoshop-install.sh
 > ```
 
 安装脚本会：识别架构 → 从 GitHub Release 下载对应二进制 → 校验 sha256 → 创建 `knoshop` 系统用户与目录 → 写 systemd unit → 启动服务 → 打印访问地址与一次性初始化令牌。
@@ -32,7 +32,7 @@ curl -fsSL https://raw.githubusercontent.com/guwan/knoshop/main/scripts/bootstra
 
 ```bash
 # 指定版本 / 端口
-KSHOP_VERSION=0.1.17 bash install.sh --port 8899
+KSHOP_VERSION=0.1.18 bash install.sh --port 8899
 # 只检查安装过程，不实际改动系统
 bash install.sh --dry-run
 # 卸载服务（保留数据目录）
@@ -86,7 +86,7 @@ KSHOP_DATA_DIR=./.data cargo run -- serve --dev --port 8899
 - `.github/workflows/ci.yml`：PR 与 push 到 main 时执行 `cargo fmt --check`、`cargo clippy`、`cargo build --release`、`cargo test`
 - `.github/workflows/release.yml`：推送 `knoshop-v*` tag 时，原生 runner 构建 `linux-x64` / `linux-arm64` 包，生成 `sha256sums.txt` 并发布到 GitHub Release（一键安装脚本消费的产物）
 
-版本 tag 格式：`knoshop-v0.1.17`（对应 `scripts/bootstrap/install.sh` 中的 `KSHOP_VERSION=0.1.17`）。发布包内含后端二进制与 Web 控制台静态资源（`assets/web/`）。
+版本 tag 格式：`knoshop-v0.1.18`（对应 `scripts/bootstrap/install.sh` 中的 `KSHOP_VERSION=0.1.18`）。发布包内含后端二进制与 Web 控制台静态资源（`assets/web/`）。
 
 ## 配置（YAML）
 

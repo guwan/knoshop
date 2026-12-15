@@ -21,7 +21,7 @@ curl -fsSL https://raw.githubusercontent.com/guwan/knoshop/main/scripts/bootstra
 >
 > ```bash
 > curl -fsSL https://raw.githubusercontent.com/guwan/knoshop/main/scripts/bootstrap/install.sh -o /tmp/knoshop-install.sh
-> sudo env KSHOP_VERSION=0.1.17 bash /tmp/knoshop-install.sh
+> sudo env KSHOP_VERSION=0.1.18 bash /tmp/knoshop-install.sh
 > ```
 
 The installer will: detect the architecture → download the matching binary from GitHub Releases → verify its SHA-256 → create the `knoshop` system user and directories → write a systemd unit → start the service → print the access URL and a one-time initialization token.
@@ -32,7 +32,7 @@ Installer options:
 
 ```bash
 # Pin a version / change the port
-KSHOP_VERSION=0.1.17 bash install.sh --port 8899
+KSHOP_VERSION=0.1.18 bash install.sh --port 8899
 # Print actions without changing the system
 bash install.sh --dry-run
 # Remove the service (data directory is kept)
@@ -82,7 +82,7 @@ On first start a default `config.yaml` is written (`catalog.baseUrl`, `scripts.r
 - `.github/workflows/ci.yml`: on PRs and pushes to main, runs `cargo fmt --check`, `cargo clippy`, `cargo build --release`, `cargo test`
 - `.github/workflows/release.yml`: on `knoshop-v*` tags, builds `linux-x64` / `linux-arm64` packages on native runners, generates `sha256sums.txt`, and publishes them as GitHub Release assets (the artifacts consumed by the one-command installer)
 
-Release tag format: `knoshop-v0.1.17` (corresponds to `KSHOP_VERSION=0.1.17` in `scripts/bootstrap/install.sh`). Each archive contains the backend binary and Web console assets (`assets/web/`).
+Release tag format: `knoshop-v0.1.18` (corresponds to `KSHOP_VERSION=0.1.18` in `scripts/bootstrap/install.sh`). Each archive contains the backend binary and Web console assets (`assets/web/`).
 
 ## Configuration (YAML)
 
