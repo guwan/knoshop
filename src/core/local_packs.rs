@@ -3,18 +3,27 @@
 //! 清单与脚本均 `include_str!` 编译进二进制（同 deploy.rs 的 app.sh），
 //! knoshop 单独安装即可完成服务包解析与安装，不依赖在线中台。
 
-use crate::contracts::{OsFingerprint, OsMatch, PackInfo, ResolveResponse, ResolvedItem, ResolvedScript};
+use crate::contracts::{
+    OsFingerprint, OsMatch, PackInfo, ResolveResponse, ResolvedItem, ResolvedScript,
+};
+use serde::Deserialize;
 use sha2::{Digest, Sha256};
 use std::collections::BTreeMap;
-use serde::Deserialize;
 
-const PACK_MANIFESTS: &[(&str, &str)] = &[
-    ("standard", include_str!("../../scripts/packs/standard/pack.yaml")),
-];
+const PACK_MANIFESTS: &[(&str, &str)] = &[(
+    "standard",
+    include_str!("../../scripts/packs/standard/pack.yaml"),
+)];
 
 const PACK_SCRIPTS: &[(&str, &str)] = &[
-    ("packs/standard/install.sh", include_str!("../../scripts/packs/standard/install.sh")),
-    ("packs/standard/verify.sh", include_str!("../../scripts/packs/standard/verify.sh")),
+    (
+        "packs/standard/install.sh",
+        include_str!("../../scripts/packs/standard/install.sh"),
+    ),
+    (
+        "packs/standard/verify.sh",
+        include_str!("../../scripts/packs/standard/verify.sh"),
+    ),
 ];
 
 #[derive(Debug, Deserialize)]
@@ -50,11 +59,10 @@ pub fn manifests() -> Vec<PackManifest> {
     PACK_MANIFESTS
         .iter()
         .filter_map(|(code, raw)| {
-            let manifest: PackManifest = serde_yaml::from_str(raw)
-                .unwrap_or_else(|error| {
-                    tracing::error!(pack = code, error = %error, "embedded pack manifest invalid");
-                    panic!("embedded pack manifest invalid: {code}");
-                });
+            let manifest: PackManifest = serde_yaml::from_str(raw).unwrap_or_else(|error| {
+                tracing::error!(pack = code, error = %error, "embedded pack manifest invalid");
+                panic!("embedded pack manifest invalid: {code}");
+            });
             Some(manifest)
         })
         .collect()
@@ -72,7 +80,9 @@ pub fn pack_infos() -> Vec<PackInfo> {
 }
 
 pub fn find(code: &str) -> Option<PackManifest> {
-    manifests().into_iter().find(|manifest| manifest.code == code)
+    manifests()
+        .into_iter()
+        .find(|manifest| manifest.code == code)
 }
 
 /// 内嵌脚本内容：路径约定 `packs/<code>/<file>`（与 plan.script.path 一致）。

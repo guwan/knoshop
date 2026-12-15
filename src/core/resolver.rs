@@ -79,7 +79,10 @@ impl Resolver {
                     }
                     // 中台不可达且无历史快照：降级到内嵌清单的离线计划
                     if let Some(manifest) = crate::core::local_packs::find(pack_code) {
-                        return Ok(crate::core::local_packs::resolve_local(&manifest, fingerprint));
+                        return Ok(crate::core::local_packs::resolve_local(
+                            &manifest,
+                            fingerprint,
+                        ));
                     }
                 }
                 Err(error)
