@@ -25,6 +25,16 @@ CODE_DIR="${CODE_PATH%/}/${APP}"
 LOG_PATH="${KSHOP_DEPLOY_LOG_PATH:-/var/backend/logs}"
 LOG_FILE="${LOG_PATH%/}/${APP}.log"
 
+# 本机非 root 执行时自提权（sudo NOPASSWD），保留 KSHOP_DEPLOY_* 配置。
+# 部署涉及 /app、/var/backend/logs、/usr/local 安装目录与 nginx 配置，均需 root；
+# 无 NOPASSWD 权限时按原样继续，各步骤会给出明确的权限错误提示。
+if [ "$(id -u)" -ne 0 ] && [ -z "${KSHOP_DEPLOY_ELEVATED:-}" ]; then
+    if sudo -n true 2>/dev/null; then
+        export KSHOP_DEPLOY_ELEVATED=1
+        exec sudo -n --preserve-env=$(compgen -e | grep '^KSHOP_DEPLOY' | tr '\n' ',' | sed 's/,$//') bash "$0"
+    fi
+fi
+
 # ---------- 输出协议（手册 §10.2） ----------
 log()  { echo "::knoshop:log:info:$*"; }
 warn() { echo "::knoshop:log:warn:$*"; }

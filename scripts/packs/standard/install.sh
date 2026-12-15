@@ -49,9 +49,19 @@ PY
 
 require_root() {
   if [ "$(id -u)" -ne 0 ]; then
-    die_step "$1" "root privileges are required" 4
+    die_step "$1" "root privileges required: run knoshop as root, or grant NOPASSWD sudo to the service user (visudo: knoshop ALL=(ALL) NOPASSWD:ALL)" 4
   fi
 }
+
+# 本机非 root 执行时自提权（sudo NOPASSWD），保留 KSHOP_* 供脚本读取。
+# 远程 SSH 通道由 run.sh 的 sudo 包装处理，不会走到这里；无 NOPASSWD 时按原样失败并给出指引。
+if [ "$(id -u)" -ne 0 ]; then
+  if sudo -n true 2>/dev/null; then
+    log_info() { printf '::knoshop:log:info:%s\n' "$1"; }
+    log_info "current user is not root, re-executing via sudo..."
+    exec sudo -n --preserve-env=KSHOP_JOB_ID,KSHOP_PACK_CODE,KSHOP_PLAN_FILE,KSHOP_OS_FAMILY,KSHOP_OS_VERSION,KSHOP_ARCH,KSHOP_DRY_RUN,KSHOP_FORCE,DEBIAN_FRONTEND bash "$0"
+  fi
+fi
 
 run_cmd() {
   if [ "$DRY_RUN" = "1" ]; then
