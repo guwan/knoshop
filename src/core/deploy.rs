@@ -283,7 +283,12 @@ impl Ctx {
                     Some(0),
                     None,
                 );
-                self.notify_job_finished(job_id, "succeeded", &format!("deploy:{}", app.name), None);
+                self.notify_job_finished(
+                    job_id,
+                    "succeeded",
+                    &format!("deploy:{}", app.name),
+                    None,
+                );
                 self.emit(
                     job_id,
                     JobEvent::State(StateEvent {

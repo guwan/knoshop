@@ -372,7 +372,9 @@ pub fn validate_config(
 /// 取版本号主段：`v21.0.5+11` → 21；无前导数字返回 None。
 fn major_version(version: &str) -> Option<u64> {
     let core = version.trim().trim_start_matches('v');
-    let end = core.find(|c: char| !c.is_ascii_digit()).unwrap_or(core.len());
+    let end = core
+        .find(|c: char| !c.is_ascii_digit())
+        .unwrap_or(core.len());
     if end == 0 {
         return None;
     }
@@ -429,13 +431,15 @@ impl Ctx {
                 (Some(installed_version), Some(latest_version)) => {
                     if key == "jdk" {
                         // JDK 候选为特性版本号（如 25），与已装版本的主段比较。
-                        Some(match (
-                            major_version(installed_version),
-                            major_version(latest_version),
-                        ) {
-                            (Some(a), Some(b)) => a >= b,
-                            _ => installed_version == latest_version,
-                        })
+                        Some(
+                            match (
+                                major_version(installed_version),
+                                major_version(latest_version),
+                            ) {
+                                (Some(a), Some(b)) => a >= b,
+                                _ => installed_version == latest_version,
+                            },
+                        )
                     } else {
                         Some(!version_newer(latest_version, installed_version))
                     }
@@ -457,9 +461,7 @@ impl Ctx {
                 latest_version: None,
                 up_to_date: None,
                 source: "system-package".into(),
-                note: Some(
-                    "组件由系统包管理器管理；重新执行安装动作即可升级到最新稳定版".into(),
-                ),
+                note: Some("组件由系统包管理器管理；重新执行安装动作即可升级到最新稳定版".into()),
             })
         }
     }
@@ -590,15 +592,15 @@ impl Ctx {
     fn maybe_sample_overview(&self, server_id: &str, payload_json: &str) {
         let should_sample = match self.store.latest_overview_sample_at(server_id) {
             Ok(Some(last)) => chrono::DateTime::parse_from_rfc3339(&last)
-                .map(|last| {
-                    last.signed_duration_since(chrono::Utc::now()).num_seconds() >= 60
-                })
+                .map(|last| last.signed_duration_since(chrono::Utc::now()).num_seconds() >= 60)
                 .unwrap_or(true),
             Ok(None) => true,
             Err(_) => false,
         };
         if should_sample {
-            let _ = self.store.put_overview_history(server_id, payload_json, &now_iso());
+            let _ = self
+                .store
+                .put_overview_history(server_id, payload_json, &now_iso());
         }
     }
 
@@ -612,11 +614,26 @@ impl Ctx {
         for (ts, payload) in self.store.list_overview_history(server_id, points)? {
             let mut entry = serde_json::json!({ "ts": ts });
             if let Ok(metrics) = serde_json::from_str::<serde_json::Value>(&payload) {
-                entry["load1"] = metrics.get("load1").cloned().unwrap_or(serde_json::Value::Null);
-                entry["memUsedMb"] = metrics.get("memUsedMb").cloned().unwrap_or(serde_json::Value::Null);
-                entry["memTotalMb"] = metrics.get("memTotalMb").cloned().unwrap_or(serde_json::Value::Null);
-                entry["diskUsedGb"] = metrics.get("diskUsedGb").cloned().unwrap_or(serde_json::Value::Null);
-                entry["diskTotalGb"] = metrics.get("diskTotalGb").cloned().unwrap_or(serde_json::Value::Null);
+                entry["load1"] = metrics
+                    .get("load1")
+                    .cloned()
+                    .unwrap_or(serde_json::Value::Null);
+                entry["memUsedMb"] = metrics
+                    .get("memUsedMb")
+                    .cloned()
+                    .unwrap_or(serde_json::Value::Null);
+                entry["memTotalMb"] = metrics
+                    .get("memTotalMb")
+                    .cloned()
+                    .unwrap_or(serde_json::Value::Null);
+                entry["diskUsedGb"] = metrics
+                    .get("diskUsedGb")
+                    .cloned()
+                    .unwrap_or(serde_json::Value::Null);
+                entry["diskTotalGb"] = metrics
+                    .get("diskTotalGb")
+                    .cloned()
+                    .unwrap_or(serde_json::Value::Null);
             }
             result.push(entry);
         }

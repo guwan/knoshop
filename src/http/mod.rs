@@ -219,10 +219,7 @@ pub fn build_router(state: AppState) -> Router {
             "/api/deploy/apps/{id}/status",
             get(routes::deploy_app_status),
         )
-        .route(
-            "/api/deploy/apps/{id}/logs",
-            get(routes::deploy_app_logs),
-        )
+        .route("/api/deploy/apps/{id}/logs", get(routes::deploy_app_logs))
         // managed components (runtimes / system services / shell / overview)
         .route("/api/components", get(routes::list_components))
         .route(

@@ -747,10 +747,7 @@ impl Store {
             values.push(v.to_string());
             sets.push(format!("npm_registry_mirror=?{}", values.len() + 1));
         }
-        let sql = format!(
-            "UPDATE deploy_app SET {} WHERE 1=1",
-            sets.join(", ")
-        );
+        let sql = format!("UPDATE deploy_app SET {} WHERE 1=1", sets.join(", "));
         let conn = self.conn.lock().unwrap();
         let n = conn.execute(&sql, rusqlite::params_from_iter(values.iter()))?;
         Ok(n)

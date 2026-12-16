@@ -33,7 +33,12 @@ pub async fn terminal_ws(
     };
     state
         .store
-        .audit(&actor.username, "terminal-open", &server.id, Some(&server.host))
+        .audit(
+            &actor.username,
+            "terminal-open",
+            &server.id,
+            Some(&server.host),
+        )
         .ok();
     upgrade.on_upgrade(move |socket| terminal_bridge(socket, state, server))
 }
@@ -70,16 +75,20 @@ async fn terminal_bridge(mut socket: WebSocket, state: AppState, server: ServerR
 
 /// 远程：SSH PTY 双向桥。
 async fn remote_bridge(mut socket: WebSocket, state: AppState, server: ServerRow) {
-    let (handle, mut channel) =
-        match crate::core::ssh::open_shell_channel(&server, &state.secret_box, DEFAULT_COLS, DEFAULT_ROWS)
-            .await
-        {
-            Ok(pair) => pair,
-            Err(error) => {
-                error_frame(&mut socket, &error.to_string()).await;
-                return;
-            }
-        };
+    let (handle, mut channel) = match crate::core::ssh::open_shell_channel(
+        &server,
+        &state.secret_box,
+        DEFAULT_COLS,
+        DEFAULT_ROWS,
+    )
+    .await
+    {
+        Ok(pair) => pair,
+        Err(error) => {
+            error_frame(&mut socket, &error.to_string()).await;
+            return;
+        }
+    };
 
     loop {
         tokio::select! {
@@ -129,7 +138,11 @@ async fn remote_bridge(mut socket: WebSocket, state: AppState, server: ServerRow
         }
     }
     let _ = handle
-        .disconnect(russh::Disconnect::ByApplication, "terminal closed", "english")
+        .disconnect(
+            russh::Disconnect::ByApplication,
+            "terminal closed",
+            "english",
+        )
         .await;
 }
 

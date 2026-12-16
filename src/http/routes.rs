@@ -853,7 +853,10 @@ fn deploy_row_from_body(
             String::new()
         },
         java_repo_mirror: if server_side {
-            or_default(&body.java_repo_mirror, mirror_or_official(&mirrors.java_repo))
+            or_default(
+                &body.java_repo_mirror,
+                mirror_or_official(&mirrors.java_repo),
+            )
         } else {
             String::new()
         },
@@ -886,7 +889,10 @@ fn deploy_row_from_body(
         npm_registry_mirror: if server_side {
             String::new()
         } else {
-            or_default(&body.npm_registry_mirror, mirror_or_official(&mirrors.npm_registry))
+            or_default(
+                &body.npm_registry_mirror,
+                mirror_or_official(&mirrors.npm_registry),
+            )
         },
         // nginx 配置（"配置 Nginx" 动作使用）
         domain: or_default(&body.domain, ""),
@@ -1328,9 +1334,7 @@ pub async fn check_component_update(
     require_user(&user)?;
     let server_id = query_server_id(&query);
     components::check_server(&state.store, &server_id)?;
-    Ok(Json(
-        state.check_component_update(&server_id, &key).await?,
-    ))
+    Ok(Json(state.check_component_update(&server_id, &key).await?))
 }
 
 pub async fn component_action(

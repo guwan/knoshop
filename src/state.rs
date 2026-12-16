@@ -33,7 +33,13 @@ impl Ctx {
     }
 
     /// 作业终态 Webhook 通知：raw JSON 或飞书/钉钉/企微文本消息；失败仅记日志，不影响作业。
-    pub fn notify_job_finished(&self, job_id: &str, status: &str, pack_code: &str, detail: Option<&str>) {
+    pub fn notify_job_finished(
+        &self,
+        job_id: &str,
+        status: &str,
+        pack_code: &str,
+        detail: Option<&str>,
+    ) {
         let config = self.config();
         let url = config.notify.webhook_url.trim().to_string();
         if url.is_empty() {

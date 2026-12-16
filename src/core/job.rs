@@ -223,7 +223,12 @@ impl Ctx {
             None,
             Some("cancelled by user"),
         )?;
-        self.notify_job_finished(job_id, "cancelled", &job.pack_code, Some("cancelled by user"));
+        self.notify_job_finished(
+            job_id,
+            "cancelled",
+            &job.pack_code,
+            Some("cancelled by user"),
+        );
         self.emit(
             job_id,
             JobEvent::State(StateEvent {
