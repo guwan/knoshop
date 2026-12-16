@@ -1,0 +1,16 @@
+code: nginx
+name: Nginx
+description: 仅安装 Nginx（apt 系统包），适合只做反向代理的机器
+os:
+  family: [ubuntu, debian]
+  minVersion: "22.04"
+items:
+  - key: nginx
+    required: true
+    defaults:
+      method: apt
+      package: nginx
+      version: latest
+script:
+  install: install.sh
+  verify: verify.sh

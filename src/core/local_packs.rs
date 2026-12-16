@@ -16,6 +16,11 @@ const PACK_MANIFESTS: &[(&str, &str)] = &[
         "standard",
         include_str!("../../scripts/packs/standard/pack.yaml"),
     ),
+    ("nginx", include_str!("../../scripts/packs/nginx/pack.yaml")),
+    ("node", include_str!("../../scripts/packs/node/pack.yaml")),
+    ("pnpm", include_str!("../../scripts/packs/pnpm/pack.yaml")),
+    ("java", include_str!("../../scripts/packs/java/pack.yaml")),
+    ("git", include_str!("../../scripts/packs/git/pack.yaml")),
     (
         "postgresql",
         include_str!("../../scripts/packs/postgresql/pack.yaml"),
@@ -230,5 +235,47 @@ fn resolve_manifest(
             sha256,
         },
         cached: false,
+    }
+}
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+
+    #[test]
+    fn embedded_manifests_parse_and_cover_single_packs() {
+        let codes: Vec<String> = manifests().into_iter().map(|m| m.code).collect();
+        for expected in [
+            "standard",
+            "nginx",
+            "node",
+            "pnpm",
+            "java",
+            "git",
+            "postgresql",
+            "mysql",
+            "mariadb",
+            "redis",
+        ] {
+            assert!(
+                codes.iter().any(|c| c == expected),
+                "missing pack: {expected}"
+            );
+        }
+        // 单组件包计划只含自己的条目；解析复用 standard 安装脚本
+        let nginx = find("nginx").unwrap();
+        assert_eq!(nginx.items.len(), 1);
+        let resp = resolve_local(
+            &nginx,
+            &OsFingerprint {
+                family: "ubuntu".into(),
+                version: "24.04".into(),
+                arch: "x86_64".into(),
+            },
+            &Default::default(),
+        );
+        assert_eq!(resp.items.len(), 1);
+        assert_eq!(resp.items[0].method, "apt");
+        assert_eq!(resp.script.path, "packs/standard/install.sh");
     }
 }

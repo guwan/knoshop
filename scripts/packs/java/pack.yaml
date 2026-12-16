@@ -1,0 +1,16 @@
+code: java
+name: Java (Temurin)
+description: 仅安装 Temurin JDK（tarball，跟随特性版本最新 GA）
+os:
+  family: [ubuntu, debian]
+  minVersion: "22.04"
+items:
+  - key: java
+    required: true
+    defaults:
+      method: tarball
+      version: "25"
+      source: "https://api.adoptium.net/v3/binary"
+script:
+  install: install.sh
+  verify: verify.sh

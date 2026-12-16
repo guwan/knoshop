@@ -1,0 +1,16 @@
+code: git
+name: Git
+description: 仅安装 Git（apt 系统包）
+os:
+  family: [ubuntu, debian]
+  minVersion: "22.04"
+items:
+  - key: git
+    required: true
+    defaults:
+      method: apt
+      package: git
+      version: latest
+script:
+  install: install.sh
+  verify: verify.sh

@@ -47,6 +47,16 @@ else:
 PY
 }
 
+# 安装计划中的全部条目键：单组件包/自定义包只装计划内条目，不再逐项兜底扫描
+plan_keys() {
+  python3 - "$KSHOP_PLAN_FILE" <<'PY'
+import json, sys
+plan = json.load(open(sys.argv[1], encoding="utf-8"))
+for item in plan.get("items", []):
+    print(item.get("key", ""))
+PY
+}
+
 require_root() {
   if [ "$(id -u)" -ne 0 ]; then
     die_step "$1" "root privileges required: run knoshop as root, or grant NOPASSWD sudo to the service user (visudo: knoshop ALL=(ALL) NOPASSWD:ALL)" 4
@@ -239,17 +249,24 @@ install_item() {
 
 main() {
   do_check_os
-  install_item nginx "安装 nginx" nginx
-  install_item node "安装 Node.js" node
-  install_item npm "安装 npm" npm
-  install_item pnpm "安装 pnpm" pnpm
-  install_item java "安装 Java (Temurin)" java
-  install_item git "安装 git" git
-  install_item postgresql "安装 PostgreSQL" psql
-  install_item mysql "安装 MySQL" mysql
-  install_item mariadb "安装 MariaDB" mariadbd
-  install_item redis "安装 Redis" redis-server
-  log_info "standard pack installation finished"
+  # 按安装计划逐项分发：standard/单组件包/自定义包共用本脚本，计划里有什么装什么
+  while IFS= read -r key; do
+    [ -n "$key" ] || continue
+    case "$key" in
+      nginx) install_item nginx "安装 nginx" nginx ;;
+      node) install_item node "安装 Node.js" node ;;
+      npm) install_item npm "安装 npm" npm ;;
+      pnpm) install_item pnpm "安装 pnpm" pnpm ;;
+      java) install_item java "安装 Java (Temurin)" java ;;
+      git) install_item git "安装 git" git ;;
+      postgresql) install_item postgresql "安装 PostgreSQL" psql ;;
+      mysql) install_item mysql "安装 MySQL" mysql ;;
+      mariadb) install_item mariadb "安装 MariaDB" mariadbd ;;
+      redis) install_item redis "安装 Redis" redis-server ;;
+      *) log_warn "unknown plan item: $key; skipped" ;;
+    esac
+  done < <(plan_keys)
+  log_info "${KSHOP_PACK_CODE} pack installation finished"
 }
 
 main "$@"

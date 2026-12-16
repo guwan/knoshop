@@ -205,6 +205,7 @@ uninstall_runtime() {
     node|jdk|java)
       _prefix="node"
       [ "$KEY" = "jdk" ] || [ "$KEY" = "java" ] && _prefix="jdk"
+      _removed=""
       if [ -e "$OPT_DIR/$_prefix" ]; then
         _ver="$(basename "$(readlink "$OPT_DIR/$_prefix" 2>/dev/null || echo "$_prefix-none")")"
         rm -rf "$OPT_DIR/$_prefix" "$OPT_DIR/$_ver"
@@ -212,7 +213,25 @@ uninstall_runtime() {
           node) for _b in node npm npx corepack; do rm -f "/usr/local/bin/$_b"; done ;;
           jdk) for _b in java javac jar jps; do rm -f "/usr/local/bin/$_b"; done ;;
         esac
-        result false "" "" false "$_prefix $_ver 已卸载"
+        _removed="$OPT_DIR/$_prefix($_ver)"
+      fi
+      # 服务包 tarball 安装布局：/usr/local/<prefix>-<版本> + /usr/local/bin 符号链接
+      _link="java"; [ "$_prefix" = "node" ] && _link="node"
+      _target="$(readlink "/usr/local/bin/$_link" 2>/dev/null || true)"
+      case "$_target" in
+        /usr/local/${_prefix}-*)
+          _dir="/$(printf '%s' "$_target" | cut -d/ -f2-4)"
+          rm -rf "$_dir"
+          case "$_prefix" in
+            node) for _b in node npm npx corepack; do rm -f "/usr/local/bin/$_b"; done ;;
+            jdk) for _b in java javac jar jps; do rm -f "/usr/local/bin/$_b"; done ;;
+          esac
+          _removed="$_removed $_dir"
+          ;;
+        *) ;;
+      esac
+      if [ -n "$_removed" ]; then
+        result false "" "" false "已卸载：$_removed"
       else
         result false "" "" false "$_prefix 未由 knoshop 管理，跳过卸载"
       fi

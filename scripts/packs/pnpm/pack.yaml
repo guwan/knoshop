@@ -1,0 +1,24 @@
+code: pnpm
+name: Node.js + pnpm
+description: 安装 Node.js + npm + pnpm（前端项目构建环境）
+os:
+  family: [ubuntu, debian]
+  minVersion: "22.04"
+items:
+  - key: node
+    required: true
+    defaults:
+      method: tarball
+      version: "26.15.0"
+      source: "https://nodejs.org/dist"
+  - key: npm
+    required: true
+    defaults:
+      method: bundled
+  - key: pnpm
+    required: true
+    defaults:
+      method: npm_global
+script:
+  install: install.sh
+  verify: verify.sh

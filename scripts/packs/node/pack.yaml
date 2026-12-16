@@ -1,0 +1,20 @@
+code: node
+name: Node.js
+description: 仅安装 Node.js + npm（Temurin 风格 tarball，/usr/local 软链）
+os:
+  family: [ubuntu, debian]
+  minVersion: "22.04"
+items:
+  - key: node
+    required: true
+    defaults:
+      method: tarball
+      version: "26.15.0"
+      source: "https://nodejs.org/dist"
+  - key: npm
+    required: true
+    defaults:
+      method: bundled
+script:
+  install: install.sh
+  verify: verify.sh
