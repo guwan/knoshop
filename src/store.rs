@@ -92,6 +92,24 @@ CREATE TABLE IF NOT EXISTS overview_history (
   server_id TEXT NOT NULL, payload_json TEXT NOT NULL DEFAULT '{}', sampled_at TEXT NOT NULL
 );
 CREATE INDEX IF NOT EXISTS idx_overview_history ON overview_history (server_id, id);
+CREATE TABLE IF NOT EXISTS ssl_cert (
+  id TEXT PRIMARY KEY,
+  server_id TEXT NOT NULL,
+  domain TEXT NOT NULL,
+  ca TEXT NOT NULL DEFAULT 'letsencrypt',
+  email TEXT NOT NULL DEFAULT '',
+  eab_kid TEXT NOT NULL DEFAULT '',
+  eab_hmac_key TEXT NOT NULL DEFAULT '',
+  app_port INTEGER NOT NULL DEFAULT 0,
+  auto_renew INTEGER NOT NULL DEFAULT 1,
+  cert_path TEXT NOT NULL DEFAULT '',
+  expires_at TEXT NOT NULL DEFAULT '',
+  issuer TEXT NOT NULL DEFAULT '',
+  last_checked_at TEXT NOT NULL DEFAULT '',
+  last_job_id TEXT NOT NULL DEFAULT '',
+  created_at TEXT NOT NULL, updated_at TEXT NOT NULL,
+  UNIQUE(server_id, domain)
+);
 "#;
 
 pub struct UserRow {
@@ -126,6 +144,26 @@ pub struct CustomPackRow {
     pub id: String,
     pub code: String,
     pub yaml: String,
+    pub created_at: String,
+    pub updated_at: String,
+}
+
+#[derive(Debug, Clone)]
+pub struct SslCertRow {
+    pub id: String,
+    pub server_id: String,
+    pub domain: String,
+    pub ca: String,
+    pub email: String,
+    pub eab_kid: String,
+    pub eab_hmac_key: String,
+    pub app_port: i64,
+    pub auto_renew: bool,
+    pub cert_path: String,
+    pub expires_at: String,
+    pub issuer: String,
+    pub last_checked_at: String,
+    pub last_job_id: String,
     pub created_at: String,
     pub updated_at: String,
 }
@@ -723,6 +761,142 @@ impl Store {
     pub fn delete_deploy_app(&self, id: &str) -> AppResult<()> {
         let conn = self.conn.lock().unwrap();
         conn.execute("DELETE FROM deploy_app WHERE id = ?1", params![id])?;
+        Ok(())
+    }
+
+    // ---------- SSL 证书（签发/检测/续期记录） ----------
+
+    fn ssl_cert_from_row(&self, row: &Row) -> rusqlite::Result<SslCertRow> {
+        Ok(SslCertRow {
+            id: row.get("id")?,
+            server_id: row.get("server_id")?,
+            domain: row.get("domain")?,
+            ca: row.get("ca")?,
+            email: row.get("email")?,
+            eab_kid: row.get("eab_kid")?,
+            eab_hmac_key: row.get("eab_hmac_key")?,
+            app_port: row.get("app_port")?,
+            auto_renew: row.get::<_, i64>("auto_renew")? != 0,
+            cert_path: row.get("cert_path")?,
+            expires_at: row.get("expires_at")?,
+            issuer: row.get("issuer")?,
+            last_checked_at: row.get("last_checked_at")?,
+            last_job_id: row.get("last_job_id")?,
+            created_at: row.get("created_at")?,
+            updated_at: row.get("updated_at")?,
+        })
+    }
+
+    pub fn list_ssl_certs(&self, server_id: Option<&str>) -> AppResult<Vec<SslCertRow>> {
+        let conn = self.conn.lock().unwrap();
+        let fetch = |sql: &str, params: &[&dyn rusqlite::ToSql]| -> AppResult<Vec<SslCertRow>> {
+            let mut stmt = conn.prepare(sql)?;
+            let rows = stmt
+                .query_map(params, |r| self.ssl_cert_from_row(r))?
+                .collect::<Result<Vec<_>, _>>()?;
+            Ok(rows)
+        };
+        let rows = match server_id {
+            Some(id) => fetch(
+                "SELECT * FROM ssl_cert WHERE server_id = ?1 ORDER BY created_at",
+                &[&id],
+            )?,
+            None => fetch("SELECT * FROM ssl_cert ORDER BY created_at", &[])?,
+        };
+        Ok(rows)
+    }
+
+    pub fn get_ssl_cert(&self, id: &str) -> AppResult<Option<SslCertRow>> {
+        let conn = self.conn.lock().unwrap();
+        conn.query_row("SELECT * FROM ssl_cert WHERE id = ?1", params![id], |r| {
+            self.ssl_cert_from_row(r)
+        })
+        .optional()
+        .map_err(Into::into)
+    }
+
+    pub fn insert_ssl_cert(&self, row: &SslCertRow) -> AppResult<()> {
+        let conn = self.conn.lock().unwrap();
+        conn.execute(
+            "INSERT INTO ssl_cert (id, server_id, domain, ca, email, eab_kid, eab_hmac_key,
+             app_port, auto_renew, cert_path, expires_at, issuer, last_checked_at, last_job_id,
+             created_at, updated_at)
+             VALUES (?1,?2,?3,?4,?5,?6,?7,?8,?9,?10,?11,?12,?13,?14,?15,?16)",
+            params![
+                row.id,
+                row.server_id,
+                row.domain,
+                row.ca,
+                row.email,
+                row.eab_kid,
+                row.eab_hmac_key,
+                row.app_port,
+                row.auto_renew as i64,
+                row.cert_path,
+                row.expires_at,
+                row.issuer,
+                row.last_checked_at,
+                row.last_job_id,
+                row.created_at,
+                row.updated_at,
+            ],
+        )?;
+        Ok(())
+    }
+
+    /// 更新 nginx 反代后端端口（nginx-config 动作前修改）。
+    pub fn update_ssl_cert_app_port(&self, id: &str, app_port: i64) -> AppResult<()> {
+        let conn = self.conn.lock().unwrap();
+        conn.execute(
+            "UPDATE ssl_cert SET app_port=?2, updated_at=?3 WHERE id=?1",
+            params![id, app_port, crate::store::now_iso()],
+        )?;
+        Ok(())
+    }
+
+    /// 作业结果回写：更新检测时间/到期时间/签发者/证书路径/最近作业。
+    pub fn update_ssl_cert_state(
+        &self,
+        id: &str,
+        cert_path: Option<&str>,
+        expires_at: Option<&str>,
+        issuer: Option<&str>,
+        job_id: &str,
+    ) -> AppResult<()> {
+        let conn = self.conn.lock().unwrap();
+        conn.execute(
+            "UPDATE ssl_cert SET
+             cert_path = COALESCE(?2, cert_path),
+             expires_at = COALESCE(?3, expires_at),
+             issuer = COALESCE(?4, issuer),
+             last_checked_at = ?5,
+             last_job_id = ?6,
+             updated_at = ?5
+             WHERE id = ?1",
+            params![
+                id,
+                cert_path,
+                expires_at,
+                issuer,
+                crate::store::now_iso(),
+                job_id,
+            ],
+        )?;
+        Ok(())
+    }
+
+    pub fn set_ssl_cert_auto_renew(&self, id: &str, auto_renew: bool) -> AppResult<()> {
+        let conn = self.conn.lock().unwrap();
+        conn.execute(
+            "UPDATE ssl_cert SET auto_renew=?2, updated_at=?3 WHERE id=?1",
+            params![id, auto_renew as i64, crate::store::now_iso()],
+        )?;
+        Ok(())
+    }
+
+    pub fn delete_ssl_cert(&self, id: &str) -> AppResult<()> {
+        let conn = self.conn.lock().unwrap();
+        conn.execute("DELETE FROM ssl_cert WHERE id = ?1", params![id])?;
         Ok(())
     }
 

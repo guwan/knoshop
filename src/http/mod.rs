@@ -12,7 +12,7 @@ use axum::extract::Request;
 use axum::http::{header, HeaderMap, StatusCode};
 use axum::middleware::Next;
 use axum::response::{IntoResponse, Response};
-use axum::routing::{get, post};
+use axum::routing::{get, patch, post};
 use axum::{Json, Router};
 use std::path::PathBuf;
 
@@ -241,6 +241,19 @@ pub fn build_router(state: AppState) -> Router {
         .route("/api/overview", get(routes::server_overview))
         .route("/api/overview/history", get(routes::overview_history))
         .route("/api/overview/probe", post(routes::overview_probe))
+        // ssl certificates (letsencrypt / zerossl)
+        .route(
+            "/api/ssl/certs",
+            get(routes::list_ssl_certs).post(routes::create_ssl_cert),
+        )
+        .route(
+            "/api/ssl/certs/{id}",
+            patch(routes::patch_ssl_cert).delete(routes::delete_ssl_cert),
+        )
+        .route(
+            "/api/ssl/certs/{id}/{action}",
+            post(routes::ssl_cert_action),
+        )
         .route("/api/terminal", get(terminal::terminal_ws))
         // system & settings
         .route("/api/system/info", get(routes::system_info))

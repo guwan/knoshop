@@ -601,3 +601,60 @@ pub struct ServerOverview {
     #[serde(default)]
     pub stale: bool,
 }
+
+/// SSL 证书记录（签发/检测/续期）。
+#[derive(Debug, Clone, Serialize)]
+pub struct SslCertInfo {
+    pub id: String,
+    #[serde(rename = "serverId")]
+    pub server_id: String,
+    pub domain: String,
+    /// letsencrypt | zerossl
+    pub ca: String,
+    pub email: String,
+    /// nginx 反代的后端端口；0 = 仅生成 80→443 跳转配置
+    #[serde(rename = "appPort")]
+    pub app_port: i64,
+    #[serde(rename = "autoRenew")]
+    pub auto_renew: bool,
+    #[serde(rename = "certPath", skip_serializing_if = "Option::is_none")]
+    pub cert_path: Option<String>,
+    /// 证书到期时间（RFC3339 或 openssl 原文，来自 openssl x509 -enddate）
+    #[serde(rename = "expiresAt", skip_serializing_if = "Option::is_none")]
+    pub expires_at: Option<String>,
+    #[serde(skip_serializing_if = "Option::is_none")]
+    pub issuer: Option<String>,
+    #[serde(rename = "lastCheckedAt", skip_serializing_if = "Option::is_none")]
+    pub last_checked_at: Option<String>,
+    #[serde(rename = "lastJobId", skip_serializing_if = "Option::is_none")]
+    pub last_job_id: Option<String>,
+    #[serde(rename = "createdAt")]
+    pub created_at: String,
+}
+
+#[derive(Debug, Clone, Deserialize, Default)]
+#[serde(rename_all = "camelCase", default)]
+pub struct CreateSslCertRequest {
+    pub server_id: String,
+    pub domain: String,
+    /// letsencrypt | zerossl，默认 letsencrypt
+    pub ca: String,
+    pub email: String,
+    /// ZeroSSL EAB 凭据（CA=zerossl 时必填）
+    pub eab_kid: String,
+    pub eab_hmac_key: String,
+    /// nginx 反代后端端口；0 = 仅跳转
+    pub app_port: i64,
+    #[serde(default = "default_true")]
+    pub auto_renew: bool,
+}
+
+fn default_true() -> bool {
+    true
+}
+
+#[derive(Debug, Clone, Deserialize, Default)]
+#[serde(rename_all = "camelCase", default)]
+pub struct SslCertPatchRequest {
+    pub auto_renew: Option<bool>,
+}

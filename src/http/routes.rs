@@ -3,16 +3,18 @@
 use crate::config::AppConfig;
 use crate::contracts::{
     ComponentAction, ComponentActionRequest, ComponentUpdateCheck, CreateDeployAppRequest,
-    CreateJobRequest, CreateServerRequest, CurrentUser, CustomPackInfo, DeployActionRequest,
-    DeployAppInfo, DeployAppStatus, JobInfo, LogEvent, ManagedComponent, OsFingerprint, PackDetail,
-    PackSummary, SaveComponentConfigRequest, SaveCustomPackRequest, ServerInfo, ServerOverview,
-    SetupStatus, SystemInfo, TestServerResult,
+    CreateJobRequest, CreateServerRequest, CreateSslCertRequest, CurrentUser, CustomPackInfo,
+    DeployActionRequest, DeployAppInfo, DeployAppStatus, JobInfo, LogEvent, ManagedComponent,
+    OsFingerprint, PackDetail, PackSummary, SaveComponentConfigRequest, SaveCustomPackRequest,
+    ServerInfo, ServerOverview, SetupStatus, SslCertInfo, SslCertPatchRequest, SystemInfo,
+    TestServerResult,
 };
 use crate::core::components;
 use crate::core::deploy;
 use crate::core::fetcher;
 use crate::core::job::local_fingerprint;
 use crate::core::ssh;
+use crate::core::ssl;
 use crate::error::{AppError, AppResult};
 use crate::http::{get_cookie, session_cookie};
 use crate::security::{
@@ -1438,4 +1440,69 @@ pub async fn overview_probe(
             )
             .await?,
     ))
+}
+
+// ---------- SSL 证书（Let's Encrypt / ZeroSSL） ----------
+
+pub async fn list_ssl_certs(
+    State(state): State<AppState>,
+    Extension(user): Extension<Option<CurrentUser>>,
+    Query(query): Query<HashMap<String, String>>,
+) -> AppResult<Json<Vec<SslCertInfo>>> {
+    require_user(&user)?;
+    let server_id = query
+        .get("serverId")
+        .map(|v| v.trim().to_string())
+        .filter(|v| !v.is_empty());
+    Ok(Json(ssl::list_certs(&state, server_id.as_deref())?))
+}
+
+pub async fn create_ssl_cert(
+    State(state): State<AppState>,
+    Extension(user): Extension<Option<CurrentUser>>,
+    Json(body): Json<CreateSslCertRequest>,
+) -> AppResult<Json<JobInfo>> {
+    let actor = require_user(&user)?;
+    Ok(Json(ssl::create_cert(state, &actor.id, &body).await?))
+}
+
+/// 证书动作作业：renew | detect | nginx-config（body 可携带 appPort）。
+pub async fn ssl_cert_action(
+    State(state): State<AppState>,
+    Extension(user): Extension<Option<CurrentUser>>,
+    Path((id, action)): Path<(String, String)>,
+    Json(body): Json<serde_json::Value>,
+) -> AppResult<Json<JobInfo>> {
+    let actor = require_user(&user)?;
+    let app_port = body.get("appPort").and_then(|v| v.as_i64());
+    Ok(Json(
+        ssl::cert_action(state, &actor.id, &id, &action, app_port).await?,
+    ))
+}
+
+pub async fn patch_ssl_cert(
+    State(state): State<AppState>,
+    Extension(user): Extension<Option<CurrentUser>>,
+    Path(id): Path<String>,
+    Json(body): Json<SslCertPatchRequest>,
+) -> AppResult<Json<serde_json::Value>> {
+    let actor = require_user(&user)?;
+    ssl::patch_cert(
+        &state,
+        &actor.username,
+        &id,
+        body.auto_renew.unwrap_or(true),
+    )?;
+    Ok(Json(serde_json::json!({ "ok": true })))
+}
+
+/// 仅删除证书记录；服务器上的证书文件与 acme.sh 续期任务保留，可重新添加接管。
+pub async fn delete_ssl_cert(
+    State(state): State<AppState>,
+    Extension(user): Extension<Option<CurrentUser>>,
+    Path(id): Path<String>,
+) -> AppResult<Json<serde_json::Value>> {
+    let actor = require_user(&user)?;
+    ssl::delete_cert(&state, &actor.username, &id)?;
+    Ok(Json(serde_json::json!({ "ok": true })))
 }
