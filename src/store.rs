@@ -737,15 +737,15 @@ impl Store {
         let mut values: Vec<String> = Vec::new();
         if let Some(v) = gradle {
             values.push(v.to_string());
-            sets.push(format!("gradle_mirror=?{}", values.len() + 1));
+            sets.push(format!("gradle_mirror=?{}", values.len()));
         }
         if let Some(v) = java_repo {
             values.push(v.to_string());
-            sets.push(format!("java_repo_mirror=?{}", values.len() + 1));
+            sets.push(format!("java_repo_mirror=?{}", values.len()));
         }
         if let Some(v) = npm_registry {
             values.push(v.to_string());
-            sets.push(format!("npm_registry_mirror=?{}", values.len() + 1));
+            sets.push(format!("npm_registry_mirror=?{}", values.len()));
         }
         let sql = format!("UPDATE deploy_app SET {} WHERE 1=1", sets.join(", "));
         let conn = self.conn.lock().unwrap();
@@ -754,7 +754,6 @@ impl Store {
     }
 
     // ---------- custom packs（用户复制/编辑的服务包定义，脚本复用内置 standard install.sh） ----------
-
     pub fn list_custom_packs(&self) -> AppResult<Vec<CustomPackRow>> {
         let conn = self.conn.lock().unwrap();
         let mut stmt = conn.prepare("SELECT * FROM custom_pack ORDER BY created_at DESC")?;
@@ -1306,4 +1305,37 @@ fn self_job_info(conn: &Connection, row: JobRow) -> rusqlite::Result<JobInfo> {
 
 pub fn now_iso() -> String {
     chrono::Utc::now().to_rfc3339()
+}
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+
+    #[test]
+    fn update_all_deploy_app_mirrors_updates_only_given_columns() {
+        let dir = std::env::temp_dir().join(format!("knoshop-test-{}", uuid::Uuid::now_v7()));
+        let store = Store::open(&dir).unwrap();
+        let seeded = store.list_deploy_apps().unwrap().len();
+        // 三个都传：验证动态占位符 ?1..?3 与参数个数匹配（回归：曾生成 ?2..?4 报参数个数错误）
+        let n = store
+            .update_all_deploy_app_mirrors(Some("tencent"), Some("aliyun"), Some("npmmirror"))
+            .unwrap();
+        assert_eq!(n, seeded);
+        for app in store.list_deploy_apps().unwrap() {
+            assert_eq!(app.gradle_mirror, "tencent");
+            assert_eq!(app.java_repo_mirror, "aliyun");
+            assert_eq!(app.npm_registry_mirror, "npmmirror");
+        }
+        // 只传部分列：占位符仍须连续，未提供的列保持不变
+        let n = store
+            .update_all_deploy_app_mirrors(None, Some("official"), None)
+            .unwrap();
+        assert_eq!(n, seeded);
+        for app in store.list_deploy_apps().unwrap() {
+            assert_eq!(app.gradle_mirror, "tencent");
+            assert_eq!(app.java_repo_mirror, "official");
+            assert_eq!(app.npm_registry_mirror, "npmmirror");
+        }
+        std::fs::remove_dir_all(&dir).ok();
+    }
 }
