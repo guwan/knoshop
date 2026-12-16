@@ -89,7 +89,11 @@ probe_runtime() {
       esac
       _bin="$(command -v "$_cmd" 2>/dev/null || true)"
       if [ -n "$_bin" ]; then
-        _ver="$("$_bin" --version 2>&1 | head -n 1 || true)"
+        # nginx 仅支持 -v（--version 会报 invalid option）
+        case "$KEY" in
+          nginx) _ver="$("$_bin" -v 2>&1 | head -n 1 || true)" ;;
+          *) _ver="$("$_bin" --version 2>&1 | head -n 1 || true)" ;;
+        esac
         result true "$_ver" "$_bin" true "$KEY 已安装"
       else
         result false "" "" false "未检测到 $KEY"

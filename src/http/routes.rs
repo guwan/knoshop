@@ -33,6 +33,35 @@ pub(crate) fn require_user(user: &Option<CurrentUser>) -> AppResult<CurrentUser>
         .ok_or_else(|| AppError::unauthorized("authentication required"))
 }
 
+/// 全局镜像默认为空时回退 official（兼容旧 config.yaml 无 mirrors 段）。
+fn mirror_or_official(value: &str) -> &str {
+    if value.is_empty() {
+        "official"
+    } else {
+        value
+    }
+}
+
+/// 校验并归一化镜像取值；空值回退 official。kind: "gradle"|"javaRepo"|"npmRegistry"。
+fn normalize_mirror(kind: &str, raw: &str) -> AppResult<String> {
+    let value = raw.trim();
+    if value.is_empty() {
+        return Ok("official".to_string());
+    }
+    let allowed: &[&str] = match kind {
+        "npmRegistry" => &["official", "npmmirror", "tencent"],
+        // gradle 与 javaRepo 共用同一组
+        _ => &["official", "tencent", "aliyun"],
+    };
+    if !allowed.contains(&value) {
+        return Err(AppError::validation(format!(
+            "{kind} mirror must be one of: {}",
+            allowed.join(", ")
+        )));
+    }
+    Ok(value.to_string())
+}
+
 fn create_session(
     state: &AppState,
     user_id: &str,
@@ -734,6 +763,7 @@ fn deploy_row_from_body(
     body: &CreateDeployAppRequest,
     created_at: &str,
     updated_at: &str,
+    mirrors: &crate::config::MirrorsConfig,
 ) -> AppResult<DeployAppRow> {
     deploy::validate_app_name(&body.name)?;
     let project_type = match body.project_type.as_str() {
@@ -816,13 +846,14 @@ fn deploy_row_from_body(
         } else {
             String::new()
         },
+        // 镜像未显式指定时回退到全局默认（设置页可配置）
         gradle_mirror: if server_side {
-            or_default(&body.gradle_mirror, "official")
+            or_default(&body.gradle_mirror, mirror_or_official(&mirrors.gradle))
         } else {
             String::new()
         },
         java_repo_mirror: if server_side {
-            or_default(&body.java_repo_mirror, "official")
+            or_default(&body.java_repo_mirror, mirror_or_official(&mirrors.java_repo))
         } else {
             String::new()
         },
@@ -855,7 +886,7 @@ fn deploy_row_from_body(
         npm_registry_mirror: if server_side {
             String::new()
         } else {
-            or_default(&body.npm_registry_mirror, "official")
+            or_default(&body.npm_registry_mirror, mirror_or_official(&mirrors.npm_registry))
         },
         // nginx 配置（"配置 Nginx" 动作使用）
         domain: or_default(&body.domain, ""),
@@ -886,7 +917,13 @@ pub async fn create_deploy_app(
     }
     check_deploy_server(&state, &body.server_id)?;
     let now = crate::store::now_iso();
-    let row = deploy_row_from_body(&uuid::Uuid::now_v7().to_string(), &body, &now, &now)?;
+    let row = deploy_row_from_body(
+        &uuid::Uuid::now_v7().to_string(),
+        &body,
+        &now,
+        &now,
+        &state.config().mirrors,
+    )?;
     state.store.insert_deploy_app(&row)?;
     state.store.audit(
         &actor.username,
@@ -920,7 +957,13 @@ pub async fn update_deploy_app(
         return Err(AppError::validation("deploy app name already exists"));
     }
     check_deploy_server(&state, &body.server_id)?;
-    let row = deploy_row_from_body(&id, &body, &existing.created_at, &crate::store::now_iso())?;
+    let row = deploy_row_from_body(
+        &id,
+        &body,
+        &existing.created_at,
+        &crate::store::now_iso(),
+        &state.config().mirrors,
+    )?;
     state.store.update_deploy_app(&row)?;
     state
         .store
@@ -1066,6 +1109,11 @@ pub async fn get_settings(State(state): State<AppState>) -> Json<serde_json::Val
         "notify": {
             "webhookUrl": config.notify.webhook_url,
             "webhookKind": config.notify.webhook_kind
+        },
+        "mirrors": {
+            "gradle": config.mirrors.gradle,
+            "javaRepo": config.mirrors.java_repo,
+            "npmRegistry": config.mirrors.npm_registry
         }
     }))
 }
@@ -1082,6 +1130,9 @@ pub struct PatchSettingsBody {
     pub notify_webhook_kind: Option<String>,
     pub scripts_base_url: Option<String>,
     pub scripts_ref: Option<String>,
+    pub gradle_mirror: Option<String>,
+    pub java_repo_mirror: Option<String>,
+    pub npm_registry_mirror: Option<String>,
 }
 
 pub async fn patch_settings(
@@ -1138,6 +1189,16 @@ pub async fn patch_settings(
         }
         config.scripts.script_ref = script_ref;
     }
+    // 全局部署镜像默认值：新部署应用未显式指定时回退到这里
+    if let Some(value) = &body.gradle_mirror {
+        config.mirrors.gradle = normalize_mirror("gradle", value)?;
+    }
+    if let Some(value) = &body.java_repo_mirror {
+        config.mirrors.java_repo = normalize_mirror("javaRepo", value)?;
+    }
+    if let Some(value) = &body.npm_registry_mirror {
+        config.mirrors.npm_registry = normalize_mirror("npmRegistry", value)?;
+    }
     state.resolver.clear();
     crate::config::persist(&config)?;
     *state.config.write().unwrap() = std::sync::Arc::new(config);
@@ -1147,6 +1208,66 @@ pub async fn patch_settings(
     Ok(Json(
         serde_json::json!({ "ok": true, "restartRequired": restart_required }),
     ))
+}
+
+#[derive(Deserialize, Default)]
+#[serde(rename_all = "camelCase", default)]
+pub struct ApplyMirrorsBody {
+    pub gradle_mirror: Option<String>,
+    pub java_repo_mirror: Option<String>,
+    pub npm_registry_mirror: Option<String>,
+}
+
+/// 一键切换：把指定镜像值批量应用到全部部署应用；未提供的字段保持不变。
+pub async fn apply_mirrors_all(
+    State(state): State<AppState>,
+    Extension(user): Extension<Option<CurrentUser>>,
+    Json(body): Json<ApplyMirrorsBody>,
+) -> AppResult<Json<serde_json::Value>> {
+    let actor = require_user(&user)?;
+    let gradle = body
+        .gradle_mirror
+        .as_deref()
+        .filter(|v| !v.trim().is_empty())
+        .map(|v| normalize_mirror("gradle", v))
+        .transpose()?;
+    let java_repo = body
+        .java_repo_mirror
+        .as_deref()
+        .filter(|v| !v.trim().is_empty())
+        .map(|v| normalize_mirror("javaRepo", v))
+        .transpose()?;
+    let npm_registry = body
+        .npm_registry_mirror
+        .as_deref()
+        .filter(|v| !v.trim().is_empty())
+        .map(|v| normalize_mirror("npmRegistry", v))
+        .transpose()?;
+    if gradle.is_none() && java_repo.is_none() && npm_registry.is_none() {
+        return Err(AppError::validation(
+            "至少提供 gradleMirror / javaRepoMirror / npmRegistryMirror 之一",
+        ));
+    }
+    let updated = state.store.update_all_deploy_app_mirrors(
+        gradle.as_deref(),
+        java_repo.as_deref(),
+        npm_registry.as_deref(),
+    )?;
+    state.store.audit(
+        &actor.username,
+        "apply-mirrors-all",
+        "deploy-apps",
+        Some(
+            &serde_json::json!({
+                "gradleMirror": gradle,
+                "javaRepoMirror": java_repo,
+                "npmRegistryMirror": npm_registry,
+                "updated": updated
+            })
+            .to_string(),
+        ),
+    )?;
+    Ok(Json(serde_json::json!({ "ok": true, "updated": updated })))
 }
 
 // ---------- 统一管理组件（运行时 / 系统服务 / Shell / 系统概况） ----------

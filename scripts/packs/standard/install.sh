@@ -221,7 +221,12 @@ install_item() {
     tarball) do_tarball_install "$key" "$label" "$binary" ;;
     npm_global) do_npm_global "$key" "$label" "$binary" ;;
     *)
-      if command -v "$binary" >/dev/null 2>&1; then
+      if [ -z "$method" ]; then
+        # 该组件不在本包的安装计划中（standard 包不含数据库等可选项）：直接跳过
+        log_info "$key not in install plan; skipped"
+        step_begin "$key" "$label"
+        step_end "$key" skip
+      elif command -v "$binary" >/dev/null 2>&1; then
         log_info "$key ($method) already available; skipped"
         step_begin "$key" "$label"
         step_end "$key" skip

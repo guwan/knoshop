@@ -67,6 +67,19 @@ pub struct NotifyConfig {
     pub webhook_kind: String,
 }
 
+/// 部署镜像源全局默认：创建部署应用未显式指定时回退到这里。
+/// gradle/javaRepo = official | tencent | aliyun；npmRegistry = official | npmmirror | tencent。
+#[derive(Debug, Clone, Serialize, Deserialize, Default)]
+#[serde(default)]
+pub struct MirrorsConfig {
+    #[serde(rename = "gradle")]
+    pub gradle: String,
+    #[serde(rename = "javaRepo")]
+    pub java_repo: String,
+    #[serde(rename = "npmRegistry")]
+    pub npm_registry: String,
+}
+
 #[derive(Debug, Clone, Serialize, Deserialize, Default)]
 #[serde(default)]
 pub struct AppConfig {
@@ -76,6 +89,7 @@ pub struct AppConfig {
     pub storage: StorageConfig,
     pub security: SecurityConfig,
     pub notify: NotifyConfig,
+    pub mirrors: MirrorsConfig,
     #[serde(skip)]
     pub dev: bool,
 }
@@ -113,6 +127,11 @@ pub fn defaults() -> AppConfig {
         notify: NotifyConfig {
             webhook_url: String::new(),
             webhook_kind: "raw".into(),
+        },
+        mirrors: MirrorsConfig {
+            gradle: "official".into(),
+            java_repo: "official".into(),
+            npm_registry: "official".into(),
         },
         dev: false,
     }
@@ -275,6 +294,23 @@ fn merge(base: AppConfig, over: AppConfig) -> AppConfig {
                 base.notify.webhook_kind
             } else {
                 over.notify.webhook_kind
+            },
+        },
+        mirrors: MirrorsConfig {
+            gradle: if over.mirrors.gradle.is_empty() {
+                base.mirrors.gradle
+            } else {
+                over.mirrors.gradle
+            },
+            java_repo: if over.mirrors.java_repo.is_empty() {
+                base.mirrors.java_repo
+            } else {
+                over.mirrors.java_repo
+            },
+            npm_registry: if over.mirrors.npm_registry.is_empty() {
+                base.mirrors.npm_registry
+            } else {
+                over.mirrors.npm_registry
             },
         },
         dev: over.dev || base.dev,

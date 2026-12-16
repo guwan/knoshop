@@ -388,7 +388,7 @@ pub async fn open_shell_channel(
 ) -> AppResult<(SshHandle, russh::Channel<client::Msg>)> {
     let secret = load_secret(row, secret_box)?;
     let (handle, _fp) = connect(row, secret.as_deref()).await?;
-    let mut channel = handle
+    let channel = handle
         .channel_open_session()
         .await
         .map_err(|e| AppError::internal(format!("channel open failed: {e}")))?;

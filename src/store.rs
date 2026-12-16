@@ -726,6 +726,36 @@ impl Store {
         Ok(())
     }
 
+    /// 批量切换全部部署应用的镜像源（一键切换）；None 的列保持不变。
+    pub fn update_all_deploy_app_mirrors(
+        &self,
+        gradle: Option<&str>,
+        java_repo: Option<&str>,
+        npm_registry: Option<&str>,
+    ) -> AppResult<usize> {
+        let mut sets: Vec<String> = Vec::new();
+        let mut values: Vec<String> = Vec::new();
+        if let Some(v) = gradle {
+            values.push(v.to_string());
+            sets.push(format!("gradle_mirror=?{}", values.len() + 1));
+        }
+        if let Some(v) = java_repo {
+            values.push(v.to_string());
+            sets.push(format!("java_repo_mirror=?{}", values.len() + 1));
+        }
+        if let Some(v) = npm_registry {
+            values.push(v.to_string());
+            sets.push(format!("npm_registry_mirror=?{}", values.len() + 1));
+        }
+        let sql = format!(
+            "UPDATE deploy_app SET {} WHERE 1=1",
+            sets.join(", ")
+        );
+        let conn = self.conn.lock().unwrap();
+        let n = conn.execute(&sql, rusqlite::params_from_iter(values.iter()))?;
+        Ok(n)
+    }
+
     // ---------- custom packs（用户复制/编辑的服务包定义，脚本复用内置 standard install.sh） ----------
 
     pub fn list_custom_packs(&self) -> AppResult<Vec<CustomPackRow>> {

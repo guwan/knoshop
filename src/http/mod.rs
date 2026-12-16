@@ -251,6 +251,10 @@ pub fn build_router(state: AppState) -> Router {
             "/api/settings",
             get(routes::get_settings).patch(routes::patch_settings),
         )
+        .route(
+            "/api/settings/mirrors/apply-all",
+            post(routes::apply_mirrors_all),
+        )
         .fallback(move |req: Request| {
             let assets_dir = assets_dir.clone();
             async move { serve_static(assets_dir, req.uri().path()).await }
