@@ -4,7 +4,9 @@ set -Eeuo pipefail
 # knoshop 自身安装脚本：架构识别 → 下载 release → 校验 sha256 → 建用户与目录 → 写 systemd → 启动
 # 支持：KSHOP_VERSION、--uninstall、--port、--dry-run
 
-VERSION="${KSHOP_VERSION:-0.1.18}"
+# 默认自动跟随最新 release（GitHub API 解析 tag）；API 受限或失败时回退到固定兜底版本。
+# 指定版本：curl … | KSHOP_VERSION=0.2.0 sudo bash  （或 --version 参数见下）
+VERSION="${KSHOP_VERSION:-}"
 PORT="8899"
 UNINSTALL=0
 DRY_RUN=0
@@ -48,6 +50,18 @@ case "$ARCH" in
   aarch64|arm64) TARGET="linux-arm64" ;;
   *) die "unsupported architecture: $ARCH" ;;
 esac
+
+# 未指定版本时查询最新 release tag（knoshop-vX.Y.Z → X.Y.Z）；查询失败回退兜底版本
+if [ -z "$VERSION" ]; then
+  VERSION="$(curl -fsSL --connect-timeout 15 --max-time 30 \
+    https://api.github.com/repos/guwan/knoshop/releases/latest 2>/dev/null \
+    | sed -n 's/.*"tag_name"[[:space:]]*:[[:space:]]*"knoshop-v\([^"]*\)".*/\1/p' | head -n 1 || true)"
+  if [ -z "$VERSION" ]; then
+    VERSION="0.2.0"
+    log "无法解析最新版本，回退到固定版本 ${VERSION}（可用 KSHOP_VERSION=x.y.z 指定）"
+  fi
+fi
+log "installing knoshop ${VERSION} for ${TARGET}"
 
 run() {
   if [ "$DRY_RUN" -eq 1 ]; then
