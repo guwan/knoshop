@@ -1412,6 +1412,25 @@ impl Store {
         Ok(())
     }
 
+    pub fn set_component_version_default(
+        &self,
+        server_id: &str,
+        component_key: &str,
+        version: &str,
+    ) -> AppResult<()> {
+        let conn = self.conn.lock().unwrap();
+        conn.execute(
+            "UPDATE component_version SET is_default=0 WHERE server_id=?1 AND component_key=?2",
+            params![server_id, component_key],
+        )?;
+        conn.execute(
+            "UPDATE component_version SET is_default=1
+             WHERE server_id=?1 AND component_key=?2 AND version=?3",
+            params![server_id, component_key, version],
+        )?;
+        Ok(())
+    }
+
     pub fn remove_component_version(
         &self,
         server_id: &str,
@@ -1807,6 +1826,58 @@ mod tests {
             assert_eq!(app.java_repo_mirror, "official");
             assert_eq!(app.npm_registry_mirror, "npmmirror");
         }
+        std::fs::remove_dir_all(&dir).ok();
+    }
+
+    #[test]
+    fn component_version_registry_tracks_active_and_default() {
+        let dir =
+            std::env::temp_dir().join(format!("knoshop-version-test-{}", uuid::Uuid::now_v7()));
+        let store = Store::open(&dir).unwrap();
+        store
+            .upsert_component_version(
+                "local",
+                "jdk",
+                "21",
+                "/opt/knoshop/jdk-21",
+                "component",
+                true,
+                false,
+            )
+            .unwrap();
+        store
+            .upsert_component_version(
+                "local",
+                "jdk",
+                "25",
+                "/opt/knoshop/jdk-25",
+                "pack",
+                false,
+                false,
+            )
+            .unwrap();
+        store
+            .set_component_version_default("local", "jdk", "25")
+            .unwrap();
+        store
+            .set_component_version_active("local", "jdk", "25", false)
+            .unwrap();
+
+        let rows = store.list_component_versions("local", "jdk").unwrap();
+        assert_eq!(rows.len(), 2);
+        let v21 = rows.iter().find(|row| row.version == "21").unwrap();
+        let v25 = rows.iter().find(|row| row.version == "25").unwrap();
+        assert!(!v21.is_active && !v21.is_default);
+        assert!(v25.is_active && v25.is_default);
+        assert_eq!(v25.source, "pack");
+
+        store
+            .remove_component_version("local", "jdk", "25")
+            .unwrap();
+        assert_eq!(
+            store.list_component_versions("local", "jdk").unwrap().len(),
+            1
+        );
         std::fs::remove_dir_all(&dir).ok();
     }
 }

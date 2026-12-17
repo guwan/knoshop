@@ -5,10 +5,10 @@ use crate::contracts::{
     ComponentAction, ComponentActionRequest, ComponentConfigV2, ComponentConfigView,
     ComponentUpdateCheck, ConfigHistoryInfo, CreateDeployAppRequest, CreateJobRequest,
     CreateServerRequest, CreateSslCertRequest, CurrentUser, CustomPackInfo, DeployActionRequest,
-    DeployAppInfo, DeployAppStatus, JobInfo, LogEvent, ManagedComponent, OsFingerprint, PackDetail,
-    PackSummary, SaveComponentConfigRequest, SaveComponentConfigV2Request, SaveCustomPackRequest,
-    ServerInfo, ServerOverview, SetupStatus, SslCertInfo, SslCertPatchRequest, SystemInfo,
-    TestServerResult,
+    DeployAppInfo, DeployAppStatus, InstalledComponentVersion, JobInfo, LogEvent, ManagedComponent,
+    OsFingerprint, PackDetail, PackSummary, SaveComponentConfigRequest,
+    SaveComponentConfigV2Request, SaveCustomPackRequest, ServerInfo, ServerOverview, SetupStatus,
+    SslCertInfo, SslCertPatchRequest, SystemInfo, TestServerResult,
 };
 use crate::core::components;
 use crate::core::deploy;
@@ -1325,6 +1325,35 @@ pub async fn component_versions(
         _ => return Ok(Json(Vec::new())),
     };
     Ok(Json(fetcher::version_candidates(upstream).await?))
+}
+
+/// 读取本机已安装版本注册表（node/jdk 多版本管理）。
+pub async fn installed_component_versions(
+    State(state): State<AppState>,
+    Extension(user): Extension<Option<CurrentUser>>,
+    Path(key): Path<String>,
+    Query(query): Query<HashMap<String, String>>,
+) -> AppResult<Json<Vec<InstalledComponentVersion>>> {
+    let _actor = require_user(&user)?;
+    if !matches!(key.as_str(), "node" | "jdk") {
+        return Err(AppError::validation("该组件不支持多版本管理"));
+    }
+    let server_id = query_server_id(&query);
+    components::check_server(&state.store, &server_id)?;
+    let items = state
+        .store
+        .list_component_versions(&server_id, &key)?
+        .into_iter()
+        .map(|row| InstalledComponentVersion {
+            version: row.version,
+            install_path: row.install_path,
+            source: row.source,
+            is_active: row.is_active,
+            is_default: row.is_default,
+            installed_at: row.installed_at,
+        })
+        .collect();
+    Ok(Json(items))
 }
 
 /// 检查组件更新：node/jdk 对比官方发行版最新版本，其余组件返回升级方式提示。

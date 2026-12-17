@@ -779,3 +779,18 @@ pub struct ConfigHistoryInfo {
     #[serde(rename = "createdAt")]
     pub created_at: String,
 }
+
+/// 本地已安装版本（来自 component_version 注册表）。
+#[derive(Debug, Clone, Serialize)]
+pub struct InstalledComponentVersion {
+    pub version: String,
+    #[serde(rename = "installPath")]
+    pub install_path: String,
+    pub source: String,
+    #[serde(rename = "isActive")]
+    pub is_active: bool,
+    #[serde(rename = "isDefault")]
+    pub is_default: bool,
+    #[serde(rename = "installedAt")]
+    pub installed_at: String,
+}

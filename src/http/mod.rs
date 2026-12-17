@@ -231,6 +231,10 @@ pub fn build_router(state: AppState) -> Router {
             get(routes::component_versions),
         )
         .route(
+            "/api/components/{key}/installed-versions",
+            get(routes::installed_component_versions),
+        )
+        .route(
             "/api/components/{key}/check-update",
             get(routes::check_component_update),
         )

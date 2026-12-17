@@ -12,7 +12,9 @@ PARAM_JAIL="${KSHOP_PARAM_JAIL:-sshd}"
 PARAM_SHELL="${KSHOP_PARAM_SHELL:-bash}"
 PARAM_OPTION="${KSHOP_PARAM_OPTION:-}"
 PARAM_VALUE="${KSHOP_PARAM_VALUE:-}"
-OPT_DIR="/opt/knoshop"
+OPT_DIR="${KSHOP_OPT_DIR:-/opt/knoshop}"
+STATE_DIR="${KSHOP_STATE_DIR:-/var/lib/knoshop}"
+BIN_DIR="${KSHOP_BIN_DIR:-/usr/local/bin}"
 ARCH="$(uname -m)"
 case "$ARCH" in
   aarch64|arm64) DL_ARCH="arm64" ;;
@@ -54,24 +56,247 @@ detect_version() {
   "$1" "$2" 2>/dev/null | head -n 1 | tr -d 'v' | tr -d '\r' || true
 }
 
-probe_runtime() {
+# ---------- 组件契约 v2：多版本运行时（node / jdk） ----------
+
+version_prefix() {
   case "$KEY" in
-    node|npm)
-      _bin="$(command -v node 2>/dev/null || true)"
-      if [ -n "$_bin" ]; then
-        result true "$(detect_version node --version)" "$_bin" true "node 运行时已安装"
+    node|npm) printf 'node' ;;
+    jdk|java) printf 'jdk' ;;
+    *) return 1 ;;
+  esac
+}
+
+runtime_bin() {
+  case "$KEY" in
+    node|npm) printf 'node' ;;
+    *) printf 'java' ;;
+  esac
+}
+
+version_entries() {
+  _vp="$(version_prefix 2>/dev/null || true)"
+  [ -n "$_vp" ] || return 0
+  for _dir in "$OPT_DIR/${_vp}-"* "/usr/local/${_vp}-"*; do
+    [ -d "$_dir" ] || continue
+    _ver="${_dir##*-}"
+    case "$_ver" in
+      ''|*[!A-Za-z0-9._+-]*) continue ;;
+    esac
+    _src="component"
+    case "$_dir" in
+      /usr/local/*) _src="pack" ;;
+    esac
+    printf '%s|%s|%s\n' "$_ver" "$_dir" "$_src"
+  done
+}
+
+find_version_path() {
+  _want="$1"
+  while IFS='|' read -r _v _p _src; do
+    if [ "$_v" = "$_want" ]; then
+      printf '%s|%s\n' "$_p" "$_src"
+      return 0
+    fi
+  done <<EOF
+$(version_entries)
+EOF
+  return 1
+}
+
+active_version() {
+  _ap="$(version_prefix 2>/dev/null || true)"
+  [ -n "$_ap" ] || return 0
+  _abin="$(runtime_bin)"
+  _target="$(readlink "$OPT_DIR/$_ap" 2>/dev/null || true)"
+  if [ -n "$_target" ]; then
+    _base="${_target##*/}"
+    case "$_base" in
+      "$_ap"-*)
+        printf '%s' "${_base#$_ap-}"
+        return 0
+        ;;
+    esac
+  fi
+  _target="$(readlink "$BIN_DIR/$_abin" 2>/dev/null || true)"
+  case "$_target" in
+    /usr/local/$_ap-*/bin/$_abin)
+      _rest="${_target#/usr/local/$_ap-}"
+      printf '%s' "${_rest%%/*}"
+      ;;
+  esac
+}
+
+default_version() {
+  _marker="$STATE_DIR/components/$KEY/default"
+  if [ -f "$_marker" ]; then
+    _v="$(head -n 1 "$_marker" 2>/dev/null || true)"
+    if [ -n "$_v" ]; then
+      printf '%s' "$_v"
+      return 0
+    fi
+  fi
+  printf '%s' "${KSHOP_DEFAULT_VERSION:-}"
+}
+
+versions_json() {
+  _active="$(active_version)"
+  _default="$(default_version)"
+  _out='['
+  _first=1
+  while IFS='|' read -r _v _p _src; do
+    [ -n "$_v" ] || continue
+    if [ "$_first" -eq 0 ]; then _out="$_out,"; fi
+    _first=0
+    _af=false; [ "$_v" = "$_active" ] && _af=true
+    _df=false; [ "$_v" = "$_default" ] && _df=true
+    _out="$_out{\"version\":\"$(json_escape "$_v")\",\"installPath\":\"$(json_escape "$_p")\",\"source\":\"$_src\",\"active\":$_af,\"default\":$_df}"
+  done <<EOF
+$(version_entries)
+EOF
+  printf '%s]' "$_out"
+}
+
+runtime_result() {
+  _rv="$(json_escape "${2:-}")"
+  _rp="$(json_escape "${3:-}")"
+  _rd="$(json_escape "${5:-}")"
+  _active="$(json_escape "$(active_version)")"
+  _default="$(json_escape "$(default_version)")"
+  emit "{\"installed\":$1,\"version\":\"$_rv\",\"path\":\"$_rp\",\"running\":$4,\"detail\":\"$_rd\",\"versions\":$(versions_json),\"activeVersion\":\"$_active\",\"defaultVersion\":\"$_default\"}"
+}
+
+need_root() {
+  _uid="$(id -u 2>/dev/null || echo 1)"
+  [ "$_uid" = "0" ] || fail "需要 root 权限才能修改版本软链"
+}
+
+activate_version() {
+  _want="$1"
+  _vp="$(version_prefix 2>/dev/null || true)"
+  [ -n "$_vp" ] || return 1
+  if _found="$(find_version_path "$_want")"; then
+    _path="${_found%%|*}"
+  else
+    return 1
+  fi
+  mkdir -p "$OPT_DIR" || return 1
+  ln -sfn "$_path" "$OPT_DIR/$_vp" 2>/dev/null || true
+  case "$_vp" in
+    jdk) _bins="java javac jar jps" ;;
+    node) _bins="node npm npx corepack" ;;
+  esac
+  for _bin in $_bins; do
+    if [ -x "$_path/bin/$_bin" ]; then
+      ln -sfn "$_path/bin/$_bin" "$BIN_DIR/$_bin" 2>/dev/null || true
+    fi
+  done
+  return 0
+}
+
+probe_versioned_runtime() {
+  _pp="$(version_prefix 2>/dev/null || true)"
+  [ -n "$_pp" ] || return 0
+  _pbin="$(runtime_bin)"
+  _active="$(active_version)"
+  if [ -n "$_active" ] && _found="$(find_version_path "$_active")"; then
+    _path="${_found%%|*}"
+    runtime_result true "$_active" "$_path/bin/$_pbin" true "$KEY 多版本注册表已刷新"
+    return 0
+  fi
+  _cmd="$(command -v "$_pbin" 2>/dev/null || true)"
+  if [ -n "$_cmd" ]; then
+    if [ "$_pp" = "jdk" ]; then
+      _ver="$(java -version 2>&1 | head -n 1 | sed 's/.*"\([^"]*\)".*/\1/' || true)"
+    else
+      _ver="$(detect_version node --version)"
+    fi
+    runtime_result true "$_ver" "$_cmd" true "$KEY 已安装"
+  else
+    runtime_result false "" "" false "未检测到 $KEY"
+  fi
+}
+
+version_action() {
+  case "$ACTION" in
+    versions)
+      _active="$(active_version)"
+      _found=""
+      if [ -n "$_active" ]; then
+        _found="$(find_version_path "$_active" 2>/dev/null || true)"
+      fi
+      if [ -n "$_found" ]; then
+        runtime_result true "$_active" "${_found%%|*}/bin/$(runtime_bin)" true "已发现本地安装版本"
       else
-        result false "" "" false "未检测到 node"
+        runtime_result false "" "" false "未发现本地安装版本"
       fi
       ;;
-    jdk|java)
-      _bin="$(command -v java 2>/dev/null || true)"
-      if [ -n "$_bin" ]; then
-        _ver="$(java -version 2>&1 | head -n 1 | sed 's/.*"\([^"]*\)".*/\1/' || true)"
-        result true "$_ver" "$_bin" true "JDK 已安装"
-      else
-        result false "" "" false "未检测到 java"
+    use)
+      need_param version "$PARAM_VERSION"
+      need_root
+      if ! activate_version "$PARAM_VERSION"; then
+        fail "版本未安装：$PARAM_VERSION"
       fi
+      _found="$(find_version_path "$PARAM_VERSION")"
+      runtime_result true "$PARAM_VERSION" "${_found%%|*}/bin/$(runtime_bin)" true "已切换到 $KEY $PARAM_VERSION"
+      ;;
+    default)
+      need_param version "$PARAM_VERSION"
+      need_root
+      find_version_path "$PARAM_VERSION" >/dev/null 2>&1 || fail "版本未安装：$PARAM_VERSION"
+      mkdir -p "$STATE_DIR/components/$KEY"
+      printf '%s\n' "$PARAM_VERSION" > "$STATE_DIR/components/$KEY/default" || fail "记录默认版本失败"
+      _active="$(active_version)"
+      _found="$(find_version_path "$_active" 2>/dev/null || true)"
+      _path=""; [ -n "$_found" ] && _path="${_found%%|*}/bin/$(runtime_bin)"
+      runtime_result true "$_active" "$_path" true "已记录默认版本：$PARAM_VERSION"
+      ;;
+    remove-version)
+      need_param version "$PARAM_VERSION"
+      need_root
+      find_version_path "$PARAM_VERSION" >/dev/null 2>&1 || fail "版本未安装：$PARAM_VERSION"
+      _active="$(active_version)"
+      _default="$(default_version)"
+      _fallback=""
+      if [ "$PARAM_VERSION" = "$_active" ]; then
+        if [ -n "$_default" ] && [ "$_default" != "$PARAM_VERSION" ] \
+          && find_version_path "$_default" >/dev/null 2>&1; then
+          _fallback="$_default"
+        else
+          while IFS='|' read -r _v _p _src; do
+            if [ -n "$_v" ] && [ "$_v" != "$PARAM_VERSION" ]; then
+              _fallback="$_v"
+              break
+            fi
+          done <<EOF
+$(version_entries)
+EOF
+        fi
+        [ -n "$_fallback" ] || fail "不能移除唯一已安装版本：$PARAM_VERSION"
+        activate_version "$_fallback" || fail "回退版本切换失败：$_fallback"
+      fi
+      _vp="$(version_prefix)"
+      for _dir in "$OPT_DIR/$_vp-$PARAM_VERSION" "/usr/local/$_vp-$PARAM_VERSION"; do
+        if [ -d "$_dir" ]; then
+          rm -rf "$_dir" || fail "移除版本目录失败：$_dir"
+        fi
+      done
+      if [ "$PARAM_VERSION" = "$_default" ]; then
+        rm -f "$STATE_DIR/components/$KEY/default"
+      fi
+      _after="$(active_version)"
+      _found="$(find_version_path "$_after" 2>/dev/null || true)"
+      _after_path=""
+      [ -n "$_found" ] && _after_path="${_found%%|*}/bin/$(runtime_bin)"
+      runtime_result true "$_after" "$_after_path" true "已移除版本 $PARAM_VERSION${_fallback:+，回退到 $_fallback}"
+      ;;
+    *) fail "不支持的版本动作：$ACTION" ;;
+  esac
+}
+
+probe_runtime() {
+  case "$KEY" in
+    node|npm|jdk|java)
+      probe_versioned_runtime
       ;;
     python)
       _bin="$(command -v python3 2>/dev/null || true)"
@@ -160,7 +385,7 @@ install_runtime() {
       mkdir -p "$OPT_DIR/node-$PARAM_VERSION"
       tar -xJf "/tmp/$_tarball" -C "$OPT_DIR/node-$PARAM_VERSION" --strip-components=1 || fail "node 解压失败"
       ln -sfn "$OPT_DIR/node-$PARAM_VERSION" "$OPT_DIR/node"
-      for _b in node npm npx corepack; do ln -sfn "$OPT_DIR/node/bin/$_b" "/usr/local/bin/$_b" 2>/dev/null || true; done
+      for _b in node npm npx corepack; do ln -sfn "$OPT_DIR/node/bin/$_b" "$BIN_DIR/$_b" 2>/dev/null || true; done
       rm -f "/tmp/$_tarball"
       result true "$PARAM_VERSION" "$OPT_DIR/node/bin/node" true "node $PARAM_VERSION 已安装并切换"
       ;;
@@ -173,7 +398,7 @@ install_runtime() {
       mkdir -p "$OPT_DIR/jdk-$PARAM_VERSION"
       tar -xzf /tmp/knoshop-jdk.tar.gz -C "$OPT_DIR/jdk-$PARAM_VERSION" --strip-components=1 || fail "JDK 解压失败"
       ln -sfn "$OPT_DIR/jdk-$PARAM_VERSION" "$OPT_DIR/jdk"
-      for _b in java javac jar jps; do ln -sfn "$OPT_DIR/jdk/bin/$_b" "/usr/local/bin/$_b" 2>/dev/null || true; done
+      for _b in java javac jar jps; do ln -sfn "$OPT_DIR/jdk/bin/$_b" "$BIN_DIR/$_b" 2>/dev/null || true; done
       rm -f /tmp/knoshop-jdk.tar.gz
       result true "$PARAM_VERSION" "$OPT_DIR/jdk/bin/java" true "JDK $PARAM_VERSION 已安装并切换"
       ;;
@@ -210,21 +435,21 @@ uninstall_runtime() {
         _ver="$(basename "$(readlink "$OPT_DIR/$_prefix" 2>/dev/null || echo "$_prefix-none")")"
         rm -rf "$OPT_DIR/$_prefix" "$OPT_DIR/$_ver"
         case "$_prefix" in
-          node) for _b in node npm npx corepack; do rm -f "/usr/local/bin/$_b"; done ;;
-          jdk) for _b in java javac jar jps; do rm -f "/usr/local/bin/$_b"; done ;;
+          node) for _b in node npm npx corepack; do rm -f "$BIN_DIR/$_b"; done ;;
+          jdk) for _b in java javac jar jps; do rm -f "$BIN_DIR/$_b"; done ;;
         esac
         _removed="$OPT_DIR/$_prefix($_ver)"
       fi
       # 服务包 tarball 安装布局：/usr/local/<prefix>-<版本> + /usr/local/bin 符号链接
       _link="java"; [ "$_prefix" = "node" ] && _link="node"
-      _target="$(readlink "/usr/local/bin/$_link" 2>/dev/null || true)"
+      _target="$(readlink "$BIN_DIR/$_link" 2>/dev/null || true)"
       case "$_target" in
         /usr/local/${_prefix}-*)
           _dir="/$(printf '%s' "$_target" | cut -d/ -f2-4)"
           rm -rf "$_dir"
           case "$_prefix" in
-            node) for _b in node npm npx corepack; do rm -f "/usr/local/bin/$_b"; done ;;
-            jdk) for _b in java javac jar jps; do rm -f "/usr/local/bin/$_b"; done ;;
+            node) for _b in node npm npx corepack; do rm -f "$BIN_DIR/$_b"; done ;;
+            jdk) for _b in java javac jar jps; do rm -f "$BIN_DIR/$_b"; done ;;
           esac
           _removed="$_removed $_dir"
           ;;
@@ -461,7 +686,10 @@ case "$ACTION" in
   configure|render|rollback) config_action ;;
   select) probe_shell ;;
   versions|use|default|remove-version)
-    fail "版本管理动作将在 Step 2（JDK 多版本）中实现"
+    case "$KEY" in
+      node|jdk|java) version_action ;;
+      *) fail "组件不支持版本管理：$KEY" ;;
+    esac
     ;;
   *) service_action ;;
 esac

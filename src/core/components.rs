@@ -410,7 +410,7 @@ pub fn validate_config(
     Ok(out)
 }
 
-/// v2 schema：由 v1 声明映射而来；JDK 额外声明 defaultVersion 作为首个 v2 冒烟字段。
+/// v2 schema：由 v1 声明映射而来；node/jdk 额外声明 defaultVersion 供多版本管理消费。
 pub fn schema_v2_for(key: &str) -> crate::contracts::ComponentSchemaV2 {
     use crate::contracts::{ComponentSchemaV2, SchemaField, SchemaGroup};
     let def = find_def(key);
@@ -439,16 +439,30 @@ pub fn schema_v2_for(key: &str) -> crate::contracts::ComponentSchemaV2 {
                 .collect()
         })
         .unwrap_or_default();
-    if key == "jdk" {
-        fields.push(SchemaField {
-            key: "defaultVersion".to_string(),
-            label: "默认 JDK 版本".to_string(),
-            field_type: "string".to_string(),
-            help: Some("未指定版本时使用的 JDK 特性版本；由多版本管理（Step 2）消费".to_string()),
-            validators: vec![crate::contracts::FieldValidator {
+    if matches!(key, "node" | "jdk") && !fields.iter().any(|field| field.key == "defaultVersion") {
+        let is_jdk = key == "jdk";
+        let validators = if is_jdk {
+            vec![crate::contracts::FieldValidator {
                 kind: "pattern".to_string(),
                 value: Some(serde_json::Value::String("^\\d+$".to_string())),
-            }],
+            }]
+        } else {
+            Vec::new()
+        };
+        fields.push(SchemaField {
+            key: "defaultVersion".to_string(),
+            label: if is_jdk {
+                "默认 JDK 版本"
+            } else {
+                "默认 Node 版本"
+            }
+            .to_string(),
+            field_type: "string".to_string(),
+            help: Some(format!(
+                "未指定版本时使用的 {} 版本；由多版本管理使用",
+                if is_jdk { "JDK 特性" } else { "Node" }
+            )),
+            validators,
             ..Default::default()
         });
     }
@@ -602,6 +616,22 @@ fn validate_field_v2(
         }
     }
     Ok(())
+}
+
+fn version_prefix(key: &str) -> Option<&'static str> {
+    match key {
+        "node" | "npm" => Some("node"),
+        "jdk" | "java" => Some("jdk"),
+        _ => None,
+    }
+}
+
+fn install_path_from_binary(path: &str) -> String {
+    let trimmed = path.trim_end_matches('/');
+    match trimmed.rfind("/bin/") {
+        Some(index) if index > 0 => trimmed[..index].to_string(),
+        _ => trimmed.to_string(),
+    }
 }
 
 /// 取版本号主段：`v21.0.5+11` → 21；无前导数字返回 None。
@@ -1053,6 +1083,21 @@ impl Ctx {
                     .unwrap_or_default(),
             ),
         ]);
+        if version_prefix(key).is_some() {
+            let default_version = self
+                .store
+                .get_component_config_v2(server_id, key)
+                .ok()
+                .and_then(|config| {
+                    config
+                        .values
+                        .get("defaultVersion")
+                        .and_then(|value| value.as_str())
+                        .map(str::to_string)
+                })
+                .unwrap_or_default();
+            extra_env.insert("KSHOP_DEFAULT_VERSION".to_string(), default_version);
+        }
         for (name, value) in params {
             extra_env.insert(format!("KSHOP_PARAM_{}", name.to_ascii_uppercase()), value);
         }
@@ -1132,6 +1177,143 @@ impl Ctx {
         self.cleanup_job(job_id);
     }
 
+    /// 将脚本结果中的本地版本清单回写到 component_version 注册表。
+    fn sync_component_versions(
+        &self,
+        server_id: &str,
+        key: &str,
+        action: ComponentAction,
+        result: &serde_json::Value,
+        updated_by: &str,
+    ) {
+        if version_prefix(key).is_none() {
+            return;
+        }
+        let field = |name: &str| -> Option<&str> {
+            result
+                .get(name)
+                .and_then(|value| value.as_str())
+                .filter(|value| !value.is_empty())
+        };
+        match action {
+            ComponentAction::Probe
+            | ComponentAction::Use
+            | ComponentAction::DefaultVersion
+            | ComponentAction::RemoveVersion => {
+                let Some(entries) = result.get("versions").and_then(|value| value.as_array())
+                else {
+                    return;
+                };
+                let active = field("activeVersion").unwrap_or("");
+                let default = field("defaultVersion").unwrap_or("");
+                let mut keep = Vec::new();
+                for entry in entries {
+                    let Some(version) = entry
+                        .get("version")
+                        .and_then(|value| value.as_str())
+                        .filter(|value| !value.is_empty())
+                    else {
+                        continue;
+                    };
+                    let install_path = entry
+                        .get("installPath")
+                        .and_then(|value| value.as_str())
+                        .unwrap_or("");
+                    let source = entry
+                        .get("source")
+                        .and_then(|value| value.as_str())
+                        .filter(|value| !value.is_empty())
+                        .unwrap_or("component");
+                    let is_active = entry
+                        .get("active")
+                        .and_then(|value| value.as_bool())
+                        .unwrap_or(version == active);
+                    let is_default = entry
+                        .get("default")
+                        .and_then(|value| value.as_bool())
+                        .unwrap_or(version == default);
+                    let _ = self.store.upsert_component_version(
+                        server_id,
+                        key,
+                        version,
+                        install_path,
+                        source,
+                        is_active,
+                        is_default,
+                    );
+                    keep.push(version.to_string());
+                }
+                if let Ok(existing) = self.store.list_component_versions(server_id, key) {
+                    for row in existing {
+                        if !keep.iter().any(|version| version == &row.version) {
+                            let _ =
+                                self.store
+                                    .remove_component_version(server_id, key, &row.version);
+                        }
+                    }
+                }
+                if !active.is_empty() {
+                    let _ = self
+                        .store
+                        .set_component_version_active(server_id, key, active, false);
+                }
+                if !default.is_empty() {
+                    let _ = self
+                        .store
+                        .set_component_version_default(server_id, key, default);
+                    if action == ComponentAction::DefaultVersion {
+                        if let Ok(mut config) = self.store.get_component_config_v2(server_id, key) {
+                            config.values.insert(
+                                "defaultVersion".to_string(),
+                                serde_json::Value::String(default.to_string()),
+                            );
+                            let _ = self
+                                .store
+                                .put_component_config_v2(server_id, key, &config, updated_by);
+                        }
+                    }
+                }
+            }
+            ComponentAction::Install | ComponentAction::SwitchVersion => {
+                let Some(version) = field("version") else {
+                    return;
+                };
+                let install_path = install_path_from_binary(field("path").unwrap_or(""));
+                let default = self
+                    .store
+                    .get_component_config_v2(server_id, key)
+                    .ok()
+                    .and_then(|config| {
+                        config
+                            .values
+                            .get("defaultVersion")
+                            .and_then(|value| value.as_str())
+                            .map(str::to_string)
+                    })
+                    .unwrap_or_default();
+                let is_default = !default.is_empty() && default == version;
+                let _ = self.store.upsert_component_version(
+                    server_id,
+                    key,
+                    &version,
+                    &install_path,
+                    "component",
+                    true,
+                    is_default,
+                );
+                let _ = self
+                    .store
+                    .set_component_version_active(server_id, key, &version, is_default);
+                if is_default {
+                    let _ = self
+                        .store
+                        .set_component_version_default(server_id, key, &version);
+                }
+            }
+            _ => {}
+        }
+    }
+
     fn cache_component_result(
         &self,
         job_id: &str,
@@ -1166,6 +1348,19 @@ impl Ctx {
             .to_string()
         };
         if let Ok(result) = serde_json::from_str::<serde_json::Value>(&result_json) {
+            if version_prefix(key).is_some()
+                && matches!(
+                    action,
+                    ComponentAction::Probe
+                        | ComponentAction::Install
+                        | ComponentAction::SwitchVersion
+                        | ComponentAction::Use
+                        | ComponentAction::DefaultVersion
+                        | ComponentAction::RemoveVersion
+                )
+            {
+                self.sync_component_versions(server_id, key, action, &result, &created_by);
+            }
             if action == ComponentAction::Configure {
                 let config_json = payload
                     .get("config")
@@ -1367,6 +1562,45 @@ mod tests {
         assert!(validate_params("shell", Select, &params(&[("shell", "fish -c evil")])).is_err());
         // 包管理器组件不需要版本号
         assert!(validate_params("python", Install, &HashMap::new()).is_ok());
+    }
+
+    #[test]
+    fn version_actions_validate_schema_and_params() {
+        assert!(validate_params("jdk", ComponentAction::Versions, &HashMap::new()).is_ok());
+        assert!(
+            validate_params("jdk", ComponentAction::Use, &params(&[("version", "21")])).is_ok()
+        );
+        assert!(validate_params(
+            "jdk",
+            ComponentAction::Use,
+            &params(&[("version", "21;rm -rf /")])
+        )
+        .is_err());
+        assert!(validate_params(
+            "node",
+            ComponentAction::RemoveVersion,
+            &params(&[("version", "22.14.0")])
+        )
+        .is_ok());
+        assert!(is_valid_action("jdk", ComponentAction::DefaultVersion));
+        assert!(!is_valid_action("nginx", ComponentAction::Use));
+
+        let node_schema = schema_v2_for("node");
+        assert!(node_schema
+            .fields
+            .iter()
+            .any(|field| field.key == "defaultVersion"));
+        let jdk_schema = schema_v2_for("jdk");
+        let jdk_default = jdk_schema
+            .fields
+            .iter()
+            .find(|field| field.key == "defaultVersion")
+            .unwrap();
+        assert_eq!(jdk_default.validators.len(), 1);
+        assert_eq!(
+            install_path_from_binary("/opt/knoshop/jdk-21/bin/java"),
+            "/opt/knoshop/jdk-21"
+        );
     }
 
     #[test]
