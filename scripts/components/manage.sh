@@ -318,9 +318,10 @@ probe_runtime() {
       esac
       _bin="$(command -v "$_cmd" 2>/dev/null || true)"
       if [ -n "$_bin" ]; then
-        # nginx 仅支持 -v（--version 会报 invalid option）
+        # nginx 仅支持 -v（--version 会报 invalid option）；输出形如
+        # "nginx version: nginx/1.28.3 (Ubuntu)"，规范化为纯版本号 1.28.3
         case "$KEY" in
-          nginx) _ver="$("$_bin" -v 2>&1 | head -n 1 || true)" ;;
+          nginx) _ver="$("$_bin" -v 2>&1 | head -n 1 | sed -n 's/^nginx version: nginx\/\([0-9][0-9.]*\).*/\1/p')" ;;
           *) _ver="$("$_bin" --version 2>&1 | head -n 1 || true)" ;;
         esac
         result true "$_ver" "$_bin" true "$KEY 已安装"
@@ -341,7 +342,7 @@ probe_service() {
       if [ -n "$_bin" ]; then
         _status="$(ufw status 2>/dev/null | head -n 1 || true)"
         case "$_status" in *active*) _running="true" ;; *) _running="false" ;; esac
-        result true "$(ufw --version 2>/dev/null | head -n 1 || true)" "$_bin" "$_running" "$_status"
+        result true "$(ufw --version 2>/dev/null | head -n 1 | awk '{print $2}' || true)" "$_bin" "$_running" "$_status"
       else
         result false "" "" false "未检测到 ufw"
       fi
@@ -351,7 +352,7 @@ probe_service() {
       if [ -n "$_bin" ]; then
         _status="$(systemctl is-active firewalld 2>/dev/null || true)"
         case "$_status" in active) _running="true" ;; *) _running="false" ;; esac
-        result true "$(firewall-cmd --version 2>/dev/null || true)" "$_bin" "$_running" "firewalld $_status"
+        result true "$(firewall-cmd --version 2>/dev/null | head -n 1 | awk '{print $2}' || true)" "$_bin" "$_running" "firewalld $_status"
       else
         result false "" "" false "未检测到 firewalld"
       fi
@@ -970,7 +971,9 @@ probe_nginx() {
     *'"installed": true'*) _pn_installed=true ;;
     *) _pn_installed=false ;;
   esac
-  nginx_emit "$_pn_installed" "" "$NGINX_BIN" "$_pn_installed" "nginx 站点状态已刷新" "$_pn_scan"
+  # nginx -v 输出形如 "nginx version: nginx/1.28.3 (Ubuntu)"，提取纯版本号 1.28.3
+  _pn_ver="$("$NGINX_BIN" -v 2>&1 | head -n 1 | sed -n 's/^nginx version: nginx\/\([0-9][0-9.]*\).*/\1/p')"
+  nginx_emit "$_pn_installed" "$_pn_ver" "$NGINX_BIN" "$_pn_installed" "nginx 站点状态已刷新" "$_pn_scan"
 }
 
 # 组件契约 v2：通用配置动作。配置文档由后端写入 plan.json（KSHOP_PLAN_FILE）。
