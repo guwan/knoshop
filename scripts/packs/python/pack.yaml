@@ -1,0 +1,28 @@
+code: python
+name: Python 运行时
+description: python3 + pip + venv（apt 系统包），Python 应用部署与脚本工具链的基础
+os:
+  family: [ubuntu, debian]
+  minVersion: "22.04"
+items:
+  - key: python3
+    required: true
+    defaults:
+      method: apt
+      package: python3
+      version: latest
+  - key: pip
+    required: true
+    defaults:
+      method: apt
+      package: python3-pip
+      version: latest
+  - key: venv
+    required: true
+    defaults:
+      method: apt
+      package: python3-venv
+      version: latest
+script:
+  install: install.sh
+  verify: verify.sh

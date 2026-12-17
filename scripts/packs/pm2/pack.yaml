@@ -1,0 +1,15 @@
+code: pm2
+name: PM2 进程守护
+description: pm2（npm 全局安装），Node.js 应用的进程守护与开机自启管理；依赖 node 包
+os:
+  family: [ubuntu, debian]
+  minVersion: "22.04"
+items:
+  - key: pm2
+    required: true
+    defaults:
+      method: npm_global
+      version: latest
+script:
+  install: install.sh
+  verify: verify.sh

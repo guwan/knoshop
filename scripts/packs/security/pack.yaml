@@ -1,0 +1,22 @@
+code: security
+name: 安全加固包
+description: ufw 防火墙 + fail2ban 防暴力破解（apt 系统包）；安装后可在组件管理-系统服务中接管放行/封禁
+os:
+  family: [ubuntu, debian]
+  minVersion: "22.04"
+items:
+  - key: ufw
+    required: true
+    defaults:
+      method: apt
+      package: ufw
+      version: latest
+  - key: fail2ban
+    required: true
+    defaults:
+      method: apt
+      package: fail2ban
+      version: latest
+script:
+  install: install.sh
+  verify: verify.sh

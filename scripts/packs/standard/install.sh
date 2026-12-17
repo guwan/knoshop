@@ -263,6 +263,14 @@ main() {
       mysql) install_item mysql "安装 MySQL" mysql ;;
       mariadb) install_item mariadb "安装 MariaDB" mariadbd ;;
       redis) install_item redis "安装 Redis" redis-server ;;
+      docker) install_item docker "安装 Docker (docker.io)" docker ;;
+      python3) install_item python3 "安装 Python 3" python3 ;;
+      pip) install_item pip "安装 pip" pip3 ;;
+      venv) install_item venv "安装 Python venv" python3 ;;
+      pm2) install_item pm2 "安装 pm2 (npm 全局)" pm2 ;;
+      ufw) install_item ufw "安装 UFW 防火墙" ufw ;;
+      fail2ban) install_item fail2ban "安装 Fail2Ban" fail2ban-client ;;
+      curl|wget|unzip|jq|htop|vnstat|ncdu|tree) install_item "$key" "安装 $key" "$key" ;;
       *) log_warn "unknown plan item: $key; skipped" ;;
     esac
   done < <(plan_keys)

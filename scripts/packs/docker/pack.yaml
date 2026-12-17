@@ -1,0 +1,16 @@
+code: docker
+name: Docker 容器运行时
+description: docker.io（apt 系统包，含 CLI 与守护进程）；容器化部署 Go/前端应用的基础
+os:
+  family: [ubuntu, debian]
+  minVersion: "22.04"
+items:
+  - key: docker
+    required: true
+    defaults:
+      method: apt
+      package: docker.io
+      version: latest
+script:
+  install: install.sh
+  verify: verify.sh

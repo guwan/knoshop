@@ -31,6 +31,23 @@ const PACK_MANIFESTS: &[(&str, &str)] = &[
         include_str!("../../scripts/packs/mariadb/pack.yaml"),
     ),
     ("redis", include_str!("../../scripts/packs/redis/pack.yaml")),
+    (
+        "docker",
+        include_str!("../../scripts/packs/docker/pack.yaml"),
+    ),
+    (
+        "python",
+        include_str!("../../scripts/packs/python/pack.yaml"),
+    ),
+    ("pm2", include_str!("../../scripts/packs/pm2/pack.yaml")),
+    (
+        "security",
+        include_str!("../../scripts/packs/security/pack.yaml"),
+    ),
+    (
+        "toolbox",
+        include_str!("../../scripts/packs/toolbox/pack.yaml"),
+    ),
 ];
 
 const PACK_SCRIPTS: &[(&str, &str)] = &[
@@ -256,6 +273,11 @@ mod tests {
             "mysql",
             "mariadb",
             "redis",
+            "docker",
+            "python",
+            "pm2",
+            "security",
+            "toolbox",
         ] {
             assert!(
                 codes.iter().any(|c| c == expected),

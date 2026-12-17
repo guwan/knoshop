@@ -1,0 +1,58 @@
+code: toolbox
+name: 运维工具箱
+description: 部署与排障常用命令行工具（apt 系统包）：curl/wget/unzip/jq/htop/vnstat/ncdu/tree
+os:
+  family: [ubuntu, debian]
+  minVersion: "22.04"
+items:
+  - key: curl
+    required: true
+    defaults:
+      method: apt
+      package: curl
+      version: latest
+  - key: wget
+    required: true
+    defaults:
+      method: apt
+      package: wget
+      version: latest
+  - key: unzip
+    required: true
+    defaults:
+      method: apt
+      package: unzip
+      version: latest
+  - key: jq
+    required: true
+    defaults:
+      method: apt
+      package: jq
+      version: latest
+  - key: htop
+    required: true
+    defaults:
+      method: apt
+      package: htop
+      version: latest
+  - key: vnstat
+    required: true
+    defaults:
+      method: apt
+      package: vnstat
+      version: latest
+  - key: ncdu
+    required: true
+    defaults:
+      method: apt
+      package: ncdu
+      version: latest
+  - key: tree
+    required: true
+    defaults:
+      method: apt
+      package: tree
+      version: latest
+script:
+  install: install.sh
+  verify: verify.sh
