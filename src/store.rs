@@ -1590,6 +1590,7 @@ pub struct JobRow {
     pub pack_code: String,
     pub status: String,
     pub params_json: String,
+    pub result_json: Option<String>,
     pub exit_code: Option<i64>,
     pub error: Option<String>,
     pub created_by: String,
@@ -1753,6 +1754,7 @@ fn map_job(r: &Row<'_>) -> rusqlite::Result<JobRow> {
         pack_code: r.get("pack_code")?,
         status: r.get("status")?,
         params_json: r.get("params_json")?,
+        result_json: r.get("result_json")?,
         exit_code: r.get("exit_code")?,
         error: r.get("error")?,
         created_by: r.get("created_by")?,
@@ -1777,12 +1779,17 @@ fn self_job_info(conn: &Connection, row: JobRow) -> rusqlite::Result<JobInfo> {
             })
         })?
         .collect::<Result<Vec<_>, _>>()?;
+    let result = row
+        .result_json
+        .as_deref()
+        .and_then(|raw| serde_json::from_str::<serde_json::Value>(raw).ok());
     Ok(JobInfo {
         id: row.id,
         server_id: row.server_id,
         pack_code: row.pack_code,
         status: parse_job_status(&row.status),
         params: serde_json::from_str(&row.params_json).unwrap_or(serde_json::Value::Null),
+        result,
         exit_code: row.exit_code,
         error: row.error,
         created_by: row.created_by,

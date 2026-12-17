@@ -137,6 +137,8 @@ pub struct JobInfo {
     #[serde(rename = "finishedAt", skip_serializing_if = "Option::is_none")]
     pub finished_at: Option<String>,
     pub steps: Vec<JobStep>,
+    #[serde(skip_serializing_if = "Option::is_none")]
+    pub result: Option<serde_json::Value>,
 }
 
 #[derive(Debug, Clone, Deserialize)]
@@ -542,6 +544,11 @@ pub struct ComponentState {
     pub checked_at: Option<String>,
     #[serde(skip_serializing_if = "Option::is_none")]
     pub error: Option<String>,
+    /// 领域扩展：nginx 站点列表（来自脚本结构化结果）。
+    #[serde(skip_serializing_if = "Option::is_none")]
+    pub sites: Option<serde_json::Value>,
+    #[serde(rename = "configText", skip_serializing_if = "Option::is_none")]
+    pub config_text: Option<String>,
 }
 
 #[derive(Debug, Clone, Serialize, Deserialize)]

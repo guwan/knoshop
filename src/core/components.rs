@@ -410,8 +410,176 @@ pub fn validate_config(
     Ok(out)
 }
 
+/// nginx 结构化站点模型（doc/组件契约v2.md §1.4）。
+fn nginx_schema_v2() -> crate::contracts::ComponentSchemaV2 {
+    use crate::contracts::{
+        ComponentSchemaV2, ConfigOption, FieldValidator, SchemaField, SchemaGroup, VisibleWhen,
+    };
+    let site_fields = vec![
+        SchemaField {
+            key: "name".to_string(),
+            label: "站点名".to_string(),
+            field_type: "slug".to_string(),
+            required: true,
+            help: Some("生成 knoshop-<name> 文件名，只允许小写字母、数字和连字符".to_string()),
+            ..Default::default()
+        },
+        SchemaField {
+            key: "domain".to_string(),
+            label: "域名".to_string(),
+            field_type: "domain".to_string(),
+            required: true,
+            ..Default::default()
+        },
+        SchemaField {
+            key: "listen".to_string(),
+            label: "监听端口".to_string(),
+            field_type: "ports".to_string(),
+            default: Some(serde_json::json!([80, 443])),
+            item: Some(Box::new(SchemaField {
+                field_type: "port".to_string(),
+                ..Default::default()
+            })),
+            ..Default::default()
+        },
+        SchemaField {
+            key: "root".to_string(),
+            label: "网站根目录".to_string(),
+            field_type: "path".to_string(),
+            visible_when: Some(VisibleWhen {
+                field: "mode".to_string(),
+                equals: Some(serde_json::json!("static")),
+            }),
+            ..Default::default()
+        },
+        SchemaField {
+            key: "index".to_string(),
+            label: "默认首页".to_string(),
+            field_type: "string".to_string(),
+            default: Some(serde_json::json!("index.html")),
+            ..Default::default()
+        },
+        SchemaField {
+            key: "mode".to_string(),
+            label: "站点类型".to_string(),
+            field_type: "select".to_string(),
+            required: true,
+            default: Some(serde_json::json!("static")),
+            options: vec![
+                ConfigOption {
+                    value: "static".to_string(),
+                    label: "静态站点".to_string(),
+                },
+                ConfigOption {
+                    value: "proxy".to_string(),
+                    label: "反向代理".to_string(),
+                },
+            ],
+            ..Default::default()
+        },
+        SchemaField {
+            key: "upstreams".to_string(),
+            label: "proxy_pass 地址".to_string(),
+            field_type: "upstreamList".to_string(),
+            visible_when: Some(VisibleWhen {
+                field: "mode".to_string(),
+                equals: Some(serde_json::json!("proxy")),
+            }),
+            item: Some(Box::new(SchemaField {
+                field_type: "string".to_string(),
+                ..Default::default()
+            })),
+            ..Default::default()
+        },
+        SchemaField {
+            key: "clientMaxBodySize".to_string(),
+            label: "上传大小上限".to_string(),
+            field_type: "size".to_string(),
+            default: Some(serde_json::json!("10m")),
+            ..Default::default()
+        },
+        SchemaField {
+            key: "sslCertId".to_string(),
+            label: "SSL 证书".to_string(),
+            field_type: "string".to_string(),
+            help: Some("来自 SSL 证书管理页的证书记录 ID".to_string()),
+            ..Default::default()
+        },
+        SchemaField {
+            key: "sslOnly".to_string(),
+            label: "强制 HTTPS".to_string(),
+            field_type: "boolean".to_string(),
+            default: Some(serde_json::json!(true)),
+            ..Default::default()
+        },
+        SchemaField {
+            key: "headers".to_string(),
+            label: "自定义 Header".to_string(),
+            field_type: "keyvalue".to_string(),
+            ..Default::default()
+        },
+        SchemaField {
+            key: "extra".to_string(),
+            label: "高级指令".to_string(),
+            field_type: "textarea".to_string(),
+            help: Some("原样写入 server 块，需自行保证语法".to_string()),
+            ..Default::default()
+        },
+        SchemaField {
+            key: "enabled".to_string(),
+            label: "启用站点".to_string(),
+            field_type: "boolean".to_string(),
+            default: Some(serde_json::json!(true)),
+            ..Default::default()
+        },
+    ];
+    ComponentSchemaV2 {
+        schema_version: 2,
+        groups: vec![
+            SchemaGroup {
+                key: "general".to_string(),
+                label: "全局参数".to_string(),
+                item_key: None,
+            },
+            SchemaGroup {
+                key: "sites".to_string(),
+                label: "站点管理".to_string(),
+                item_key: Some("name".to_string()),
+            },
+        ],
+        fields: vec![
+            SchemaField {
+                key: "workerProcesses".to_string(),
+                label: "Worker 进程数".to_string(),
+                field_type: "string".to_string(),
+                default: Some(serde_json::json!("auto")),
+                help: Some("auto 或数字".to_string()),
+                ..Default::default()
+            },
+            SchemaField {
+                key: "sites".to_string(),
+                label: "站点列表".to_string(),
+                field_type: "list".to_string(),
+                item: Some(Box::new(SchemaField {
+                    field_type: "struct".to_string(),
+                    fields: site_fields,
+                    ..Default::default()
+                })),
+                validators: vec![FieldValidator {
+                    kind: "unique".to_string(),
+                    value: Some(serde_json::Value::String("name".to_string())),
+                }],
+                ..Default::default()
+            },
+        ],
+    }
+}
+
 /// v2 schema：由 v1 声明映射而来；node/jdk 额外声明 defaultVersion 供多版本管理消费。
 pub fn schema_v2_for(key: &str) -> crate::contracts::ComponentSchemaV2 {
+    if key == "nginx" {
+        return nginx_schema_v2();
+    }
     use crate::contracts::{ComponentSchemaV2, SchemaField, SchemaGroup};
     let def = find_def(key);
     let mut fields: Vec<SchemaField> = def
@@ -515,6 +683,63 @@ fn validate_fields_v2(
     Ok(())
 }
 
+fn numeric_i64(value: &serde_json::Value) -> Option<i64> {
+    value
+        .as_i64()
+        .or_else(|| value.as_str().and_then(|text| text.parse::<i64>().ok()))
+}
+
+fn valid_slug(value: &str) -> bool {
+    let mut chars = value.chars();
+    let Some(first) = chars.next() else {
+        return false;
+    };
+    (first.is_ascii_lowercase() || first.is_ascii_digit())
+        && chars.all(|c| c.is_ascii_lowercase() || c.is_ascii_digit() || c == '-')
+}
+
+fn valid_domain(value: &str) -> bool {
+    let labels: Vec<&str> = value.split('.').collect();
+    labels.len() >= 2
+        && labels.iter().all(|label| {
+            !label.is_empty()
+                && label.len() <= 63
+                && label.chars().all(|c| c.is_ascii_alphanumeric() || c == '-')
+                && !label.starts_with('-')
+                && !label.ends_with('-')
+        })
+}
+
+fn valid_size(value: &str) -> bool {
+    let split = value.find(|c: char| !c.is_ascii_digit());
+    match split {
+        None => !value.is_empty(),
+        Some(index) => {
+            index > 0
+                && index + 1 == value.len()
+                && matches!(
+                    value.as_bytes()[index],
+                    b'k' | b'K' | b'm' | b'M' | b'g' | b'G'
+                )
+        }
+    }
+}
+
+fn valid_path(value: &str) -> bool {
+    value.starts_with('/') && !value.contains('\0') && value.split('/').all(|part| part != "..")
+}
+
+fn valid_upstream(value: &str) -> bool {
+    if value.starts_with("unix:") {
+        return value.len() > 5;
+    }
+    let Some(rest) = value.strip_prefix("http://") else {
+        return false;
+    };
+    let (host, port) = rest.rsplit_once(':').unwrap_or((rest, ""));
+    !host.is_empty() && port.parse::<u16>().is_ok_and(|port| port > 0)
+}
+
 fn validate_field_v2(
     field: &crate::contracts::SchemaField,
     value: &serde_json::Value,
@@ -545,6 +770,36 @@ fn validate_field_v2(
             field.field_type
         )));
     }
+    if let Some(text) = value.as_str() {
+        let format_ok = match field.field_type.as_str() {
+            "slug" => valid_slug(text),
+            "domain" => valid_domain(text),
+            "size" => valid_size(text),
+            "path" => valid_path(text),
+            _ => true,
+        };
+        if !format_ok {
+            return Err(AppError::validation(format!("{path} 格式不合法")));
+        }
+    }
+    if field.field_type == "ports" {
+        if let Some(array) = value.as_array() {
+            for (index, port) in array.iter().enumerate() {
+                if !numeric_i64(port).is_some_and(|port| (1..=65535).contains(&port)) {
+                    return Err(AppError::validation(format!("{path}[{index}] 端口不合法")));
+                }
+            }
+        }
+    }
+    if field.field_type == "upstreamList" {
+        if let Some(array) = value.as_array() {
+            for (index, upstream) in array.iter().enumerate() {
+                if !upstream.as_str().is_some_and(valid_upstream) {
+                    return Err(AppError::validation(format!("{path}[{index}] 地址不合法")));
+                }
+            }
+        }
+    }
     if field.field_type == "select"
         && !field.options.is_empty()
         && !field
@@ -572,15 +827,47 @@ fn validate_field_v2(
                 .value
                 .as_ref()
                 .and_then(serde_json::Value::as_i64)
-                .is_some_and(|min| value.as_i64().unwrap_or(i64::MAX) < min),
+                .is_some_and(|min| numeric_i64(value).unwrap_or(i64::MAX) < min),
             "max" => validator
                 .value
                 .as_ref()
                 .and_then(serde_json::Value::as_i64)
-                .is_some_and(|max| value.as_i64().unwrap_or(i64::MIN) > max),
-            "portRange" => !value
-                .as_i64()
-                .is_some_and(|port| (1..=65535).contains(&port)),
+                .is_some_and(|max| numeric_i64(value).unwrap_or(i64::MIN) > max),
+            "portRange" => !numeric_i64(value).is_some_and(|port| (1..=65535).contains(&port)),
+            "enum" => validator
+                .value
+                .as_ref()
+                .and_then(|value| value.as_array())
+                .is_some_and(|allowed| !allowed.contains(value)),
+            "unique" => {
+                let key = validator
+                    .value
+                    .as_ref()
+                    .and_then(|value| value.as_str())
+                    .unwrap_or("");
+                if key.is_empty() {
+                    false
+                } else {
+                    let mut seen: Vec<&str> = Vec::new();
+                    value
+                        .as_array()
+                        .map(|array| {
+                            array
+                                .iter()
+                                .filter_map(|item| item.get(key))
+                                .filter_map(|item| item.as_str())
+                                .any(|item| {
+                                    if seen.contains(&item) {
+                                        true
+                                    } else {
+                                        seen.push(item);
+                                        false
+                                    }
+                                })
+                        })
+                        .unwrap_or(false)
+                }
+            }
             _ => false,
         };
         if rejected {
@@ -939,16 +1226,16 @@ impl Ctx {
             let config = self.store.get_component_config_v2(server_id, key)?;
             validate_config_v2(key, &config)?;
             let history = self.store.list_config_history(server_id, key, 1)?;
-            let prev_checksum = history.first().and_then(|row| {
-                serde_json::from_str::<Vec<serde_json::Value>>(&row.files_json)
-                    .ok()?
-                    .first()?
-                    .get("checksum")?
-                    .as_str()
-                    .map(str::to_string)
-            });
+            let prev_files: Vec<serde_json::Value> = history
+                .first()
+                .and_then(|row| serde_json::from_str(&row.files_json).ok())
+                .unwrap_or_default();
+            let prev_checksum = prev_files
+                .first()
+                .and_then(|file| file.get("checksum")?.as_str().map(str::to_string));
             payload["config"] = serde_json::to_value(config)?;
             payload["prevChecksum"] = serde_json::to_value(prev_checksum)?;
+            payload["prevFiles"] = serde_json::to_value(prev_files)?;
         }
         if action == ComponentAction::Rollback {
             let history_id = params.get("historyId").map(String::as_str).unwrap_or("");
@@ -959,18 +1246,19 @@ impl Ctx {
             if row.server_id != server_id || row.component_key != key {
                 return Err(AppError::not_found("config history not found"));
             }
-            let backup_path = serde_json::from_str::<Vec<serde_json::Value>>(&row.files_json)
-                .ok()
-                .and_then(|files| {
-                    files
-                        .first()?
-                        .get("backupPath")?
+            let backup_files: Vec<serde_json::Value> =
+                serde_json::from_str(&row.files_json).unwrap_or_default();
+            let backup_path = backup_files
+                .first()
+                .and_then(|file| {
+                    file.get("backupPath")?
                         .as_str()
                         .filter(|path| !path.is_empty())
                         .map(str::to_string)
                 })
                 .ok_or_else(|| AppError::validation("该历史记录没有可回滚的备份文件"))?;
             payload["backupPath"] = serde_json::Value::String(backup_path);
+            payload["backupFiles"] = serde_json::to_value(&backup_files)?;
             payload["config"] = serde_json::from_str::<serde_json::Value>(&row.config_json)
                 .unwrap_or(serde_json::Value::Null);
         }
@@ -1361,6 +1649,25 @@ impl Ctx {
             {
                 self.sync_component_versions(server_id, key, action, &result, &created_by);
             }
+            if key == "nginx"
+                && matches!(
+                    action,
+                    ComponentAction::Probe
+                        | ComponentAction::Configure
+                        | ComponentAction::Rollback
+                        | ComponentAction::EnableSite
+                        | ComponentAction::DisableSite
+                        | ComponentAction::DeleteSite
+                )
+            {
+                if let Ok(state) = serde_json::from_str::<ComponentState>(&result_json) {
+                    if let Ok(raw) = serde_json::to_string(&state) {
+                        let _ = self
+                            .store
+                            .put_component_state(server_id, key, &raw, &checked_at);
+                    }
+                }
+            }
             if action == ComponentAction::Configure {
                 let config_json = payload
                     .get("config")
@@ -1601,6 +1908,55 @@ mod tests {
             install_path_from_binary("/opt/knoshop/jdk-21/bin/java"),
             "/opt/knoshop/jdk-21"
         );
+    }
+
+    #[test]
+    fn validates_nginx_site_schema() {
+        use crate::contracts::ComponentConfigV2;
+        let config = |values: serde_json::Value| ComponentConfigV2 {
+            schema_version: 2,
+            values: values.as_object().cloned().unwrap_or_default(),
+        };
+        let schema = schema_v2_for("nginx");
+        assert_eq!(schema.groups.len(), 2);
+        assert_eq!(schema.groups[1].item_key.as_deref(), Some("name"));
+
+        let good = config(serde_json::json!({
+            "workerProcesses": "auto",
+            "sites": [{
+                "name": "app",
+                "domain": "app.example.com",
+                "mode": "static",
+                "root": "/var/www/app",
+                "listen": [80, 443],
+                "enabled": true
+            }]
+        }));
+        assert!(validate_config_v2("nginx", &good).is_ok());
+
+        let duplicate = config(serde_json::json!({
+            "sites": [
+                {"name": "app", "domain": "a.example.com", "mode": "static"},
+                {"name": "app", "domain": "b.example.com", "mode": "static"}
+            ]
+        }));
+        let err = validate_config_v2("nginx", &duplicate).unwrap_err();
+        assert!(err.to_string().contains("unique"), "{err}");
+
+        let bad_domain = config(serde_json::json!({
+            "sites": [{"name": "app", "domain": "bad domain", "mode": "static"}]
+        }));
+        let err = validate_config_v2("nginx", &bad_domain).unwrap_err();
+        assert!(err.to_string().contains("sites[0].domain"), "{err}");
+
+        let bad_upstream = config(serde_json::json!({
+            "sites": [{
+                "name": "api", "domain": "api.example.com", "mode": "proxy",
+                "upstreams": ["not-a-url"]
+            }]
+        }));
+        let err = validate_config_v2("nginx", &bad_upstream).unwrap_err();
+        assert!(err.to_string().contains("sites[0].upstreams[0]"), "{err}");
     }
 
     #[test]

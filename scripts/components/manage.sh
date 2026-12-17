@@ -12,9 +12,13 @@ PARAM_JAIL="${KSHOP_PARAM_JAIL:-sshd}"
 PARAM_SHELL="${KSHOP_PARAM_SHELL:-bash}"
 PARAM_OPTION="${KSHOP_PARAM_OPTION:-}"
 PARAM_VALUE="${KSHOP_PARAM_VALUE:-}"
+PARAM_SITE="${KSHOP_PARAM_SITE:-}"
 OPT_DIR="${KSHOP_OPT_DIR:-/opt/knoshop}"
 STATE_DIR="${KSHOP_STATE_DIR:-/var/lib/knoshop}"
 BIN_DIR="${KSHOP_BIN_DIR:-/usr/local/bin}"
+NGINX_AVAILABLE_DIR="${KSHOP_NGINX_AVAILABLE_DIR:-/etc/nginx/sites-available}"
+NGINX_ENABLED_DIR="${KSHOP_NGINX_ENABLED_DIR:-/etc/nginx/sites-enabled}"
+NGINX_BIN="${KSHOP_NGINX_BIN:-nginx}"
 ARCH="$(uname -m)"
 case "$ARCH" in
   aarch64|arm64) DL_ARCH="arm64" ;;
@@ -599,6 +603,362 @@ probe_overview() {
   emit "{\"hostname\":\"$(json_escape "$_hostname")\",\"load1\":$_load1,\"memTotalMb\":$_mem_total_mb,\"memUsedMb\":$_mem_used_mb,\"diskTotalGb\":$_disk_total_gb,\"diskUsedGb\":$_disk_used_gb,\"uptimeSeconds\":$_uptime,\"shell\":\"$(json_escape "$PARAM_SHELL")\"}"
 }
 
+# ---------- 组件契约 v2：nginx 站点 adapter ----------
+
+nginx_render() {
+  python3 - "$KSHOP_PLAN_FILE" "$NGINX_AVAILABLE_DIR" <<'PY'
+import datetime, json, os, sys
+plan = json.load(open(sys.argv[1], encoding="utf-8"))
+available = sys.argv[2]
+cfg = plan.get("config") or {}
+sites = cfg.get("sites") or []
+now = datetime.datetime.now(datetime.timezone.utc).isoformat(timespec="seconds")
+esc = lambda value: str(value).replace("\\", "\\\\").replace('"', '\\"')
+blocks, meta, site_texts = [], [], {}
+for site in sites:
+    name = str(site.get("name") or "")
+    domain = str(site.get("domain") or "")
+    if not name or not domain:
+        continue
+    mode = site.get("mode") or "static"
+    listen = site.get("listen") or [80, 443]
+    cert = str(site.get("sslCertId") or "")
+    lines = [f"# managed by knoshop: component=nginx site={name} generated_at={now}", "server {"]
+    for port in listen:
+        lines.append(f"    listen {port};")
+    lines.append(f"    server_name {domain};")
+    lines.append(f"    client_max_body_size {site.get('clientMaxBodySize') or '10m'};")
+    for header, value in (site.get("headers") or {}).items():
+        lines.append(f'    add_header {header} "{esc(value)}" always;')
+    if cert:
+        cert_dir = f"/etc/nginx/ssl/{domain}"
+        lines.append(f"    ssl_certificate {cert_dir}/fullchain.pem;")
+        lines.append(f"    ssl_certificate_key {cert_dir}/privkey.pem;")
+    if mode == "proxy":
+        upstreams = site.get("upstreams") or []
+        if upstreams:
+            lines.append("    location / {")
+            lines.append(f"        proxy_pass {upstreams[0]};")
+            lines.append("        proxy_set_header Host $host;")
+            lines.append("        proxy_set_header X-Real-IP $remote_addr;")
+            lines.append("        proxy_set_header X-Forwarded-For $proxy_add_x_forwarded_for;")
+            lines.append("        proxy_set_header X-Forwarded-Proto $scheme;")
+            lines.append("    }")
+    else:
+        lines.append(f"    root {site.get('root') or '/var/www/html'};")
+        lines.append(f"    index {site.get('index') or 'index.html'};")
+        lines.append("    location / {\n        try_files $uri $uri/ =404;\n    }")
+    extra = site.get("extra") or ""
+    for line in str(extra).splitlines():
+        lines.append("    " + line)
+    lines.append("}")
+    block = "\n".join(lines) + "\n"
+    if cert and site.get("sslOnly") and 443 in listen:
+        blocks.append("server {\n    listen 80;\n    server_name " + domain + ";\n    return 301 https://$host$request_uri;\n}")
+    blocks.append(block)
+    site_texts[name] = block
+    meta.append({
+        "name": name,
+        "domain": domain,
+        "enabled": bool(site.get("enabled", True)),
+        "configPath": os.path.join(available, "knoshop-" + name),
+        "sslCertId": cert,
+    })
+print(json.dumps({
+    "configText": "\n".join(blocks),
+    "sites": meta,
+    "siteTexts": site_texts,
+}, ensure_ascii=False))
+PY
+}
+
+nginx_scan() {
+  python3 - "$NGINX_AVAILABLE_DIR" "$NGINX_ENABLED_DIR" "$NGINX_BIN" <<'PY'
+import glob, hashlib, json, os, re, shutil, sys
+available, enabled, binary = sys.argv[1:4]
+sites = []
+for path in sorted(glob.glob(os.path.join(available, "knoshop-*"))):
+    name = os.path.basename(path)[len("knoshop-"):]
+    text = open(path, encoding="utf-8", errors="replace").read()
+    match = re.search(r"server_name\s+([^;]+);", text)
+    sites.append({
+        "name": name,
+        "domain": match.group(1).strip() if match else "",
+        "enabled": os.path.lexists(os.path.join(enabled, "knoshop-" + name)),
+        "configPath": path,
+        "checksum": hashlib.sha256(text.encode("utf-8")).hexdigest(),
+    })
+print(json.dumps({
+    "installed": bool(shutil.which(binary) or os.path.exists(binary)),
+    "sites": sites,
+    "configText": "\n".join(open(s["configPath"], encoding="utf-8", errors="replace").read() for s in sites),
+}, ensure_ascii=False))
+PY
+}
+
+nginx_emit() {
+  _ne_json="${6:-}"
+  _ne_files="${7:-[]}"
+  python3 - "$1" "${2:-}" "${3:-}" "${4:-false}" "${5:-}" "$_ne_json" "$_ne_files" <<'PY'
+import json, os, sys
+installed, version, path, running, detail, json_file, files_raw = sys.argv[1:8]
+data = {}
+if json_file and os.path.exists(json_file):
+    try:
+        data = json.load(open(json_file, encoding="utf-8"))
+    except Exception:
+        data = {}
+try:
+    files = json.loads(files_raw)
+except Exception:
+    files = []
+print("::knoshop:result:" + json.dumps({
+    "installed": installed.lower() == "true",
+    "version": version,
+    "path": path,
+    "running": running.lower() == "true",
+    "detail": detail,
+    "sites": data.get("sites", []),
+    "configText": data.get("configText", ""),
+    "files": files,
+}, ensure_ascii=False))
+PY
+}
+
+nginx_record_link() {
+  _nrl_name="$1"
+  _nrl_link="$NGINX_ENABLED_DIR/knoshop-$_nrl_name"
+  if [ -L "$_nrl_link" ]; then
+    printf '%s|%s\n' "$_nrl_name" "$(readlink "$_nrl_link")" >> "$_link_state"
+  else
+    printf '%s|none\n' "$_nrl_name" >> "$_link_state"
+  fi
+}
+
+nginx_restore() {
+  while IFS='|' read -r _nr_name _nr_target; do
+    [ -n "$_nr_name" ] || continue
+    _nr_file="$NGINX_AVAILABLE_DIR/knoshop-$_nr_name"
+    _nr_link="$NGINX_ENABLED_DIR/knoshop-$_nr_name"
+    _nr_backup="$_backup_root/knoshop-$_nr_name"
+    if [ -f "$_nr_backup" ]; then
+      cp "$_nr_backup" "$_nr_file.tmp.$$" && mv -f "$_nr_file.tmp.$$" "$_nr_file" || true
+    else
+      rm -f "$_nr_file"
+    fi
+    if [ "$_nr_target" = "none" ]; then
+      rm -f "$_nr_link"
+    else
+      mkdir -p "$NGINX_ENABLED_DIR"
+      ln -sfn "$_nr_target" "$_nr_link"
+    fi
+  done < "$_link_state"
+}
+
+nginx_configure() {
+  need_root
+  _render_file="${KSHOP_PLAN_FILE}.nginx.json"
+  nginx_render > "$_render_file" || fail "nginx 配置渲染失败"
+  _staging="$STATE_DIR/components/nginx/staging.$$"
+  _backup_root="$STATE_DIR/components/nginx/backups/$(date -u +%Y%m%dT%H%M%SZ)"
+  _link_state="${_render_file}.links"
+  _targets="${_render_file}.targets"
+  _prev_file="${_render_file}.prev"
+  rm -rf "$_staging"
+  mkdir -p "$_staging" "$_backup_root" "$NGINX_AVAILABLE_DIR" "$NGINX_ENABLED_DIR"
+  : > "$_link_state"
+
+  python3 - "$_render_file" "$_staging" "$NGINX_AVAILABLE_DIR" <<'PY'
+import json, os, sys
+data = json.load(open(sys.argv[1], encoding="utf-8"))
+staging, available = sys.argv[2:4]
+for name, text in (data.get("siteTexts") or {}).items():
+    open(os.path.join(staging, name), "w", encoding="utf-8").write(text)
+with open(sys.argv[1] + ".targets", "w", encoding="utf-8") as handle:
+    for site in data.get("sites", []):
+        handle.write("%s|%s|%s\n" % (site["name"], site["configPath"], "true" if site.get("enabled") else "false"))
+PY
+
+  python3 - "$KSHOP_PLAN_FILE" > "$_prev_file" <<'PY'
+import json, sys
+plan = json.load(open(sys.argv[1], encoding="utf-8"))
+for item in plan.get("prevFiles") or []:
+    print("%s|%s" % (item.get("path", ""), item.get("checksum", "")))
+PY
+
+  # 冲突检测：托管文件被手工修改时拒绝覆盖（exit 3）。
+  while IFS='|' read -r _nc_path _nc_checksum; do
+    [ -n "$_nc_path" ] || continue
+    if [ -f "$_nc_path" ] && [ -n "$_nc_checksum" ]; then
+      _nc_current="$(sha256sum "$_nc_path" 2>/dev/null | cut -d' ' -f1 || true)"
+      if [ "$_nc_current" != "$_nc_checksum" ]; then
+        printf '%s\n' "托管文件已被手工修改（$_nc_path），拒绝覆盖；请先 diff 确认。"
+        exit 3
+      fi
+    fi
+  done < "$_prev_file"
+
+  while IFS='|' read -r _nc_name _nc_target _nc_enabled; do
+    [ -n "$_nc_name" ] || continue
+    nginx_record_link "$_nc_name"
+    if [ -f "$_nc_target" ]; then
+      cp "$_nc_target" "$_backup_root/knoshop-$_nc_name"
+    fi
+    cp "$_staging/$_nc_name" "$_nc_target.tmp.$$" && mv -f "$_nc_target.tmp.$$" "$_nc_target" || fail "写入站点配置失败：$_nc_name"
+    if [ "$_nc_enabled" = "true" ]; then
+      ln -sfn "$_nc_target" "$NGINX_ENABLED_DIR/knoshop-$_nc_name"
+    else
+      rm -f "$NGINX_ENABLED_DIR/knoshop-$_nc_name"
+    fi
+  done < "$_targets"
+
+  # 删除已从配置中移除的站点（仍先备份，可被 rollback 恢复）。
+  while IFS='|' read -r _nc_path _nc_checksum; do
+    [ -n "$_nc_path" ] || continue
+    if grep -Fq "|$_nc_path|" "$_targets"; then continue; fi
+    case "$(basename "$_nc_path")" in
+      knoshop-*) _nc_name="$(basename "$_nc_path" | sed 's/^knoshop-//')" ;;
+      *) continue ;;
+    esac
+    nginx_record_link "$_nc_name"
+    if [ -f "$_nc_path" ]; then
+      cp "$_nc_path" "$_backup_root/knoshop-$_nc_name"
+      rm -f "$_nc_path"
+    fi
+    rm -f "$NGINX_ENABLED_DIR/knoshop-$_nc_name"
+  done < "$_prev_file"
+
+  if ! "$NGINX_BIN" -t >/dev/null 2>&1; then
+    nginx_restore
+    rm -rf "$_staging"
+    fail "nginx -t 校验失败，已回滚"
+  fi
+  if ! "$NGINX_BIN" -s reload >/dev/null 2>&1; then
+    nginx_restore
+    "$NGINX_BIN" -s reload >/dev/null 2>&1 || true
+    rm -rf "$_staging"
+    fail "nginx reload 失败，已回滚"
+  fi
+
+  _files_json="$(python3 - "$_targets" "$_backup_root" "$NGINX_ENABLED_DIR" <<'PY'
+import hashlib, json, os, sys
+targets, backup_root, enabled_dir = sys.argv[1:4]
+files = []
+for line in open(targets, encoding="utf-8"):
+    name, path, enabled = line.rstrip("\n").split("|")
+    backup = os.path.join(backup_root, "knoshop-" + name)
+    checksum = ""
+    if os.path.exists(path):
+        checksum = hashlib.sha256(open(path, "rb").read()).hexdigest()
+    files.append({
+        "path": path, "checksum": checksum,
+        "backupPath": backup if os.path.exists(backup) else "",
+        "linkPath": os.path.join(enabled_dir, "knoshop-" + name),
+        "enabled": enabled == "true",
+    })
+print(json.dumps(files, ensure_ascii=False))
+PY
+)"
+  rm -rf "$_staging"
+  nginx_emit true "" "$NGINX_BIN" true "nginx 站点配置已应用" "$_render_file" "$_files_json"
+}
+
+nginx_rollback() {
+  need_root
+  _render_file="${KSHOP_PLAN_FILE}.nginx.json"
+  _rollback_lines="${_render_file}.rollback"
+  nginx_render > "$_render_file" || fail "nginx 配置渲染失败"
+  python3 - "$KSHOP_PLAN_FILE" > "$_rollback_lines" <<'PY'
+import json, sys
+plan = json.load(open(sys.argv[1], encoding="utf-8"))
+for item in plan.get("backupFiles") or []:
+    print("%s|%s|%s|%s" % (
+        item.get("path", ""), item.get("backupPath", ""),
+        item.get("linkPath", ""), "true" if item.get("enabled") else "false"))
+PY
+  while IFS='|' read -r _nr_path _nr_backup _nr_link _nr_enabled; do
+    [ -n "$_nr_path" ] || continue
+    if [ -n "$_nr_backup" ] && [ -f "$_nr_backup" ]; then
+      mkdir -p "$(dirname "$_nr_path")"
+      cp "$_nr_backup" "$_nr_path.tmp.$$" && mv -f "$_nr_path.tmp.$$" "$_nr_path" || fail "回滚文件失败：$_nr_path"
+    else
+      rm -f "$_nr_path"
+    fi
+    if [ -n "$_nr_link" ]; then
+      if [ "$_nr_enabled" = "true" ] && [ -f "$_nr_path" ]; then
+        mkdir -p "$(dirname "$_nr_link")"
+        ln -sfn "$_nr_path" "$_nr_link"
+      else
+        rm -f "$_nr_link"
+      fi
+    fi
+  done < "$_rollback_lines"
+  "$NGINX_BIN" -t >/dev/null 2>&1 || fail "回滚后 nginx -t 校验失败"
+  "$NGINX_BIN" -s reload >/dev/null 2>&1 || fail "回滚后 nginx reload 失败"
+  _files_json="$(python3 - "$KSHOP_PLAN_FILE" <<'PY'
+import json, sys
+plan = json.load(open(sys.argv[1], encoding="utf-8"))
+print(json.dumps(plan.get("backupFiles") or [], ensure_ascii=False))
+PY
+)"
+  nginx_emit true "" "$NGINX_BIN" true "nginx 站点配置已回滚" "$_render_file" "$_files_json"
+}
+
+nginx_render_action() {
+  _nra_file="${KSHOP_PLAN_FILE}.nginx.json"
+  nginx_render > "$_nra_file" || fail "nginx 配置渲染失败"
+  nginx_emit true "" "" false "渲染预览（未落盘）" "$_nra_file"
+  python3 - "$_nra_file" <<'PY'
+import json, sys
+data = json.load(open(sys.argv[1], encoding="utf-8"))
+print("::knoshop:log:info:generated config:\n" + data.get("configText", ""))
+PY
+}
+
+nginx_site_action() {
+  need_root
+  need_param site "$PARAM_SITE"
+  _ns_file="$NGINX_AVAILABLE_DIR/knoshop-$PARAM_SITE"
+  _ns_link="$NGINX_ENABLED_DIR/knoshop-$PARAM_SITE"
+  case "$ACTION" in
+    enable-site)
+      [ -f "$_ns_file" ] || fail "站点不存在：$PARAM_SITE"
+      mkdir -p "$NGINX_ENABLED_DIR"
+      ln -sfn "$_ns_file" "$_ns_link"
+      "$NGINX_BIN" -t >/dev/null 2>&1 || fail "nginx -t 校验失败"
+      "$NGINX_BIN" -s reload >/dev/null 2>&1 || fail "nginx reload 失败"
+      ;;
+    disable-site)
+      rm -f "$_ns_link"
+      "$NGINX_BIN" -s reload >/dev/null 2>&1 || fail "nginx reload 失败"
+      ;;
+    delete-site)
+      [ -f "$_ns_file" ] || fail "站点不存在：$PARAM_SITE"
+      head -n 1 "$_ns_file" | grep -q "managed by knoshop" || fail "仅可删除 knoshop 托管站点"
+      _ns_backup="$STATE_DIR/components/nginx/backups/$(date -u +%Y%m%dT%H%M%SZ)/knoshop-$PARAM_SITE"
+      mkdir -p "$(dirname "$_ns_backup")"
+      cp "$_ns_file" "$_ns_backup"
+      rm -f "$_ns_file" "$_ns_link"
+      "$NGINX_BIN" -s reload >/dev/null 2>&1 || fail "nginx reload 失败"
+      ;;
+    *) fail "不支持的站点动作：$ACTION" ;;
+  esac
+  _ns_scan="${KSHOP_PLAN_FILE}.scan.json"
+  nginx_scan > "$_ns_scan"
+  nginx_emit true "" "$NGINX_BIN" true "$KEY $ACTION 执行成功" "$_ns_scan"
+}
+
+probe_nginx() {
+  _pn_scan="${KSHOP_PLAN_FILE:-/dev/null}.scan.json"
+  nginx_scan > "$_pn_scan"
+  _pn_data="$(cat "$_pn_scan")"
+  case "$_pn_data" in
+    *'"installed": true'*) _pn_installed=true ;;
+    *) _pn_installed=false ;;
+  esac
+  nginx_emit "$_pn_installed" "" "$NGINX_BIN" "$_pn_installed" "nginx 站点状态已刷新" "$_pn_scan"
+}
+
 # 组件契约 v2：通用配置动作。配置文档由后端写入 plan.json（KSHOP_PLAN_FILE）。
 # render 只输出预览文本不落盘；configure 备份后原子写入并校验；rollback 从备份恢复。
 config_action() {
@@ -675,7 +1035,8 @@ PY
 case "$ACTION" in
   probe)
     case "$KEY" in
-      node|jdk|java|python|git|nginx|redis|mariadb|docker) probe_runtime ;;
+      nginx) probe_nginx ;;
+      node|jdk|java|python|git|redis|mariadb|docker) probe_runtime ;;
       shell) probe_shell ;;
       system) probe_overview ;;
       *) probe_service ;;
@@ -683,7 +1044,19 @@ case "$ACTION" in
     ;;
   install|switch-version) install_runtime ;;
   uninstall) uninstall_runtime ;;
-  configure|render|rollback) config_action ;;
+  configure|render|rollback)
+    case "$KEY" in
+      nginx)
+        case "$ACTION" in
+          configure) nginx_configure ;;
+          render) nginx_render_action ;;
+          rollback) nginx_rollback ;;
+        esac
+        ;;
+      *) config_action ;;
+    esac
+    ;;
+  enable-site|disable-site|delete-site) nginx_site_action ;;
   select) probe_shell ;;
   versions|use|default|remove-version)
     case "$KEY" in
