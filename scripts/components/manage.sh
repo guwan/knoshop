@@ -973,7 +973,13 @@ PY
 
   case "$ACTION" in
     render)
-      result true "" "" false "渲染预览（未落盘）"
+      python3 - "$_rendered" <<'PY'
+import json, sys
+print("::knoshop:result:" + json.dumps({
+    "installed": True, "version": "", "path": "", "running": False,
+    "detail": "渲染预览（未落盘）", "configText": sys.argv[1],
+}, ensure_ascii=False))
+PY
       printf '::knoshop:log:info:generated config:\n%s\n' "$_rendered"
       ;;
     configure)
@@ -997,11 +1003,13 @@ PY
       mv -f "$_tmp" "$_target"
       _checksum="$(sha256sum "$_target" 2>/dev/null | cut -d' ' -f1 || true)"
       python3 - "$KEY" "$_target" "$_checksum" "$_backup" <<'PY'
-import json, sys
+import json, os, sys
 key, path, checksum, backup = sys.argv[1:5]
+text = open(path, encoding="utf-8", errors="replace").read() if os.path.exists(path) else ""
 print("::knoshop:result:" + json.dumps({
     "installed": True, "detail": "配置已应用（通用适配器）",
     "appliedConfigPath": path, "checksum": checksum, "backedUpTo": backup,
+    "configText": text,
     "files": [{"path": path, "checksum": checksum, "backupPath": backup}],
 }, ensure_ascii=False))
 PY
@@ -1019,11 +1027,13 @@ PY
       cp "$_source" "$_tmp" && mv -f "$_tmp" "$_target" || fail "回滚失败"
       _checksum="$(sha256sum "$_target" 2>/dev/null | cut -d' ' -f1 || true)"
       python3 - "$KEY" "$_target" "$_checksum" "$_source" <<'PY'
-import json, sys
+import json, os, sys
 key, path, checksum, source = sys.argv[1:5]
+text = open(path, encoding="utf-8", errors="replace").read() if os.path.exists(path) else ""
 print("::knoshop:result:" + json.dumps({
     "installed": True, "detail": "配置已回滚",
     "appliedConfigPath": path, "checksum": checksum, "backedUpTo": source,
+    "configText": text,
     "files": [{"path": path, "checksum": checksum, "backupPath": source}],
 }, ensure_ascii=False))
 PY
