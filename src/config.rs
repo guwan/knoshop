@@ -11,6 +11,12 @@ pub struct ServerConfig {
     pub port: u16,
     #[serde(rename = "publicUrl")]
     pub public_url: String,
+    /// TLS 证书 PEM 路径（fullchain）；与 tlsKey 同时配置时启用内置 HTTPS。
+    #[serde(rename = "tlsCert")]
+    pub tls_cert: String,
+    /// TLS 私钥 PEM 路径（privkey）。
+    #[serde(rename = "tlsKey")]
+    pub tls_key: String,
 }
 
 #[derive(Debug, Clone, Serialize, Deserialize, Default)]
@@ -103,6 +109,8 @@ pub fn defaults() -> AppConfig {
             host: "0.0.0.0".into(),
             port: 8899,
             public_url: String::new(),
+            tls_cert: String::new(),
+            tls_key: String::new(),
         },
         catalog: CatalogConfig {
             base_url: "https://catalog.example.com".into(),
@@ -218,6 +226,16 @@ fn merge(base: AppConfig, over: AppConfig) -> AppConfig {
                 over.server.port
             },
             public_url: over.server.public_url,
+            tls_cert: if over.server.tls_cert.is_empty() {
+                base.server.tls_cert
+            } else {
+                over.server.tls_cert
+            },
+            tls_key: if over.server.tls_key.is_empty() {
+                base.server.tls_key
+            } else {
+                over.server.tls_key
+            },
         },
         catalog: CatalogConfig {
             base_url: if over.catalog.base_url.is_empty() {

@@ -59,6 +59,11 @@ pub fn is_secure_request(headers: &HeaderMap, config: &crate::config::AppConfig)
     forwarded_https || config.server.public_url.starts_with("https://")
 }
 
+/// 当前连接是否为内置 TLS 通道：由 main.rs 的 TLS accept 循环逐请求插入，
+/// 登录接口用它判定“远程明文登录”是否放行。
+#[derive(Clone, Copy, Debug)]
+pub struct SecureTransport;
+
 pub fn unauthorized_response(message: &str) -> Response {
     let body = ApiErrorBody {
         code: crate::error::CODE_UNAUTHORIZED.to_string(),

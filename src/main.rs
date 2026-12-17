@@ -98,13 +98,13 @@ async fn serve(
         let config = ctx.config();
         (config.server.host.clone(), config.server.port)
     };
+    let tls = build_tls_acceptor(&ctx.config())?;
     let app = http::build_router(ctx.clone());
     // SSL 证书到期检测与自动续期后台任务
     tokio::spawn(core::ssl::auto_renew_loop(ctx.clone()));
     let listener = tokio::net::TcpListener::bind((host.as_str(), port))
         .await
         .map_err(|e| AppError::internal(format!("bind {host}:{port} failed: {e}")))?;
-    tracing::info!(host = %host, port, dev = %ctx.config().dev, "knoshop listening");
     let display_host = if host == "0.0.0.0" || host == "::" || host.is_empty() {
         "127.0.0.1"
     } else {
@@ -118,7 +118,8 @@ async fn serve(
         .trim_end_matches('/')
         .to_string();
     let console_url = if public_url.is_empty() {
-        format!("http://{display_host}:{port}")
+        let scheme = if tls.is_some() { "https" } else { "http" };
+        format!("{scheme}://{display_host}:{port}")
     } else {
         public_url
     };
@@ -130,13 +131,100 @@ async fn serve(
         println!("（dev 模式：前端联调可用 pnpm dev，API 代理指向本端口）");
         println!();
     }
-    axum::serve(
-        listener,
-        app.into_make_service_with_connect_info::<std::net::SocketAddr>(),
-    )
-    .await
-    .map_err(|e| AppError::internal(format!("server error: {e}")))?;
-    Ok(())
+    if tls.is_some() {
+        tracing::info!(host = %host, port, "knoshop listening (HTTPS)");
+        serve_tls(listener, tls.expect("tls"), app).await;
+        Ok(())
+    } else {
+        tracing::info!(host = %host, port, dev = %ctx.config().dev, "knoshop listening");
+        axum::serve(
+            listener,
+            app.into_make_service_with_connect_info::<std::net::SocketAddr>(),
+        )
+        .await
+        .map_err(|e| AppError::internal(format!("server error: {e}")))?;
+        Ok(())
+    }
+}
+
+/// 加载内置 TLS 配置：server.tlsCert/tlsKey 同时非空才启用；证书页签发的
+/// fullchain.pem/privkey.pem 可直接复用。
+fn build_tls_acceptor(config: &AppConfig) -> error::AppResult<Option<tokio_rustls::TlsAcceptor>> {
+    use rustls_pki_types::pem::PemObject;
+    let cert_path = config.server.tls_cert.trim();
+    let key_path = config.server.tls_key.trim();
+    if cert_path.is_empty() && key_path.is_empty() {
+        return Ok(None);
+    }
+    if cert_path.is_empty() || key_path.is_empty() {
+        return Err(AppError::validation(
+            "server.tlsCert 与 server.tlsKey 必须同时配置",
+        ));
+    }
+    let certs: Vec<rustls_pki_types::CertificateDer> =
+        rustls_pki_types::CertificateDer::pem_file_iter(cert_path)
+            .map_err(|e| AppError::validation(format!("tlsCert 读取失败 {cert_path}: {e}")))?
+            .collect::<Result<_, _>>()
+            .map_err(|e| AppError::validation(format!("tlsCert 解析失败: {e}")))?;
+    let key = rustls_pki_types::PrivateKeyDer::from_pem_file(key_path)
+        .map_err(|e| AppError::validation(format!("tlsKey 读取失败 {key_path}: {e}")))?;
+    let provider = Arc::new(rustls::crypto::ring::default_provider());
+    let tls_config = rustls::ServerConfig::builder_with_provider(provider)
+        .with_safe_default_protocol_versions()
+        .map_err(|e| AppError::validation(format!("TLS 协议版本不可用: {e}")))?
+        .with_no_client_auth()
+        .with_single_cert(certs, key)
+        .map_err(|e| AppError::validation(format!("TLS 证书/私钥不匹配: {e}")))?;
+    Ok(Some(tokio_rustls::TlsAcceptor::from(Arc::new(tls_config))))
+}
+
+/// HTTPS accept 循环：逐请求插入 SecureTransport 标记与 ConnectInfo，
+/// WebSocket 升级经 serve_connection_with_upgrades 保持可用（Web Terminal）。
+async fn serve_tls(
+    listener: tokio::net::TcpListener,
+    acceptor: tokio_rustls::TlsAcceptor,
+    app: axum::Router,
+) {
+    use hyper_util::rt::TokioExecutor;
+    use hyper_util::server::conn::auto::Builder as ConnBuilder;
+    loop {
+        let (stream, addr) = match listener.accept().await {
+            Ok(pair) => pair,
+            Err(e) => {
+                tracing::warn!(error = %e, "tls accept failed");
+                continue;
+            }
+        };
+        let acceptor = acceptor.clone();
+        let app = app.clone();
+        tokio::spawn(async move {
+            let tls_stream = match acceptor.accept(stream).await {
+                Ok(value) => hyper_util::rt::TokioIo::new(value),
+                Err(e) => {
+                    tracing::warn!(%addr, error = %e, "tls handshake failed");
+                    return;
+                }
+            };
+            let service = hyper::service::service_fn(
+                move |mut req: axum::http::Request<hyper::body::Incoming>| {
+                    let app = app.clone();
+                    async move {
+                        req.extensions_mut().insert(crate::http::SecureTransport);
+                        req.extensions_mut()
+                            .insert(axum::extract::ConnectInfo(addr));
+                        use tower::ServiceExt;
+                        app.oneshot(req).await
+                    }
+                },
+            );
+            if let Err(e) = ConnBuilder::new(TokioExecutor::new())
+                .serve_connection_with_upgrades(tls_stream, service)
+                .await
+            {
+                tracing::warn!(%addr, error = %e, "https connection error");
+            }
+        });
+    }
 }
 
 async fn install(pack: String, server: String) -> error::AppResult<()> {

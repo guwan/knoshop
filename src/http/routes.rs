@@ -197,12 +197,66 @@ pub struct LoginBody {
     pub password: String,
 }
 
+/// 远程明文登录放行判定：满足任一即放行。
+/// - 内置 TLS 通道（main.rs TLS accept 循环逐请求插入 SecureTransport）
+/// - 本机回环地址
+/// - 前置反代透传 X-Forwarded-Proto: https
+/// - 设置页显式允许 allowRemoteWithoutTls（内网明文场景的自我承诺）
+fn plaintext_login_allowed(
+    secure_transport: bool,
+    remote_is_loopback: bool,
+    forwarded_https: bool,
+    allow_remote_without_tls: bool,
+) -> bool {
+    secure_transport || remote_is_loopback || forwarded_https || allow_remote_without_tls
+}
+
+#[cfg(test)]
+mod tests {
+    use super::plaintext_login_allowed;
+
+    #[test]
+    fn plaintext_login_gate() {
+        // 默认：远程明文一律拒绝
+        assert!(!plaintext_login_allowed(false, false, false, false));
+        // 四种放行条件逐一成立
+        assert!(plaintext_login_allowed(true, false, false, false));
+        assert!(plaintext_login_allowed(false, true, false, false));
+        assert!(plaintext_login_allowed(false, false, true, false));
+        assert!(plaintext_login_allowed(false, false, false, true));
+        // 内网 127.0.0.1 即便设置拒绝也放行
+        assert!(plaintext_login_allowed(false, true, false, false));
+    }
+}
+
 pub async fn login(
     State(state): State<AppState>,
     ConnectInfo(addr): ConnectInfo<SocketAddr>,
+    secure: Option<axum::Extension<crate::http::SecureTransport>>,
     headers: HeaderMap,
     Json(body): Json<LoginBody>,
 ) -> AppResult<Response> {
+    let forwarded_https = headers
+        .get("x-forwarded-proto")
+        .and_then(|v| v.to_str().ok())
+        .and_then(|v| v.split(',').next())
+        .map(|v| v.trim().eq_ignore_ascii_case("https"))
+        .unwrap_or(false);
+    if !plaintext_login_allowed(
+        secure.is_some(),
+        addr.ip().is_loopback(),
+        forwarded_https,
+        state
+            .config
+            .read()
+            .unwrap()
+            .security
+            .allow_remote_without_tls,
+    ) {
+        return Err(AppError::forbidden(
+            "远程明文登录已被禁止：请为 knoshop 配置 server.tlsCert/tlsKey 启用内置 HTTPS，或前置 HTTPS 反代；确认风险可控时可设置 security.allowRemoteWithoutTls=true",
+        ));
+    }
     if !state.login_limiter.check(&addr.ip().to_string()) {
         return Err(AppError::new(
             StatusCode::TOO_MANY_REQUESTS,
