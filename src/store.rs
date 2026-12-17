@@ -110,6 +110,21 @@ CREATE TABLE IF NOT EXISTS ssl_cert (
   created_at TEXT NOT NULL, updated_at TEXT NOT NULL,
   UNIQUE(server_id, domain)
 );
+-- 组件契约 v2：配置历史（diff/回滚）与多版本注册表
+CREATE TABLE IF NOT EXISTS component_config_history (
+  id TEXT PRIMARY KEY,
+  server_id TEXT NOT NULL, component_key TEXT NOT NULL,
+  config_json TEXT NOT NULL, files_json TEXT NOT NULL DEFAULT '[]',
+  created_by TEXT NOT NULL, created_at TEXT NOT NULL
+);
+CREATE INDEX IF NOT EXISTS idx_comp_cfg_history ON component_config_history (server_id, component_key, created_at);
+CREATE TABLE IF NOT EXISTS component_version (
+  server_id TEXT NOT NULL, component_key TEXT NOT NULL, version TEXT NOT NULL,
+  install_path TEXT NOT NULL, source TEXT NOT NULL DEFAULT 'component',
+  is_active INTEGER NOT NULL DEFAULT 0, is_default INTEGER NOT NULL DEFAULT 0,
+  installed_at TEXT NOT NULL,
+  PRIMARY KEY (server_id, component_key, version)
+);
 "#;
 
 pub struct UserRow {
@@ -146,6 +161,29 @@ pub struct CustomPackRow {
     pub yaml: String,
     pub created_at: String,
     pub updated_at: String,
+}
+
+#[derive(Debug, Clone)]
+pub struct ConfigHistoryRow {
+    pub id: String,
+    pub server_id: String,
+    pub component_key: String,
+    pub config_json: String,
+    pub files_json: String,
+    pub created_by: String,
+    pub created_at: String,
+}
+
+#[derive(Debug, Clone)]
+pub struct ComponentVersionRow {
+    pub server_id: String,
+    pub component_key: String,
+    pub version: String,
+    pub install_path: String,
+    pub source: String,
+    pub is_active: bool,
+    pub is_default: bool,
+    pub installed_at: String,
 }
 
 #[derive(Debug, Clone)]
@@ -223,6 +261,48 @@ fn migrate(conn: &Connection) -> AppResult<()> {
     )?;
     if job_result_exists == 0 {
         conn.execute("ALTER TABLE job ADD COLUMN result_json TEXT", [])?;
+    }
+    migrate_component_configs_v2(conn)?;
+    Ok(())
+}
+
+/// v1 扁平 config_json → v2 文档：原值原样备份进历史表（created_by=migration），再包一层 schemaVersion。
+fn migrate_component_configs_v2(conn: &Connection) -> AppResult<()> {
+    let rows: Vec<(String, String, String)> = {
+        let mut stmt =
+            conn.prepare("SELECT server_id, component_key, config_json FROM component_config")?;
+        let mapped = stmt.query_map([], |r| Ok((r.get(0)?, r.get(1)?, r.get(2)?)))?;
+        mapped.collect::<Result<Vec<_>, _>>()?
+    };
+    for (server_id, key, raw) in rows {
+        let value: serde_json::Value = match serde_json::from_str(&raw) {
+            Ok(value) => value,
+            Err(_) => continue,
+        };
+        let object = match value.as_object() {
+            Some(object) => object,
+            None => continue,
+        };
+        if object.contains_key("schemaVersion") {
+            continue;
+        }
+        let mut migrated = object.clone();
+        migrated.insert(
+            "schemaVersion".to_string(),
+            serde_json::Value::Number(serde_json::Number::from(2)),
+        );
+        let ts = now_iso();
+        conn.execute(
+            "INSERT INTO component_config_history
+             (id, server_id, component_key, config_json, files_json, created_by, created_at)
+             VALUES (?1,?2,?3,?4,'[]','migration',?5)",
+            params![uuid::Uuid::now_v7().to_string(), server_id, key, raw, ts],
+        )?;
+        conn.execute(
+            "UPDATE component_config SET config_json=?3, updated_at=?4
+             WHERE server_id=?1 AND component_key=?2",
+            params![server_id, key, serde_json::to_string(&migrated)?, ts],
+        )?;
     }
     Ok(())
 }
@@ -1105,7 +1185,15 @@ impl Store {
             )
             .optional()?;
         Ok(match raw {
-            Some(raw) => serde_json::from_str(&raw).unwrap_or_default(),
+            Some(raw) => serde_json::from_str::<serde_json::Value>(&raw)
+                .ok()
+                .and_then(|value| value.as_object().cloned())
+                .map(|map| {
+                    map.into_iter()
+                        .filter_map(|(key, value)| value.as_str().map(|s| (key, s.to_string())))
+                        .collect()
+                })
+                .unwrap_or_default(),
             None => HashMap::new(),
         })
     }
@@ -1125,6 +1213,215 @@ impl Store {
              ON CONFLICT(server_id, component_key) DO UPDATE SET
                config_json = excluded.config_json, updated_at = excluded.updated_at, updated_by = excluded.updated_by",
             params![server_id, component_key, config_json, updated_at, updated_by],
+        )?;
+        Ok(())
+    }
+
+    // ---------- 组件契约 v2：配置文档 / 历史 / 版本注册表 ----------
+
+    pub fn get_component_config_v2(
+        &self,
+        server_id: &str,
+        component_key: &str,
+    ) -> AppResult<crate::contracts::ComponentConfigV2> {
+        let conn = self.conn.lock().unwrap();
+        let raw: Option<String> = conn
+            .query_row(
+                "SELECT config_json FROM component_config WHERE server_id = ?1 AND component_key = ?2",
+                params![server_id, component_key],
+                |r| r.get(0),
+            )
+            .optional()?;
+        Ok(match raw {
+            Some(raw) => serde_json::from_str(&raw).unwrap_or_default(),
+            None => crate::contracts::ComponentConfigV2 {
+                schema_version: 2,
+                ..Default::default()
+            },
+        })
+    }
+
+    pub fn put_component_config_v2(
+        &self,
+        server_id: &str,
+        component_key: &str,
+        config: &crate::contracts::ComponentConfigV2,
+        updated_by: &str,
+    ) -> AppResult<()> {
+        let raw = serde_json::to_string(config)?;
+        self.put_component_config(
+            server_id,
+            component_key,
+            &raw,
+            &crate::store::now_iso(),
+            updated_by,
+        )
+    }
+
+    pub fn insert_config_history(
+        &self,
+        id: &str,
+        server_id: &str,
+        component_key: &str,
+        config_json: &str,
+        files_json: &str,
+        created_by: &str,
+    ) -> AppResult<()> {
+        let conn = self.conn.lock().unwrap();
+        conn.execute(
+            "INSERT INTO component_config_history
+             (id, server_id, component_key, config_json, files_json, created_by, created_at)
+             VALUES (?1,?2,?3,?4,?5,?6,?7)",
+            params![
+                id,
+                server_id,
+                component_key,
+                config_json,
+                files_json,
+                created_by,
+                now_iso()
+            ],
+        )?;
+        Ok(())
+    }
+
+    pub fn get_config_history(&self, id: &str) -> AppResult<Option<ConfigHistoryRow>> {
+        let conn = self.conn.lock().unwrap();
+        conn.query_row(
+            "SELECT * FROM component_config_history WHERE id = ?1",
+            params![id],
+            |r| {
+                Ok(ConfigHistoryRow {
+                    id: r.get("id")?,
+                    server_id: r.get("server_id")?,
+                    component_key: r.get("component_key")?,
+                    config_json: r.get("config_json")?,
+                    files_json: r.get("files_json")?,
+                    created_by: r.get("created_by")?,
+                    created_at: r.get("created_at")?,
+                })
+            },
+        )
+        .optional()
+        .map_err(Into::into)
+    }
+
+    pub fn list_config_history(
+        &self,
+        server_id: &str,
+        component_key: &str,
+        limit: usize,
+    ) -> AppResult<Vec<ConfigHistoryRow>> {
+        let conn = self.conn.lock().unwrap();
+        let mut stmt = conn.prepare(
+            "SELECT * FROM component_config_history
+             WHERE server_id = ?1 AND component_key = ?2 ORDER BY created_at DESC LIMIT ?3",
+        )?;
+        let rows = stmt
+            .query_map(params![server_id, component_key, limit as i64], |r| {
+                Ok(ConfigHistoryRow {
+                    id: r.get("id")?,
+                    server_id: r.get("server_id")?,
+                    component_key: r.get("component_key")?,
+                    config_json: r.get("config_json")?,
+                    files_json: r.get("files_json")?,
+                    created_by: r.get("created_by")?,
+                    created_at: r.get("created_at")?,
+                })
+            })?
+            .collect::<Result<Vec<_>, _>>()?;
+        Ok(rows)
+    }
+
+    pub fn upsert_component_version(
+        &self,
+        server_id: &str,
+        component_key: &str,
+        version: &str,
+        install_path: &str,
+        source: &str,
+        is_active: bool,
+        is_default: bool,
+    ) -> AppResult<()> {
+        let conn = self.conn.lock().unwrap();
+        conn.execute(
+            "INSERT INTO component_version
+             (server_id, component_key, version, install_path, source, is_active, is_default, installed_at)
+             VALUES (?1,?2,?3,?4,?5,?6,?7,?8)
+             ON CONFLICT(server_id, component_key, version) DO UPDATE SET
+               install_path=excluded.install_path, source=excluded.source,
+               is_active=excluded.is_active, is_default=excluded.is_default",
+            params![
+                server_id,
+                component_key,
+                version,
+                install_path,
+                source,
+                is_active as i64,
+                is_default as i64,
+                now_iso()
+            ],
+        )?;
+        Ok(())
+    }
+
+    pub fn list_component_versions(
+        &self,
+        server_id: &str,
+        component_key: &str,
+    ) -> AppResult<Vec<ComponentVersionRow>> {
+        let conn = self.conn.lock().unwrap();
+        let mut stmt = conn.prepare(
+            "SELECT * FROM component_version
+             WHERE server_id = ?1 AND component_key = ?2 ORDER BY installed_at",
+        )?;
+        let rows = stmt
+            .query_map(params![server_id, component_key], |r| {
+                Ok(ComponentVersionRow {
+                    server_id: r.get("server_id")?,
+                    component_key: r.get("component_key")?,
+                    version: r.get("version")?,
+                    install_path: r.get("install_path")?,
+                    source: r.get("source")?,
+                    is_active: r.get::<_, i64>("is_active")? != 0,
+                    is_default: r.get::<_, i64>("is_default")? != 0,
+                    installed_at: r.get("installed_at")?,
+                })
+            })?
+            .collect::<Result<Vec<_>, _>>()?;
+        Ok(rows)
+    }
+
+    pub fn set_component_version_active(
+        &self,
+        server_id: &str,
+        component_key: &str,
+        version: &str,
+        as_default: bool,
+    ) -> AppResult<()> {
+        let conn = self.conn.lock().unwrap();
+        conn.execute(
+            "UPDATE component_version SET is_active=0 WHERE server_id=?1 AND component_key=?2",
+            params![server_id, component_key],
+        )?;
+        conn.execute(
+            "UPDATE component_version SET is_active=1, is_default=CASE WHEN ?4 THEN 1 ELSE is_default END
+             WHERE server_id=?1 AND component_key=?2 AND version=?3",
+            params![server_id, component_key, version, as_default as i64],
+        )?;
+        Ok(())
+    }
+
+    pub fn remove_component_version(
+        &self,
+        server_id: &str,
+        component_key: &str,
+        version: &str,
+    ) -> AppResult<()> {
+        let conn = self.conn.lock().unwrap();
+        conn.execute(
+            "DELETE FROM component_version WHERE server_id=?1 AND component_key=?2 AND version=?3",
+            params![server_id, component_key, version],
         )?;
         Ok(())
     }

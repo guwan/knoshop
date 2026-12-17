@@ -238,6 +238,22 @@ pub fn build_router(state: AppState) -> Router {
             "/api/components/{key}/actions",
             post(routes::component_action),
         )
+        .route(
+            "/api/components/{key}/config",
+            get(routes::component_config_view).post(routes::save_component_config_v2),
+        )
+        .route(
+            "/api/components/{key}/render",
+            post(routes::render_component_config),
+        )
+        .route(
+            "/api/components/{key}/history",
+            get(routes::component_config_history),
+        )
+        .route(
+            "/api/components/{key}/history/{id}/rollback",
+            post(routes::rollback_component_config),
+        )
         .route("/api/overview", get(routes::server_overview))
         .route("/api/overview/history", get(routes::overview_history))
         .route("/api/overview/probe", post(routes::overview_probe))

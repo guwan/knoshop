@@ -374,6 +374,79 @@ probe_overview() {
   emit "{\"hostname\":\"$(json_escape "$_hostname")\",\"load1\":$_load1,\"memTotalMb\":$_mem_total_mb,\"memUsedMb\":$_mem_used_mb,\"diskTotalGb\":$_disk_total_gb,\"diskUsedGb\":$_disk_used_gb,\"uptimeSeconds\":$_uptime,\"shell\":\"$(json_escape "$PARAM_SHELL")\"}"
 }
 
+# 组件契约 v2：通用配置动作。配置文档由后端写入 plan.json（KSHOP_PLAN_FILE）。
+# render 只输出预览文本不落盘；configure 备份后原子写入并校验；rollback 从备份恢复。
+config_action() {
+  _target="/var/lib/knoshop/components/${KEY}/config.generated"
+  _backup_root="/var/lib/knoshop/components/${KEY}/backups"
+  _rendered="$(python3 - "$KSHOP_PLAN_FILE" <<'PY'
+import json, sys
+plan = json.load(open(sys.argv[1], encoding="utf-8"))
+print(json.dumps(plan.get("config", {}), ensure_ascii=False, sort_keys=True, indent=2))
+PY
+)" || fail "配置文档解析失败"
+
+  case "$ACTION" in
+    render)
+      result true "" "" false "渲染预览（未落盘）"
+      printf '::knoshop:log:info:generated config:\n%s\n' "$_rendered"
+      ;;
+    configure)
+      _prev="${KSHOP_PREV_CHECKSUM:-}"
+      if [ -n "$_prev" ] && [ -f "$_target" ]; then
+        _current="$(sha256sum "$_target" 2>/dev/null | cut -d' ' -f1 || true)"
+        if [ "$_current" != "$_prev" ]; then
+          printf '%s\n' "配置文件已被手工修改（checksum 不匹配），拒绝覆盖；请先 diff 确认。"
+          exit 3
+        fi
+      fi
+      mkdir -p "$(dirname "$_target")" "$_backup_root"
+      _backup=""
+      if [ -f "$_target" ]; then
+        _backup="${_backup_root}/$(date -u +%Y%m%dT%H%M%SZ)/config.generated"
+        mkdir -p "$(dirname "$_backup")"
+        cp "$_target" "$_backup"
+      fi
+      _tmp="${_target}.tmp.$$"
+      printf '%s\n' "$_rendered" > "$_tmp"
+      mv -f "$_tmp" "$_target"
+      _checksum="$(sha256sum "$_target" 2>/dev/null | cut -d' ' -f1 || true)"
+      python3 - "$KEY" "$_target" "$_checksum" "$_backup" <<'PY'
+import json, sys
+key, path, checksum, backup = sys.argv[1:5]
+print("::knoshop:result:" + json.dumps({
+    "installed": True, "detail": "配置已应用（通用适配器）",
+    "appliedConfigPath": path, "checksum": checksum, "backedUpTo": backup,
+    "files": [{"path": path, "checksum": checksum, "backupPath": backup}],
+}, ensure_ascii=False))
+PY
+      ;;
+    rollback)
+      _source="$(python3 - "$KSHOP_PLAN_FILE" <<'PY'
+import json, sys
+plan = json.load(open(sys.argv[1], encoding="utf-8"))
+print(plan.get("backupPath", ""))
+PY
+)" || fail "备份路径解析失败"
+      [ -n "$_source" ] && [ -f "$_source" ] || fail "备份文件不存在或未提供：$_source"
+      mkdir -p "$(dirname "$_target")"
+      _tmp="${_target}.tmp.$$"
+      cp "$_source" "$_tmp" && mv -f "$_tmp" "$_target" || fail "回滚失败"
+      _checksum="$(sha256sum "$_target" 2>/dev/null | cut -d' ' -f1 || true)"
+      python3 - "$KEY" "$_target" "$_checksum" "$_source" <<'PY'
+import json, sys
+key, path, checksum, source = sys.argv[1:5]
+print("::knoshop:result:" + json.dumps({
+    "installed": True, "detail": "配置已回滚",
+    "appliedConfigPath": path, "checksum": checksum, "backedUpTo": source,
+    "files": [{"path": path, "checksum": checksum, "backupPath": source}],
+}, ensure_ascii=False))
+PY
+      ;;
+    *) fail "不支持的配置动作：$ACTION" ;;
+  esac
+}
+
 case "$ACTION" in
   probe)
     case "$KEY" in
@@ -385,6 +458,10 @@ case "$ACTION" in
     ;;
   install|switch-version) install_runtime ;;
   uninstall) uninstall_runtime ;;
+  configure|render|rollback) config_action ;;
   select) probe_shell ;;
+  versions|use|default|remove-version)
+    fail "版本管理动作将在 Step 2（JDK 多版本）中实现"
+    ;;
   *) service_action ;;
 esac

@@ -455,6 +455,18 @@ pub enum ComponentAction {
     UnbanIp,
     SetOption,
     Select,
+    // 组件契约 v2（doc/组件契约v2.md）
+    Configure,
+    Render,
+    Rollback,
+    Versions,
+    Use,
+    #[serde(rename = "default")]
+    DefaultVersion,
+    RemoveVersion,
+    EnableSite,
+    DisableSite,
+    DeleteSite,
 }
 
 impl std::fmt::Display for ComponentAction {
@@ -475,6 +487,16 @@ impl std::fmt::Display for ComponentAction {
             ComponentAction::UnbanIp => "unban-ip",
             ComponentAction::SetOption => "set-option",
             ComponentAction::Select => "select",
+            ComponentAction::Configure => "configure",
+            ComponentAction::Render => "render",
+            ComponentAction::Rollback => "rollback",
+            ComponentAction::Versions => "versions",
+            ComponentAction::Use => "use",
+            ComponentAction::DefaultVersion => "default",
+            ComponentAction::RemoveVersion => "remove-version",
+            ComponentAction::EnableSite => "enable-site",
+            ComponentAction::DisableSite => "disable-site",
+            ComponentAction::DeleteSite => "delete-site",
         };
         f.write_str(value)
     }
@@ -657,4 +679,103 @@ fn default_true() -> bool {
 #[serde(rename_all = "camelCase", default)]
 pub struct SslCertPatchRequest {
     pub auto_renew: Option<bool>,
+}
+
+// ---------- 组件契约 v2（doc/组件契约v2.md） ----------
+
+/// v2 配置 schema：后端为唯一事实源，UI 按此渲染表单。
+#[derive(Debug, Clone, Serialize, Deserialize, Default)]
+#[serde(rename_all = "camelCase", default)]
+pub struct ComponentSchemaV2 {
+    #[serde(rename = "schemaVersion")]
+    pub schema_version: u32,
+    pub groups: Vec<SchemaGroup>,
+    pub fields: Vec<SchemaField>,
+}
+
+#[derive(Debug, Clone, Serialize, Deserialize, Default)]
+#[serde(rename_all = "camelCase", default)]
+pub struct SchemaGroup {
+    pub key: String,
+    pub label: String,
+    #[serde(rename = "itemKey")]
+    pub item_key: Option<String>,
+}
+
+#[derive(Debug, Clone, Serialize, Deserialize, Default)]
+#[serde(rename_all = "camelCase", default)]
+pub struct SchemaField {
+    pub key: String,
+    pub label: String,
+    #[serde(rename = "type")]
+    pub field_type: String,
+    #[serde(default)]
+    pub required: bool,
+    pub default: Option<serde_json::Value>,
+    #[serde(default)]
+    pub options: Vec<ConfigOption>,
+    pub help: Option<String>,
+    #[serde(default)]
+    pub validators: Vec<FieldValidator>,
+    #[serde(rename = "visibleWhen")]
+    pub visible_when: Option<VisibleWhen>,
+    /// list 类型元素的子字段
+    #[serde(default)]
+    pub item: Option<Box<SchemaField>>,
+    /// struct/list-item 的字段集合
+    #[serde(default)]
+    pub fields: Vec<SchemaField>,
+}
+
+#[derive(Debug, Clone, Serialize, Deserialize, Default)]
+#[serde(rename_all = "camelCase", default)]
+pub struct FieldValidator {
+    /// required|min|max|pattern|enum|unique|pathPrefix|portRange
+    pub kind: String,
+    pub value: Option<serde_json::Value>,
+}
+
+#[derive(Debug, Clone, Serialize, Deserialize, Default)]
+#[serde(rename_all = "camelCase", default)]
+pub struct VisibleWhen {
+    pub field: String,
+    pub equals: Option<serde_json::Value>,
+}
+
+/// v2 配置文档：schemaVersion + 顶层字段（其余字段扁平展开）。
+#[derive(Debug, Clone, Serialize, Deserialize, Default)]
+pub struct ComponentConfigV2 {
+    #[serde(rename = "schemaVersion", default)]
+    pub schema_version: u32,
+    #[serde(flatten)]
+    pub values: serde_json::Map<String, serde_json::Value>,
+}
+
+#[derive(Debug, Clone, Deserialize, Default)]
+#[serde(rename_all = "camelCase", default)]
+pub struct SaveComponentConfigV2Request {
+    pub config: ComponentConfigV2,
+}
+
+#[derive(Debug, Clone, Serialize)]
+pub struct ComponentConfigView {
+    pub key: String,
+    pub schema: ComponentSchemaV2,
+    pub config: ComponentConfigV2,
+    #[serde(skip_serializing_if = "Option::is_none")]
+    pub state: Option<ComponentState>,
+}
+
+#[derive(Debug, Clone, Serialize)]
+pub struct ConfigHistoryInfo {
+    pub id: String,
+    #[serde(rename = "serverId")]
+    pub server_id: String,
+    #[serde(rename = "componentKey")]
+    pub component_key: String,
+    pub config: ComponentConfigV2,
+    #[serde(rename = "createdBy")]
+    pub created_by: String,
+    #[serde(rename = "createdAt")]
+    pub created_at: String,
 }

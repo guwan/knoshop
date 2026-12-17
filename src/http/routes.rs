@@ -2,10 +2,11 @@
 
 use crate::config::AppConfig;
 use crate::contracts::{
-    ComponentAction, ComponentActionRequest, ComponentUpdateCheck, CreateDeployAppRequest,
-    CreateJobRequest, CreateServerRequest, CreateSslCertRequest, CurrentUser, CustomPackInfo,
-    DeployActionRequest, DeployAppInfo, DeployAppStatus, JobInfo, LogEvent, ManagedComponent,
-    OsFingerprint, PackDetail, PackSummary, SaveComponentConfigRequest, SaveCustomPackRequest,
+    ComponentAction, ComponentActionRequest, ComponentConfigV2, ComponentConfigView,
+    ComponentUpdateCheck, ConfigHistoryInfo, CreateDeployAppRequest, CreateJobRequest,
+    CreateServerRequest, CreateSslCertRequest, CurrentUser, CustomPackInfo, DeployActionRequest,
+    DeployAppInfo, DeployAppStatus, JobInfo, LogEvent, ManagedComponent, OsFingerprint, PackDetail,
+    PackSummary, SaveComponentConfigRequest, SaveComponentConfigV2Request, SaveCustomPackRequest,
     ServerInfo, ServerOverview, SetupStatus, SslCertInfo, SslCertPatchRequest, SystemInfo,
     TestServerResult,
 };
@@ -1393,6 +1394,160 @@ pub async fn save_component_config(
         .store
         .audit(&actor.username, "update-component-config", &key, Some(&raw))?;
     Ok(Json(serde_json::json!({ "ok": true })))
+}
+
+/// 组件契约 v2：读取 schema + 配置文档 + 最近探测状态。
+pub async fn component_config_view(
+    State(state): State<AppState>,
+    Extension(user): Extension<Option<CurrentUser>>,
+    Path(key): Path<String>,
+    Query(query): Query<HashMap<String, String>>,
+) -> AppResult<Json<ComponentConfigView>> {
+    let _actor = require_user(&user)?;
+    let server_id = query_server_id(&query);
+    components::check_server(&state.store, &server_id)?;
+    if !components::is_valid_component(&key) {
+        return Err(AppError::not_found("component not found"));
+    }
+    let component_state = state.store.list_component_states(&server_id)?.remove(&key);
+    let schema = components::schema_v2_for(&key);
+    let config = state.store.get_component_config_v2(&server_id, &key)?;
+    Ok(Json(ComponentConfigView {
+        key,
+        schema,
+        config,
+        state: component_state,
+    }))
+}
+
+/// 组件契约 v2：仅保存配置文档（后端 schema 校验），不触发目标机写文件。
+pub async fn save_component_config_v2(
+    State(state): State<AppState>,
+    Extension(user): Extension<Option<CurrentUser>>,
+    Path(key): Path<String>,
+    Query(query): Query<HashMap<String, String>>,
+    Json(body): Json<SaveComponentConfigV2Request>,
+) -> AppResult<Json<serde_json::Value>> {
+    let actor = require_user(&user)?;
+    let server_id = query_server_id(&query);
+    components::check_server(&state.store, &server_id)?;
+    if !components::is_valid_component(&key) {
+        return Err(AppError::not_found("component not found"));
+    }
+    components::validate_config_v2(&key, &body.config)?;
+    state
+        .store
+        .put_component_config_v2(&server_id, &key, &body.config, &actor.username)?;
+    let raw = serde_json::to_string(&body.config)?;
+    state.store.audit(
+        &actor.username,
+        "update-component-config-v2",
+        &key,
+        Some(&raw),
+    )?;
+    Ok(Json(serde_json::json!({ "ok": true })))
+}
+
+/// 组件契约 v2：渲染预览，走作业管线但不落盘。
+pub async fn render_component_config(
+    State(state): State<AppState>,
+    Extension(user): Extension<Option<CurrentUser>>,
+    Path(key): Path<String>,
+    Query(query): Query<HashMap<String, String>>,
+) -> AppResult<Json<JobInfo>> {
+    let actor = require_user(&user)?;
+    let server_id = query_server_id(&query);
+    components::check_server(&state.store, &server_id)?;
+    if !components::is_valid_component(&key) {
+        return Err(AppError::not_found("component not found"));
+    }
+    let config = state.store.get_component_config_v2(&server_id, &key)?;
+    components::validate_config_v2(&key, &config)?;
+    Ok(Json(
+        state
+            .create_component_job(
+                &actor.id,
+                &server_id,
+                &key,
+                ComponentAction::Render,
+                &HashMap::new(),
+            )
+            .await?,
+    ))
+}
+
+/// 组件契约 v2：配置历史列表（默认最近 50 条，最多 200 条）。
+pub async fn component_config_history(
+    State(state): State<AppState>,
+    Extension(user): Extension<Option<CurrentUser>>,
+    Path(key): Path<String>,
+    Query(query): Query<HashMap<String, String>>,
+) -> AppResult<Json<Vec<ConfigHistoryInfo>>> {
+    let _actor = require_user(&user)?;
+    let server_id = query_server_id(&query);
+    components::check_server(&state.store, &server_id)?;
+    if !components::is_valid_component(&key) {
+        return Err(AppError::not_found("component not found"));
+    }
+    let limit = query
+        .get("limit")
+        .and_then(|value| value.parse::<usize>().ok())
+        .unwrap_or(50)
+        .clamp(1, 200);
+    let items = state
+        .store
+        .list_config_history(&server_id, &key, limit)?
+        .into_iter()
+        .map(|row| {
+            let mut config = serde_json::from_str::<ComponentConfigV2>(&row.config_json)
+                .unwrap_or_else(|_| ComponentConfigV2::default());
+            if config.schema_version == 0 {
+                config.schema_version = 2;
+            }
+            ConfigHistoryInfo {
+                id: row.id,
+                server_id: row.server_id,
+                component_key: row.component_key,
+                config,
+                created_by: row.created_by,
+                created_at: row.created_at,
+            }
+        })
+        .collect();
+    Ok(Json(items))
+}
+
+/// 组件契约 v2：回滚到指定历史版本，走同一作业管线。
+pub async fn rollback_component_config(
+    State(state): State<AppState>,
+    Extension(user): Extension<Option<CurrentUser>>,
+    Path((key, id)): Path<(String, String)>,
+    Query(query): Query<HashMap<String, String>>,
+) -> AppResult<Json<JobInfo>> {
+    let actor = require_user(&user)?;
+    let server_id = query_server_id(&query);
+    components::check_server(&state.store, &server_id)?;
+    if !components::is_valid_component(&key) {
+        return Err(AppError::not_found("component not found"));
+    }
+    state
+        .store
+        .get_config_history(&id)?
+        .filter(|row| row.server_id == server_id && row.component_key == key)
+        .ok_or_else(|| AppError::not_found("config history not found"))?;
+    let mut params = HashMap::new();
+    params.insert("historyId".to_string(), id);
+    Ok(Json(
+        state
+            .create_component_job(
+                &actor.id,
+                &server_id,
+                &key,
+                ComponentAction::Rollback,
+                &params,
+            )
+            .await?,
+    ))
 }
 
 pub async fn server_overview(

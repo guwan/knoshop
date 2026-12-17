@@ -236,6 +236,17 @@ pub fn is_valid_component(key: &str) -> bool {
 }
 
 pub fn is_valid_action(key: &str, action: ComponentAction) -> bool {
+    use ComponentAction::*;
+    // v2 通用配置动作：所有组件都可预览/应用/回滚
+    if matches!(action, Configure | Render | Rollback) {
+        return find_def(key).is_some();
+    }
+    if matches!(action, Versions | Use | DefaultVersion | RemoveVersion) {
+        return matches!(key, "node" | "jdk");
+    }
+    if matches!(action, EnableSite | DisableSite | DeleteSite) {
+        return key == "nginx";
+    }
     find_def(key)
         .map(|def| def.capabilities.contains(&action))
         .unwrap_or(false)
@@ -335,6 +346,36 @@ pub fn validate_params(
             }
             put(&mut out, "shell", shell.to_string());
         }
+        // 组件契约 v2：配置类动作由 schema 校验文档本身，这里只校验附加参数
+        Rollback => {
+            let id = raw.get("historyId").map(String::as_str).unwrap_or("");
+            if id.is_empty()
+                || id.len() > 64
+                || !id.chars().all(|c| c.is_ascii_alphanumeric() || c == '-')
+            {
+                return Err(AppError::validation("historyId 格式不合法"));
+            }
+            put(&mut out, "historyId", id.to_string());
+        }
+        Use | DefaultVersion | RemoveVersion => {
+            let version = raw.get("version").map(String::as_str).unwrap_or("");
+            if !valid_version(version) {
+                return Err(AppError::validation("version 格式不合法"));
+            }
+            put(&mut out, "version", version.to_string());
+        }
+        EnableSite | DisableSite | DeleteSite => {
+            let site = raw.get("site").map(String::as_str).unwrap_or("");
+            if site.is_empty()
+                || site.len() > 64
+                || !site
+                    .chars()
+                    .all(|c| c.is_ascii_alphanumeric() || matches!(c, '-' | '_'))
+            {
+                return Err(AppError::validation("site 格式不合法"));
+            }
+            put(&mut out, "site", site.to_string());
+        }
         _ => {}
     }
     Ok(out)
@@ -367,6 +408,200 @@ pub fn validate_config(
         }
     }
     Ok(out)
+}
+
+/// v2 schema：由 v1 声明映射而来；JDK 额外声明 defaultVersion 作为首个 v2 冒烟字段。
+pub fn schema_v2_for(key: &str) -> crate::contracts::ComponentSchemaV2 {
+    use crate::contracts::{ComponentSchemaV2, SchemaField, SchemaGroup};
+    let def = find_def(key);
+    let mut fields: Vec<SchemaField> = def
+        .as_ref()
+        .map(|def| {
+            def.config_schema
+                .iter()
+                .map(|field| SchemaField {
+                    key: field.key.clone(),
+                    label: field.label.clone(),
+                    field_type: if field.field_type == "select" {
+                        "select".to_string()
+                    } else {
+                        "string".to_string()
+                    },
+                    required: field.required,
+                    default: field
+                        .default
+                        .as_ref()
+                        .map(|v| serde_json::Value::String(v.clone())),
+                    options: field.options.clone(),
+                    help: field.help.clone(),
+                    ..Default::default()
+                })
+                .collect()
+        })
+        .unwrap_or_default();
+    if key == "jdk" {
+        fields.push(SchemaField {
+            key: "defaultVersion".to_string(),
+            label: "默认 JDK 版本".to_string(),
+            field_type: "string".to_string(),
+            help: Some("未指定版本时使用的 JDK 特性版本；由多版本管理（Step 2）消费".to_string()),
+            validators: vec![crate::contracts::FieldValidator {
+                kind: "pattern".to_string(),
+                value: Some(serde_json::Value::String("^\\d+$".to_string())),
+            }],
+            ..Default::default()
+        });
+    }
+    ComponentSchemaV2 {
+        schema_version: 2,
+        groups: vec![SchemaGroup {
+            key: "general".to_string(),
+            label: "通用参数".to_string(),
+            item_key: None,
+        }],
+        fields,
+    }
+}
+
+/// v2 配置文档校验：未知字段拒绝、必填/类型/枚举/校验器逐字段检查（路径精确到 sites[2].key）。
+pub fn validate_config_v2(
+    key: &str,
+    config: &crate::contracts::ComponentConfigV2,
+) -> AppResult<()> {
+    if config.schema_version != 2 {
+        return Err(AppError::validation("schemaVersion 必须为 2"));
+    }
+    let schema = schema_v2_for(key);
+    validate_fields_v2(&schema.fields, &config.values, "")
+}
+
+fn validate_fields_v2(
+    fields: &[crate::contracts::SchemaField],
+    values: &serde_json::Map<String, serde_json::Value>,
+    prefix: &str,
+) -> AppResult<()> {
+    for name in values.keys() {
+        if !fields.iter().any(|field| field.key == *name) {
+            return Err(AppError::validation(format!(
+                "{}{} 是未知字段",
+                prefix, name
+            )));
+        }
+    }
+    for field in fields {
+        let path = format!("{}{}", prefix, field.key);
+        let Some(value) = values.get(&field.key) else {
+            if field.required {
+                return Err(AppError::validation(format!("{path} 为必填字段")));
+            }
+            continue;
+        };
+        validate_field_v2(field, value, &path)?;
+    }
+    Ok(())
+}
+
+fn validate_field_v2(
+    field: &crate::contracts::SchemaField,
+    value: &serde_json::Value,
+    path: &str,
+) -> AppResult<()> {
+    let type_ok = match field.field_type.as_str() {
+        "string" | "slug" | "domain" | "size" | "path" | "fileContent" | "textarea" => {
+            value.is_string()
+        }
+        "number" | "port" => {
+            value.is_number()
+                || (value.is_string() && value.as_str().is_some_and(|s| s.parse::<i64>().is_ok()))
+        }
+        "boolean" => value.is_boolean(),
+        "select" => value.is_string(),
+        "ports" | "upstreamList" | "list" => value.is_array(),
+        "struct" | "keyvalue" => value.is_object(),
+        _ => {
+            return Err(AppError::validation(format!(
+                "{path} 字段类型 {} 未实现",
+                field.field_type
+            )))
+        }
+    };
+    if !type_ok {
+        return Err(AppError::validation(format!(
+            "{path} 类型不匹配（期望 {}）",
+            field.field_type
+        )));
+    }
+    if field.field_type == "select"
+        && !field.options.is_empty()
+        && !field
+            .options
+            .iter()
+            .any(|option| option.value == value.as_str().unwrap_or(""))
+    {
+        return Err(AppError::validation(format!("{path} 选项不合法")));
+    }
+    for validator in &field.validators {
+        let rejected = match validator.kind.as_str() {
+            "pattern" => validator
+                .value
+                .as_ref()
+                .and_then(serde_json::Value::as_str)
+                .filter(|pattern| *pattern == "^\\d+$")
+                .is_some_and(|_| {
+                    !value
+                        .as_str()
+                        .unwrap_or("")
+                        .chars()
+                        .all(|c| c.is_ascii_digit())
+                }),
+            "min" => validator
+                .value
+                .as_ref()
+                .and_then(serde_json::Value::as_i64)
+                .is_some_and(|min| value.as_i64().unwrap_or(i64::MAX) < min),
+            "max" => validator
+                .value
+                .as_ref()
+                .and_then(serde_json::Value::as_i64)
+                .is_some_and(|max| value.as_i64().unwrap_or(i64::MIN) > max),
+            "portRange" => !value
+                .as_i64()
+                .is_some_and(|port| (1..=65535).contains(&port)),
+            _ => false,
+        };
+        if rejected {
+            return Err(AppError::validation(format!(
+                "{path} 不满足校验规则 {}",
+                validator.kind
+            )));
+        }
+    }
+    let nested_fields = if let Some(item) = field.item.as_deref() {
+        if !item.fields.is_empty() {
+            Some(item.fields.as_slice())
+        } else if !field.fields.is_empty() {
+            Some(field.fields.as_slice())
+        } else {
+            None
+        }
+    } else if !field.fields.is_empty() {
+        Some(field.fields.as_slice())
+    } else {
+        None
+    };
+    if let Some(fields) = nested_fields {
+        if let Some(array) = value.as_array() {
+            for (index, element) in array.iter().enumerate() {
+                let object = element
+                    .as_object()
+                    .ok_or_else(|| AppError::validation(format!("{path}[{index}] 必须是对象")))?;
+                validate_fields_v2(fields, object, &format!("{path}[{index}]."))?;
+            }
+        } else if let Some(object) = value.as_object() {
+            validate_fields_v2(fields, object, &format!("{path}."))?;
+        }
+    }
+    Ok(())
 }
 
 /// 取版本号主段：`v21.0.5+11` → 21；无前导数字返回 None。
@@ -663,13 +898,53 @@ impl Ctx {
 
         let job_id = uuid::Uuid::now_v7().to_string();
         let pack_code = format!("{COMPONENT_PACK_PREFIX}{key}");
-        let params_json = serde_json::json!({
+        let mut payload = serde_json::json!({
             "componentKey": key,
             "action": action,
             "params": params,
             "serverId": server_id,
-        })
-        .to_string();
+        });
+        // v2 配置动作：plan.json 携带配置文档（脚本按 KSHOP_CONFIG_FILE 读取）
+        if matches!(action, ComponentAction::Configure | ComponentAction::Render) {
+            let config = self.store.get_component_config_v2(server_id, key)?;
+            validate_config_v2(key, &config)?;
+            let history = self.store.list_config_history(server_id, key, 1)?;
+            let prev_checksum = history.first().and_then(|row| {
+                serde_json::from_str::<Vec<serde_json::Value>>(&row.files_json)
+                    .ok()?
+                    .first()?
+                    .get("checksum")?
+                    .as_str()
+                    .map(str::to_string)
+            });
+            payload["config"] = serde_json::to_value(config)?;
+            payload["prevChecksum"] = serde_json::to_value(prev_checksum)?;
+        }
+        if action == ComponentAction::Rollback {
+            let history_id = params.get("historyId").map(String::as_str).unwrap_or("");
+            let row = self
+                .store
+                .get_config_history(history_id)?
+                .ok_or_else(|| AppError::not_found("config history not found"))?;
+            if row.server_id != server_id || row.component_key != key {
+                return Err(AppError::not_found("config history not found"));
+            }
+            let backup_path = serde_json::from_str::<Vec<serde_json::Value>>(&row.files_json)
+                .ok()
+                .and_then(|files| {
+                    files
+                        .first()?
+                        .get("backupPath")?
+                        .as_str()
+                        .filter(|path| !path.is_empty())
+                        .map(str::to_string)
+                })
+                .ok_or_else(|| AppError::validation("该历史记录没有可回滚的备份文件"))?;
+            payload["backupPath"] = serde_json::Value::String(backup_path);
+            payload["config"] = serde_json::from_str::<serde_json::Value>(&row.config_json)
+                .unwrap_or(serde_json::Value::Null);
+        }
+        let params_json = payload.to_string();
         self.store.insert_job(
             &job_id,
             server_id,
@@ -769,6 +1044,14 @@ impl Ctx {
                 "KSHOP_PARAM_SHELL".to_string(),
                 self.shell_for(server_id).to_string(),
             ),
+            ("KSHOP_CONFIG_FILE".to_string(), "./plan.json".to_string()),
+            (
+                "KSHOP_PREV_CHECKSUM".to_string(),
+                serde_json::from_str::<serde_json::Value>(params_json)
+                    .ok()
+                    .and_then(|v| v.get("prevChecksum")?.as_str().map(str::to_string))
+                    .unwrap_or_default(),
+            ),
         ]);
         for (name, value) in params {
             extra_env.insert(format!("KSHOP_PARAM_{}", name.to_ascii_uppercase()), value);
@@ -778,7 +1061,7 @@ impl Ctx {
             pack_code: format!("{COMPONENT_PACK_PREFIX}{key}"),
             fingerprint,
             plan_path: dir.join("plan.json").to_string_lossy().to_string(),
-            dry_run: false,
+            dry_run: action == ComponentAction::Render,
             force: false,
             shell: self.shell_for(server_id),
             extra_env,
@@ -814,7 +1097,7 @@ impl Ctx {
 
         match result {
             Ok(0) => {
-                self.cache_component_result(job_id, server_id, key, action);
+                self.cache_component_result(job_id, server_id, key, action, params_json);
                 let _ = self.store.set_job_status(
                     job_id,
                     "succeeded",
@@ -855,12 +1138,86 @@ impl Ctx {
         server_id: &str,
         key: &str,
         action: ComponentAction,
+        params_json: &str,
     ) {
         let result_json = match self.store.get_job_result(job_id).ok().flatten() {
             Some(raw) => raw,
             None => return,
         };
         let checked_at = now_iso();
+        let payload: serde_json::Value =
+            serde_json::from_str(params_json).unwrap_or(serde_json::Value::Null);
+        let created_by = self
+            .store
+            .get_job(job_id)
+            .ok()
+            .flatten()
+            .map(|job| job.created_by)
+            .unwrap_or_default();
+        let files_json = |result: &serde_json::Value| -> String {
+            if let Some(files) = result.get("files").and_then(|value| value.as_array()) {
+                return serde_json::to_string(files).unwrap_or_else(|_| "[]".to_string());
+            }
+            serde_json::json!([{
+                "path": result.get("appliedConfigPath").and_then(|value| value.as_str()).unwrap_or(""),
+                "checksum": result.get("checksum").and_then(|value| value.as_str()).unwrap_or(""),
+                "backupPath": result.get("backedUpTo").and_then(|value| value.as_str()).unwrap_or(""),
+            }])
+            .to_string()
+        };
+        if let Ok(result) = serde_json::from_str::<serde_json::Value>(&result_json) {
+            if action == ComponentAction::Configure {
+                let config_json = payload
+                    .get("config")
+                    .map(|value| value.to_string())
+                    .unwrap_or_else(|| "{}".to_string());
+                let _ = self.store.insert_config_history(
+                    &uuid::Uuid::now_v7().to_string(),
+                    server_id,
+                    key,
+                    &config_json,
+                    &files_json(&result),
+                    &created_by,
+                );
+            }
+            if action == ComponentAction::Rollback {
+                if let Some(history_id) = payload
+                    .get("params")
+                    .and_then(|params| params.get("historyId"))
+                    .and_then(|value| value.as_str())
+                {
+                    if let Ok(Some(row)) = self.store.get_config_history(history_id) {
+                        if row.server_id == server_id && row.component_key == key {
+                            let mut config: serde_json::Value =
+                                serde_json::from_str(&row.config_json)
+                                    .unwrap_or_else(|_| serde_json::json!({}));
+                            if config.get("schemaVersion").is_none() {
+                                config["schemaVersion"] = serde_json::json!(2);
+                            }
+                            let _ = self.store.put_component_config(
+                                server_id,
+                                key,
+                                &config.to_string(),
+                                &checked_at,
+                                &created_by,
+                            );
+                        }
+                    }
+                }
+                let config_json = payload
+                    .get("config")
+                    .map(|value| value.to_string())
+                    .unwrap_or_else(|| "{}".to_string());
+                let _ = self.store.insert_config_history(
+                    &uuid::Uuid::now_v7().to_string(),
+                    server_id,
+                    key,
+                    &config_json,
+                    &files_json(&result),
+                    &created_by,
+                );
+            }
+        }
         if key == "system" && action == ComponentAction::Probe {
             let _ = self
                 .store
@@ -1023,6 +1380,60 @@ mod tests {
         .unwrap();
         assert_eq!(filtered.len(), 1);
         assert_eq!(filtered.get("shell").map(String::as_str), Some("bash"));
+    }
+
+    #[test]
+    fn validates_v2_config_documents() {
+        use crate::contracts::{ComponentConfigV2, SchemaField};
+        let config = |values: serde_json::Value| ComponentConfigV2 {
+            schema_version: 2,
+            values: values.as_object().cloned().unwrap_or_default(),
+        };
+        assert!(validate_config_v2("shell", &config(serde_json::json!({"shell": "bash"}))).is_ok());
+        let err = validate_config_v2(
+            "shell",
+            &config(serde_json::json!({"shell": "bash", "injected": 1})),
+        )
+        .unwrap_err();
+        assert!(err.to_string().contains("injected"), "{err}");
+
+        let mut bad_version = config(serde_json::json!({}));
+        bad_version.schema_version = 1;
+        assert!(validate_config_v2("shell", &bad_version).is_err());
+
+        let err = validate_config_v2(
+            "jdk",
+            &config(serde_json::json!({"version": "21", "defaultVersion": "21a"})),
+        )
+        .unwrap_err();
+        assert!(err.to_string().contains("defaultVersion"), "{err}");
+        assert!(validate_config_v2(
+            "jdk",
+            &config(serde_json::json!({"version": "21", "defaultVersion": "21"}))
+        )
+        .is_ok());
+
+        let fields = vec![SchemaField {
+            key: "sites".to_string(),
+            field_type: "list".to_string(),
+            item: Some(Box::new(SchemaField {
+                field_type: "struct".to_string(),
+                fields: vec![SchemaField {
+                    key: "name".to_string(),
+                    field_type: "slug".to_string(),
+                    required: true,
+                    ..Default::default()
+                }],
+                ..Default::default()
+            })),
+            ..Default::default()
+        }];
+        let values = serde_json::json!({"sites": [{"name": "ok"}, {}]})
+            .as_object()
+            .cloned()
+            .unwrap();
+        let err = validate_fields_v2(&fields, &values, "").unwrap_err();
+        assert!(err.to_string().contains("sites[1].name"), "{err}");
     }
 
     #[test]
