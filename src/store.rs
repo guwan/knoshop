@@ -176,8 +176,6 @@ pub struct ConfigHistoryRow {
 
 #[derive(Debug, Clone)]
 pub struct ComponentVersionRow {
-    pub server_id: String,
-    pub component_key: String,
     pub version: String,
     pub install_path: String,
     pub source: String,
@@ -1378,8 +1376,6 @@ impl Store {
         let rows = stmt
             .query_map(params![server_id, component_key], |r| {
                 Ok(ComponentVersionRow {
-                    server_id: r.get("server_id")?,
-                    component_key: r.get("component_key")?,
                     version: r.get("version")?,
                     install_path: r.get("install_path")?,
                     source: r.get("source")?,

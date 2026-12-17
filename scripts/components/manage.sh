@@ -607,7 +607,7 @@ probe_overview() {
 
 nginx_render() {
   python3 - "$KSHOP_PLAN_FILE" "$NGINX_AVAILABLE_DIR" <<'PY'
-import datetime, json, os, sys
+import datetime, json, os, re, sys
 plan = json.load(open(sys.argv[1], encoding="utf-8"))
 available = sys.argv[2]
 cfg = plan.get("config") or {}
@@ -623,6 +623,22 @@ for site in sites:
     mode = site.get("mode") or "static"
     listen = site.get("listen") or [80, 443]
     cert = str(site.get("sslCertId") or "")
+    # 多 upstream 生成 upstream 负载均衡块（server 指令不带 http:// 前缀）；
+    # 单 upstream 保持直连 proxy_pass，兼容旧配置。
+    upstream_block = ""
+    proxy_pass = ""
+    if mode == "proxy":
+        upstreams = [str(u).strip() for u in (site.get("upstreams") or []) if str(u).strip()]
+        if len(upstreams) > 1:
+            group = "knoshop_" + re.sub(r"[^a-z0-9-]", "-", name.lower())
+            servers = "".join(
+                "    server " + (u[len("http://"):] if u.startswith("http://") else u) + ";\n"
+                for u in upstreams
+            )
+            upstream_block = f"upstream {group} {{\n{servers}}}\n\n"
+            proxy_pass = f"http://{group}"
+        elif upstreams:
+            proxy_pass = upstreams[0]
     lines = [f"# managed by knoshop: component=nginx site={name} generated_at={now}", "server {"]
     for port in listen:
         lines.append(f"    listen {port};")
@@ -634,16 +650,14 @@ for site in sites:
         cert_dir = f"/etc/nginx/ssl/{domain}"
         lines.append(f"    ssl_certificate {cert_dir}/fullchain.pem;")
         lines.append(f"    ssl_certificate_key {cert_dir}/privkey.pem;")
-    if mode == "proxy":
-        upstreams = site.get("upstreams") or []
-        if upstreams:
-            lines.append("    location / {")
-            lines.append(f"        proxy_pass {upstreams[0]};")
-            lines.append("        proxy_set_header Host $host;")
-            lines.append("        proxy_set_header X-Real-IP $remote_addr;")
-            lines.append("        proxy_set_header X-Forwarded-For $proxy_add_x_forwarded_for;")
-            lines.append("        proxy_set_header X-Forwarded-Proto $scheme;")
-            lines.append("    }")
+    if mode == "proxy" and proxy_pass:
+        lines.append("    location / {")
+        lines.append(f"        proxy_pass {proxy_pass};")
+        lines.append("        proxy_set_header Host $host;")
+        lines.append("        proxy_set_header X-Real-IP $remote_addr;")
+        lines.append("        proxy_set_header X-Forwarded-For $proxy_add_x_forwarded_for;")
+        lines.append("        proxy_set_header X-Forwarded-Proto $scheme;")
+        lines.append("    }")
     else:
         lines.append(f"    root {site.get('root') or '/var/www/html'};")
         lines.append(f"    index {site.get('index') or 'index.html'};")
@@ -652,7 +666,7 @@ for site in sites:
     for line in str(extra).splitlines():
         lines.append("    " + line)
     lines.append("}")
-    block = "\n".join(lines) + "\n"
+    block = upstream_block + "\n".join(lines) + "\n"
     if cert and site.get("sslOnly") and 443 in listen:
         blocks.append("server {\n    listen 80;\n    server_name " + domain + ";\n    return 301 https://$host$request_uri;\n}")
     blocks.append(block)
