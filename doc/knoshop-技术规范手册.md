@@ -1,5 +1,7 @@
 # knoshop 技术规范手册
 
+> 配套文档：`doc/组件契约v2.md`（组件配置/多版本管理的 v2 契约与分步实施基线）。
+>
 > 版本：v1.1（开发基线）  适用：knoshop / knoshop-web / knoshop-server / knoshop-server-web
 >
 > **v1.1 基线变更记录**：
