@@ -152,6 +152,14 @@ fn catalog() -> Vec<ComponentDef> {
             config_schema: vec![],
         },
         ComponentDef {
+            key: "journald",
+            category: ComponentCategory::Service,
+            name: "Journald 日志",
+            description: "systemd 日志持久化与保留策略（journald.conf.d drop-in）",
+            capabilities: &[Probe, Restart],
+            config_schema: vec![],
+        },
+        ComponentDef {
             key: "ufw",
             category: ComponentCategory::Service,
             name: "UFW 防火墙",
@@ -575,10 +583,84 @@ fn nginx_schema_v2() -> crate::contracts::ComponentSchemaV2 {
     }
 }
 
+/// v2 schema：journald 日志策略（SOP §8 示范组件：仅 schema + adapter，无专用 UI）。
+fn journald_schema_v2() -> crate::contracts::ComponentSchemaV2 {
+    use crate::contracts::{ComponentSchemaV2, ConfigOption, SchemaField, SchemaGroup};
+    ComponentSchemaV2 {
+        schema_version: 2,
+        groups: vec![SchemaGroup {
+            key: "general".to_string(),
+            label: "日志策略".to_string(),
+            item_key: None,
+        }],
+        fields: vec![
+            SchemaField {
+                key: "storage".to_string(),
+                label: "存储模式".to_string(),
+                field_type: "select".to_string(),
+                required: true,
+                default: Some(serde_json::json!("auto")),
+                options: vec![
+                    ConfigOption {
+                        value: "auto".to_string(),
+                        label: "自动（跟随系统）".to_string(),
+                    },
+                    ConfigOption {
+                        value: "persistent".to_string(),
+                        label: "持久化（重启保留）".to_string(),
+                    },
+                    ConfigOption {
+                        value: "volatile".to_string(),
+                        label: "仅内存（重启丢失）".to_string(),
+                    },
+                ],
+                ..Default::default()
+            },
+            SchemaField {
+                key: "compress".to_string(),
+                label: "压缩历史日志".to_string(),
+                field_type: "boolean".to_string(),
+                default: Some(serde_json::json!(true)),
+                ..Default::default()
+            },
+            SchemaField {
+                key: "forwardToSyslog".to_string(),
+                label: "转发到 syslog".to_string(),
+                field_type: "boolean".to_string(),
+                default: Some(serde_json::json!(true)),
+                ..Default::default()
+            },
+            SchemaField {
+                key: "maxUse".to_string(),
+                label: "日志占用上限".to_string(),
+                field_type: "size".to_string(),
+                default: Some(serde_json::json!("1G")),
+                help: Some("如 1G / 500M；留空使用系统默认".to_string()),
+                ..Default::default()
+            },
+            SchemaField {
+                key: "keepDays".to_string(),
+                label: "保留天数".to_string(),
+                field_type: "number".to_string(),
+                default: Some(serde_json::json!(30)),
+                help: Some("0 表示不限制".to_string()),
+                validators: vec![crate::contracts::FieldValidator {
+                    kind: "min".to_string(),
+                    value: Some(serde_json::json!(0)),
+                }],
+                ..Default::default()
+            },
+        ],
+    }
+}
+
 /// v2 schema：由 v1 声明映射而来；node/jdk 额外声明 defaultVersion 供多版本管理消费。
 pub fn schema_v2_for(key: &str) -> crate::contracts::ComponentSchemaV2 {
     if key == "nginx" {
         return nginx_schema_v2();
+    }
+    if key == "journald" {
+        return journald_schema_v2();
     }
     use crate::contracts::{ComponentSchemaV2, SchemaField, SchemaGroup};
     let def = find_def(key);
@@ -1957,6 +2039,47 @@ mod tests {
         }));
         let err = validate_config_v2("nginx", &bad_upstream).unwrap_err();
         assert!(err.to_string().contains("sites[0].upstreams[0]"), "{err}");
+    }
+
+    #[test]
+    fn validates_journald_schema() {
+        use crate::contracts::ComponentConfigV2;
+        let config = |values: serde_json::Value| ComponentConfigV2 {
+            schema_version: 2,
+            values: values.as_object().cloned().unwrap_or_default(),
+        };
+        let schema = schema_v2_for("journald");
+        assert_eq!(schema.groups.len(), 1);
+        assert_eq!(schema.fields.len(), 5);
+
+        let good = config(serde_json::json!({
+            "storage": "persistent",
+            "compress": true,
+            "forwardToSyslog": false,
+            "maxUse": "500M",
+            "keepDays": 14
+        }));
+        assert!(validate_config_v2("journald", &good).is_ok());
+
+        let bad_option = config(serde_json::json!({"storage": "infinite"}));
+        let err = validate_config_v2("journald", &bad_option).unwrap_err();
+        assert!(err.to_string().contains("storage"), "{err}");
+
+        let bad_size = config(serde_json::json!({"storage": "auto", "maxUse": "1TB-and-more"}));
+        let err = validate_config_v2("journald", &bad_size).unwrap_err();
+        assert!(err.to_string().contains("maxUse"), "{err}");
+
+        let bad_bool = config(serde_json::json!({"storage": "auto", "compress": "yes"}));
+        let err = validate_config_v2("journald", &bad_bool).unwrap_err();
+        assert!(err.to_string().contains("compress"), "{err}");
+
+        let bad_days = config(serde_json::json!({"storage": "auto", "keepDays": -1}));
+        let err = validate_config_v2("journald", &bad_days).unwrap_err();
+        assert!(err.to_string().contains("keepDays"), "{err}");
+
+        let unknown = config(serde_json::json!({"storage": "auto", "rotate": true}));
+        let err = validate_config_v2("journald", &unknown).unwrap_err();
+        assert!(err.to_string().contains("未知字段"), "{err}");
     }
 
     #[test]

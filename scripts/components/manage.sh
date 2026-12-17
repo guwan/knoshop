@@ -1056,11 +1056,146 @@ PY
   esac
 }
 
+# ---------- 组件契约 v2：journald 日志策略 adapter（SOP §8 示范：仅 schema + adapter） ----------
+
+probe_journald() {
+  _conf="/etc/systemd/journald.conf.d/knoshop.conf"
+  _installed=false
+  if command -v journalctl >/dev/null 2>&1; then _installed=true; fi
+  _ver="$(journalctl --version 2>/dev/null | awk 'NR==1 {print $2; exit}')" || true
+  _running=false
+  if [ "$_installed" = true ] && systemctl is-active systemd-journald >/dev/null 2>&1; then
+    _running=true
+  fi
+  _detail="使用系统默认 journald 配置"
+  if [ -f "$_conf" ]; then _detail="knoshop 托管配置已应用"; fi
+  result "$_installed" "$_ver" "" "$_running" "$_detail"
+}
+
+# 配置写入 /etc/systemd/journald.conf.d/knoshop.conf：备份 → 原子落盘 →
+# systemd-analyze 语法检查 → 重启 systemd-journald；失败自动回滚备份。
+journald_config_action() {
+  _target="/etc/systemd/journald.conf.d/knoshop.conf"
+  _backup_root="/var/lib/knoshop/components/journald/backups"
+  _rendered="$(python3 - "$KSHOP_PLAN_FILE" <<'PY'
+import json, sys
+plan = json.load(open(sys.argv[1], encoding="utf-8"))
+cfg = plan.get("config", {})
+lines = ["# managed by knoshop: component=journald", "[Journal]"]
+if cfg.get("storage"):
+    lines.append(f"Storage={cfg.get('storage')}")
+if cfg.get("compress") is not None:
+    lines.append("Compress=" + ("yes" if cfg.get("compress") else "no"))
+if cfg.get("forwardToSyslog") is not None:
+    lines.append("ForwardToSyslog=" + ("yes" if cfg.get("forwardToSyslog") else "no"))
+if cfg.get("maxUse"):
+    lines.append(f"SystemMaxUse={cfg.get('maxUse')}")
+try:
+    days = int(cfg.get("keepDays") or 0)
+except (TypeError, ValueError):
+    days = 0
+if days > 0:
+    lines.append(f"MaxRetentionSec={days}day")
+print("\n".join(lines))
+PY
+)" || fail "配置文档解析失败"
+
+  _rollback_write() {
+    if [ -n "$_backup" ]; then cp "$_backup" "$_target"; else rm -f "$_target"; fi
+  }
+
+  case "$ACTION" in
+    render)
+      python3 - "$_rendered" <<'PY'
+import json, sys
+print("::knoshop:result:" + json.dumps({
+    "installed": True, "version": "", "path": "", "running": False,
+    "detail": "渲染预览（未落盘）", "configText": sys.argv[1],
+}, ensure_ascii=False))
+PY
+      printf '::knoshop:log:info:generated config:\n%s\n' "$_rendered"
+      ;;
+    configure)
+      _prev="${KSHOP_PREV_CHECKSUM:-}"
+      if [ -n "$_prev" ] && [ -f "$_target" ]; then
+        _current="$(sha256sum "$_target" 2>/dev/null | cut -d' ' -f1 || true)"
+        if [ "$_current" != "$_prev" ]; then
+          printf '%s\n' "配置文件已被手工修改（checksum 不匹配），拒绝覆盖；请先 diff 确认。"
+          exit 3
+        fi
+      fi
+      mkdir -p "$(dirname "$_target")" "$_backup_root"
+      _backup=""
+      if [ -f "$_target" ]; then
+        _backup="${_backup_root}/$(date -u +%Y%m%dT%H%M%SZ)/journald-knoshop.conf"
+        mkdir -p "$(dirname "$_backup")"
+        cp "$_target" "$_backup"
+      fi
+      _tmp="${_target}.tmp.$$"
+      printf '%s\n' "$_rendered" > "$_tmp"
+      mv -f "$_tmp" "$_target"
+      if command -v systemd-analyze >/dev/null 2>&1; then
+        if ! systemd-analyze cat-config systemd/journald.conf >/dev/null 2>&1; then
+          _rollback_write
+          fail "journald 配置语法检查未通过，已回滚"
+        fi
+      fi
+      if command -v systemctl >/dev/null 2>&1 && systemctl is-active systemd-journald >/dev/null 2>&1; then
+        if ! systemctl restart systemd-journald >/dev/null 2>&1; then
+          _rollback_write
+          fail "systemd-journald 重启失败，已回滚配置"
+        fi
+      fi
+      _checksum="$(sha256sum "$_target" 2>/dev/null | cut -d' ' -f1 || true)"
+      python3 - "$_target" "$_checksum" "$_backup" <<'PY'
+import json, os, sys
+path, checksum, backup = sys.argv[1:4]
+text = open(path, encoding="utf-8", errors="replace").read() if os.path.exists(path) else ""
+print("::knoshop:result:" + json.dumps({
+    "installed": True, "detail": "journald 配置已应用",
+    "appliedConfigPath": path, "checksum": checksum, "backedUpTo": backup,
+    "configText": text,
+    "files": [{"path": path, "checksum": checksum, "backupPath": backup}],
+}, ensure_ascii=False))
+PY
+      ;;
+    rollback)
+      _source="$(python3 - "$KSHOP_PLAN_FILE" <<'PY'
+import json, sys
+plan = json.load(open(sys.argv[1], encoding="utf-8"))
+print(plan.get("backupPath", ""))
+PY
+)" || fail "备份路径解析失败"
+      [ -n "$_source" ] && [ -f "$_source" ] || fail "备份文件不存在或未提供：$_source"
+      mkdir -p "$(dirname "$_target")"
+      _tmp="${_target}.tmp.$$"
+      cp "$_source" "$_tmp" && mv -f "$_tmp" "$_target" || fail "回滚失败"
+      if command -v systemctl >/dev/null 2>&1 && systemctl is-active systemd-journald >/dev/null 2>&1; then
+        systemctl restart systemd-journald >/dev/null 2>&1 || true
+      fi
+      _checksum="$(sha256sum "$_target" 2>/dev/null | cut -d' ' -f1 || true)"
+      python3 - "$_target" "$_checksum" "$_source" <<'PY'
+import json, os, sys
+path, checksum, source = sys.argv[1:4]
+text = open(path, encoding="utf-8", errors="replace").read() if os.path.exists(path) else ""
+print("::knoshop:result:" + json.dumps({
+    "installed": True, "detail": "journald 配置已回滚",
+    "appliedConfigPath": path, "checksum": checksum, "backedUpTo": source,
+    "configText": text,
+    "files": [{"path": path, "checksum": checksum, "backupPath": source}],
+}, ensure_ascii=False))
+PY
+      ;;
+    *) fail "不支持的配置动作：$ACTION" ;;
+  esac
+}
+
 case "$ACTION" in
   probe)
     case "$KEY" in
       nginx) probe_nginx ;;
       node|jdk|java|python|git|redis|mariadb|docker) probe_runtime ;;
+      journald) probe_journald ;;
       shell) probe_shell ;;
       system) probe_overview ;;
       *) probe_service ;;
@@ -1077,6 +1212,7 @@ case "$ACTION" in
           rollback) nginx_rollback ;;
         esac
         ;;
+      journald) journald_config_action ;;
       *) config_action ;;
     esac
     ;;
