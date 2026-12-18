@@ -5,7 +5,6 @@ use crate::contracts::{RepoProbeRequest, RepoProbeResult};
 use crate::error::{AppError, AppResult};
 use crate::state::AppState;
 use std::path::PathBuf;
-use std::process::Command;
 use std::time::Duration;
 
 #[derive(Debug, Clone)]
@@ -84,12 +83,79 @@ fn build_repo_url(host: String, owner: String, repo: String, value: &str) -> Rep
     }
 }
 
-fn token_for(state: &AppState, host: &str) -> AppResult<Option<String>> {
+/// 某个 Git host 的访问凭据（token 仅内存流转，禁止写入日志/错误/审计）。
+#[derive(Debug, Clone)]
+struct GitAuth {
+    username: String,
+    token: String,
+}
+
+fn auth_for(state: &AppState, host: &str) -> AppResult<Option<GitAuth>> {
     let row = match state.store.get_git_credential(host)? {
         Some(row) => row,
         None => return Ok(None),
     };
-    state.secret_box.decrypt(&row.token_enc).map(Some)
+    let token = state.secret_box.decrypt(&row.token_enc)?;
+    Ok(Some(GitAuth {
+        username: row.username,
+        token,
+    }))
+}
+
+/// 脱敏错误信息：抹掉 URL 查询串中的 access_token 值与 scheme://user:pass@ 凭据段。
+fn redact(message: &str) -> String {
+    redact_userinfo(&redact_query_token(message))
+}
+
+fn redact_query_token(message: &str) -> String {
+    const MARK: &str = "access_token=";
+    let mut out = String::with_capacity(message.len());
+    let mut rest = message;
+    while let Some(pos) = rest.find(MARK) {
+        out.push_str(&rest[..pos + MARK.len()]);
+        let after = &rest[pos + MARK.len()..];
+        let end = after
+            .find(|c: char| c == '&' || c == '"' || c == '\'' || c == ')' || c.is_whitespace())
+            .unwrap_or(after.len());
+        if end > 0 {
+            out.push_str("***");
+        }
+        rest = &after[end..];
+    }
+    out.push_str(rest);
+    out
+}
+
+fn redact_userinfo(message: &str) -> String {
+    let mut out = message.to_string();
+    let mut scan = 0usize;
+    while let Some(rel) = out[scan..].find("://") {
+        let start = scan + rel + 3;
+        let tail = &out[start..];
+        let end_rel = match tail.find(['@', '/', '?', '#']) {
+            // 凭据段以 '@' 结束才需要脱敏；先遇到路径/查询/锚点说明没有内嵌凭据
+            Some(p) if tail.as_bytes()[p] == b'@' => p,
+            _ => break,
+        };
+        if end_rel > 0 {
+            out.replace_range(start..start + end_rel, "***");
+            scan = start + 3;
+        } else {
+            break;
+        }
+    }
+    out
+}
+
+/// 展开 std::error::Error 的 cause 链，便于暴露 DNS/超时/连接拒绝等根因。
+fn error_chain_of(err: &dyn std::error::Error) -> String {
+    let mut parts = vec![err.to_string()];
+    let mut cur = err.source();
+    while let Some(c) = cur {
+        parts.push(c.to_string());
+        cur = c.source();
+    }
+    parts.join(" <- ")
 }
 
 /// 平台 API 返回的最小仓库元信息。
@@ -130,10 +196,12 @@ async fn api_get_json(
             req = req.bearer_auth(token);
         }
     }
-    let resp = req
-        .send()
-        .await
-        .map_err(|e| AppError::internal(format!("平台 API 请求失败: {e}")))?;
+    let resp = req.send().await.map_err(|e| {
+        AppError::internal(format!(
+            "平台 API 请求失败: {}",
+            redact(&error_chain_of(&e))
+        ))
+    })?;
     if !resp.status().is_success() {
         return Ok(None);
     }
@@ -144,8 +212,8 @@ async fn api_get_json(
 /// 尝试通过平台 API 获取仓库信息。返回 None 表示不可用（需回退浅克隆）。
 async fn fetch_via_api(state: &AppState, url: &RepoUrl) -> AppResult<Option<ApiMeta>> {
     let client = reqwest::Client::new();
-    let token = token_for(state, &url.host)?;
-    let token_ref = token.as_deref();
+    let auth = auth_for(state, &url.host)?;
+    let token_ref = auth.as_ref().map(|a| a.token.as_str());
 
     let (repo_api, contents_api) = match url.provider.as_str() {
         "github" => (
@@ -221,10 +289,8 @@ async fn fetch_via_api(state: &AppState, url: &RepoUrl) -> AppResult<Option<ApiM
             format!("{}/{}?ref={}", contents_api, name, meta.default_branch)
         } else {
             format!(
-                "{}{}/contents/{}",
-                "https://api.github.com/repos",
-                format!("{}/{}", url.owner, url.repo),
-                name
+                "https://api.github.com/repos/{}/{}/contents/{}",
+                url.owner, url.repo, name
             )
         };
         if let Some(json) = api_get_json(&client, &file_url, token_ref, &url.provider).await? {
@@ -241,28 +307,34 @@ async fn fetch_via_api(state: &AppState, url: &RepoUrl) -> AppResult<Option<ApiM
     Ok(Some(meta))
 }
 
-/// 浅克隆回退：把仓库克隆到临时目录并读取少量文本文件。
-fn fetch_via_clone(state: &AppState, url: &RepoUrl, branch: &str) -> AppResult<ApiMeta> {
-    let token = token_for(state, &url.host)?;
+/// 浅克隆回退：把仓库克隆到临时目录并读取少量文本文件（异步执行，90s 超时，禁止交互提示）。
+async fn fetch_via_clone(state: &AppState, url: &RepoUrl, branch: &str) -> AppResult<ApiMeta> {
+    let auth = auth_for(state, &url.host)?;
 
     let data_dir = &state.config().storage.data_dir;
     let dir = data_dir.join(format!("repo-probe-{}", uuid::Uuid::now_v7()));
     std::fs::create_dir_all(&dir)?;
 
-    // 用 token 构造带鉴权的克隆地址（仅内存使用，不写入日志/落库）
-    let clone_target = if let Some(token) = &token {
-        inject_token(&url.clone_url, token)
-    } else {
-        url.clone_url.clone()
+    // 用凭据构造带鉴权的克隆地址（仅内存使用，不写入日志/落库）
+    let clone_target = match &auth {
+        Some(a) => inject_token(&url.clone_url, a),
+        None => url.clone_url.clone(),
     };
 
-    let output = Command::new("git")
-        .args(["clone", "--depth", "1"])
-        .arg("--branch")
-        .arg(branch)
-        .arg(&clone_target)
-        .arg(&dir)
-        .output();
+    let output = tokio::time::timeout(
+        Duration::from_secs(90),
+        tokio::process::Command::new("git")
+            .args(["clone", "--depth", "1"])
+            .arg("--branch")
+            .arg(branch)
+            .arg(&clone_target)
+            .arg(&dir)
+            .env("GIT_TERMINAL_PROMPT", "0")
+            .env("GIT_ASKPASS", "")
+            .kill_on_drop(true)
+            .output(),
+    )
+    .await;
 
     let mut meta = ApiMeta {
         name: url.repo.clone(),
@@ -271,31 +343,43 @@ fn fetch_via_clone(state: &AppState, url: &RepoUrl, branch: &str) -> AppResult<A
     };
 
     match output {
-        Ok(out) if out.status.success() => {
+        Ok(Ok(out)) if out.status.success() => {
             collect_files_from_dir(&dir, &mut meta);
         }
-        Ok(out) => {
+        Ok(Ok(out)) => {
             let _ = std::fs::remove_dir_all(&dir);
-            let stderr = String::from_utf8_lossy(&out.stderr);
+            let stderr = redact(&String::from_utf8_lossy(&out.stderr));
             return Err(AppError::internal(format!(
                 "浅克隆失败：{}",
                 stderr.lines().next().unwrap_or("未知错误")
             )));
         }
-        Err(e) => {
+        Ok(Err(e)) => {
             let _ = std::fs::remove_dir_all(&dir);
             return Err(AppError::internal(format!(
                 "无法执行 git（浅克隆回退需要执行机安装 git）: {e}"
             )));
+        }
+        Err(_) => {
+            let _ = std::fs::remove_dir_all(&dir);
+            return Err(AppError::internal(
+                "浅克隆超时（90s），请检查执行机到 Git 托管平台的网络连通性",
+            ));
         }
     }
     let _ = std::fs::remove_dir_all(&dir);
     Ok(meta)
 }
 
-fn inject_token(url: &str, token: &str) -> String {
+fn inject_token(url: &str, auth: &GitAuth) -> String {
     if let Some(rest) = url.strip_prefix("https://") {
-        format!("https://oauth2:{}@{}", token, rest)
+        // Gitee 官方形式为 user:token@；GitHub 习惯 oauth2:token@。未填用户名时回退 oauth2。
+        let user = if auth.username.is_empty() {
+            "oauth2"
+        } else {
+            auth.username.as_str()
+        };
+        format!("https://{user}:{}@{}", auth.token, rest)
     } else {
         url.to_string()
     }
@@ -481,25 +565,43 @@ pub async fn probe_repository(
         body.branch.trim().to_string()
     };
 
-    let credential_required = token_for(state, &url.host)?.is_some();
-    let (meta, source, note) = match fetch_via_api(state, &url).await? {
-        Some(meta) => (meta, "platform-api".to_string(), String::new()),
-        None => {
-            let meta = fetch_via_clone(state, &url, &branch).map_err(|e| {
-                if token_for(state, &url.host).ok().flatten().is_none() {
-                    AppError::internal(format!(
-                        "{e}；若为私有仓库，请先在「系统 → Git 配置」添加 {} 的访问令牌",
-                        url.host
-                    ))
-                } else {
-                    e
+    let credential_required = auth_for(state, &url.host)?.is_some();
+    let (meta, source, note) = match fetch_via_api(state, &url).await {
+        Ok(Some(meta)) => (meta, "platform-api".to_string(), String::new()),
+        // Ok(None) = API 明确不可用；Err(_) = API 请求本身失败。两者都回退浅克隆，
+        // 避免平台 API 网络故障（DNS/代理/超时）导致探测直接失败。
+        api_result => {
+            let clone_result = fetch_via_clone(state, &url, &branch).await;
+            match clone_result {
+                Ok(meta) => {
+                    let note = if api_result.is_err() {
+                        "平台 API 请求失败，已通过浅克隆推断，版本/端口可能不完整".to_string()
+                    } else {
+                        "平台 API 不可用，已通过浅克隆推断，版本/端口可能不完整".to_string()
+                    };
+                    (meta, "shallow-clone".to_string(), note)
                 }
-            })?;
-            (
-                meta,
-                "shallow-clone".to_string(),
-                "平台 API 不可用，已通过浅克隆推断，版本/端口可能不完整".to_string(),
-            )
+                Err(clone_err) => {
+                    let hint = if auth_for(state, &url.host).ok().flatten().is_none() {
+                        format!(
+                            "；若为私有仓库，请先在「系统 → Git 配置」添加 {} 的访问令牌",
+                            url.host
+                        )
+                    } else {
+                        String::new()
+                    };
+                    let detail = match api_result {
+                        Ok(_) => format!("{}{}", redact(&clone_err.to_string()), hint),
+                        Err(api_err) => format!(
+                            "平台 API 与浅克隆均失败。API：{}；浅克隆：{}{}。请检查执行机的外网连通性/代理设置，以及「系统 → Git 配置」中的令牌是否有效",
+                            redact(&api_err.to_string()),
+                            redact(&clone_err.to_string()),
+                            hint
+                        ),
+                    };
+                    return Err(AppError::internal(detail));
+                }
+            }
         }
     };
 
@@ -550,11 +652,64 @@ mod tests {
 
     #[test]
     fn injects_token_only_into_https() {
+        let auth = GitAuth {
+            username: "wu6789".into(),
+            token: "t".into(),
+        };
         assert_eq!(
-            inject_token("https://gitee.com/a/b", "t"),
-            "https://oauth2:t@gitee.com/a/b"
+            inject_token("https://gitee.com/a/b", &auth),
+            "https://wu6789:t@gitee.com/a/b"
         );
-        assert_eq!(inject_token("git@gitee.com:a/b", "t"), "git@gitee.com:a/b");
+        assert_eq!(
+            inject_token("git@gitee.com:a/b", &auth),
+            "git@gitee.com:a/b"
+        );
+        let empty_user = GitAuth {
+            username: String::new(),
+            token: "t".into(),
+        };
+        assert_eq!(
+            inject_token("https://github.com/a/b", &empty_user),
+            "https://oauth2:t@github.com/a/b"
+        );
+    }
+
+    #[test]
+    fn redacts_query_access_token() {
+        assert_eq!(
+            redact(
+                "平台 API 请求失败: error sending request for url (https://gitee.com/api/v5/repos/a/b?access_token=secret123)"
+            ),
+            "平台 API 请求失败: error sending request for url (https://gitee.com/api/v5/repos/a/b?access_token=***)"
+        );
+        assert_eq!(
+            redact("url?access_token=abc&per_page=1"),
+            "url?access_token=***&per_page=1"
+        );
+        assert_eq!(redact("url?access_token=abc\"x"), "url?access_token=***\"x");
+    }
+
+    #[test]
+    fn redacts_embedded_userinfo() {
+        assert_eq!(
+            redact("fatal: unable to access 'https://oauth2:secret@gitee.com/a/b/'"),
+            "fatal: unable to access 'https://***@gitee.com/a/b/'"
+        );
+        // 无凭据段的 URL 不变
+        assert_eq!(
+            redact("https://gitee.com/a/b?access_token=x"),
+            "https://gitee.com/a/b?access_token=***"
+        );
+    }
+
+    #[test]
+    fn error_chain_joins_causes() {
+        let inner = std::io::Error::new(std::io::ErrorKind::Other, "dns failure");
+        let outer =
+            std::io::Error::new(std::io::ErrorKind::Other, format!("request error: {inner}"));
+        let chain = error_chain_of(&outer);
+        assert!(chain.contains("request error"));
+        assert!(chain.contains(" <- ") || chain.contains("dns failure"));
     }
 
     #[test]
