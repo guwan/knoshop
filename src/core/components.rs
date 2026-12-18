@@ -2218,7 +2218,10 @@ mod tests {
             Some("1.28.3")
         );
         assert_eq!(normalize_version("nginx/1.28.3").as_deref(), Some("1.28.3"));
-        assert_eq!(normalize_version("git version 2.47.1").as_deref(), Some("2.47.1"));
+        assert_eq!(
+            normalize_version("git version 2.47.1").as_deref(),
+            Some("2.47.1")
+        );
         assert_eq!(normalize_version("v22.15.0").as_deref(), Some("22.15.0"));
         assert_eq!(normalize_version("21.0.5+11").as_deref(), Some("21.0.5+11"));
         assert_eq!(normalize_version("1.28.3").as_deref(), Some("1.28.3"));

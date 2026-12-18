@@ -1,7 +1,7 @@
 //! 仓库探测：解析 Git URL，优先平台 API 获取元信息与文件，失败回退浅克隆，
 //! 推断项目类型/名称/默认分支/JDK/Node 版本/端口，供「一键自动配置」回填。
 
-use crate::contracts::{RepoProbeResult, RepoProbeRequest};
+use crate::contracts::{RepoProbeRequest, RepoProbeResult};
 use crate::error::{AppError, AppResult};
 use crate::state::AppState;
 use std::path::PathBuf;
@@ -21,19 +21,26 @@ struct RepoUrl {
 fn parse_repo_url(raw: &str) -> AppResult<RepoUrl> {
     let value = raw.trim().trim_end_matches('/');
     if value.is_empty() || value.len() > 512 {
-        return Err(AppError::validation("Git 仓库地址不能为空且不能超过 512 字符"));
+        return Err(AppError::validation(
+            "Git 仓库地址不能为空且不能超过 512 字符",
+        ));
     }
     // 去掉 .git 后缀
     let value = value.strip_suffix(".git").unwrap_or(value);
 
     // https://host/owner/repo
-    if let Some(rest) = value.strip_prefix("https://").or_else(|| value.strip_prefix("http://")) {
+    if let Some(rest) = value
+        .strip_prefix("https://")
+        .or_else(|| value.strip_prefix("http://"))
+    {
         let mut parts = rest.split('/');
         let host = parts.next().unwrap_or("").to_ascii_lowercase();
         let owner = parts.next().unwrap_or("").to_string();
         let repo = parts.next().unwrap_or("").to_string();
         if host.is_empty() || owner.is_empty() || repo.is_empty() {
-            return Err(AppError::validation("Git 仓库地址格式不合法，应为 https://host/owner/repo"));
+            return Err(AppError::validation(
+                "Git 仓库地址格式不合法，应为 https://host/owner/repo",
+            ));
         }
         return Ok(build_repo_url(host, owner, repo, value));
     }
@@ -46,10 +53,17 @@ fn parse_repo_url(raw: &str) -> AppResult<RepoUrl> {
             if owner.is_empty() || repo.is_empty() {
                 return Err(AppError::validation("Git 仓库地址格式不合法"));
             }
-            return Ok(build_repo_url(host.to_ascii_lowercase(), owner, repo, value));
+            return Ok(build_repo_url(
+                host.to_ascii_lowercase(),
+                owner,
+                repo,
+                value,
+            ));
         }
     }
-    Err(AppError::validation("仅支持 https:// 或 git@ 形式的 Git 仓库地址"))
+    Err(AppError::validation(
+        "仅支持 https:// 或 git@ 形式的 Git 仓库地址",
+    ))
 }
 
 fn build_repo_url(host: String, owner: String, repo: String, value: &str) -> RepoUrl {
@@ -92,7 +106,9 @@ struct ApiMeta {
 fn decode_base64(value: &str) -> Option<String> {
     use base64::Engine;
     let cleaned: String = value.chars().filter(|c| !c.is_whitespace()).collect();
-    let bytes = base64::engine::general_purpose::STANDARD.decode(cleaned).ok()?;
+    let bytes = base64::engine::general_purpose::STANDARD
+        .decode(cleaned)
+        .ok()?;
     String::from_utf8(bytes).ok()
 }
 
@@ -114,7 +130,10 @@ async fn api_get_json(
             req = req.bearer_auth(token);
         }
     }
-    let resp = req.send().await.map_err(|e| AppError::internal(format!("平台 API 请求失败: {e}")))?;
+    let resp = req
+        .send()
+        .await
+        .map_err(|e| AppError::internal(format!("平台 API 请求失败: {e}")))?;
     if !resp.status().is_success() {
         return Ok(None);
     }
@@ -131,11 +150,17 @@ async fn fetch_via_api(state: &AppState, url: &RepoUrl) -> AppResult<Option<ApiM
     let (repo_api, contents_api) = match url.provider.as_str() {
         "github" => (
             format!("https://api.github.com/repos/{}/{}", url.owner, url.repo),
-            format!("https://api.github.com/repos/{}/{}/contents", url.owner, url.repo),
+            format!(
+                "https://api.github.com/repos/{}/{}/contents",
+                url.owner, url.repo
+            ),
         ),
         "gitee" => (
             format!("https://gitee.com/api/v5/repos/{}/{}", url.owner, url.repo),
-            format!("https://gitee.com/api/v5/repos/{}/{}/contents", url.owner, url.repo),
+            format!(
+                "https://gitee.com/api/v5/repos/{}/{}/contents",
+                url.owner, url.repo
+            ),
         ),
         _ => return Ok(None),
     };
@@ -175,9 +200,19 @@ async fn fetch_via_api(state: &AppState, url: &RepoUrl) -> AppResult<Option<ApiM
     }
 
     // 读取推断所需的小文件（仅当存在）
-    let wanted = ["pom.xml", "build.gradle", "build.gradle.kts", "package.json",
-                  "go.mod", "requirements.txt", "pyproject.toml",
-                  "application.yml", "application.yaml", "application.properties", ".env.example"];
+    let wanted = [
+        "pom.xml",
+        "build.gradle",
+        "build.gradle.kts",
+        "package.json",
+        "go.mod",
+        "requirements.txt",
+        "pyproject.toml",
+        "application.yml",
+        "application.yaml",
+        "application.properties",
+        ".env.example",
+    ];
     for name in wanted {
         if !meta.files.iter().any(|f| f.eq_ignore_ascii_case(name)) {
             continue;
@@ -185,10 +220,19 @@ async fn fetch_via_api(state: &AppState, url: &RepoUrl) -> AppResult<Option<ApiM
         let file_url = if url.provider == "gitee" {
             format!("{}/{}?ref={}", contents_api, name, meta.default_branch)
         } else {
-            format!("{}{}/contents/{}", "https://api.github.com/repos", format!("{}/{}", url.owner, url.repo), name)
+            format!(
+                "{}{}/contents/{}",
+                "https://api.github.com/repos",
+                format!("{}/{}", url.owner, url.repo),
+                name
+            )
         };
         if let Some(json) = api_get_json(&client, &file_url, token_ref, &url.provider).await? {
-            if let Some(content) = json.get("content").and_then(|v| v.as_str()).and_then(decode_base64) {
+            if let Some(content) = json
+                .get("content")
+                .and_then(|v| v.as_str())
+                .and_then(decode_base64)
+            {
                 meta.contents.insert(name.to_string(), content);
             }
         }
@@ -233,11 +277,16 @@ fn fetch_via_clone(state: &AppState, url: &RepoUrl, branch: &str) -> AppResult<A
         Ok(out) => {
             let _ = std::fs::remove_dir_all(&dir);
             let stderr = String::from_utf8_lossy(&out.stderr);
-            return Err(AppError::internal(format!("浅克隆失败：{}", stderr.lines().next().unwrap_or("未知错误"))));
+            return Err(AppError::internal(format!(
+                "浅克隆失败：{}",
+                stderr.lines().next().unwrap_or("未知错误")
+            )));
         }
         Err(e) => {
             let _ = std::fs::remove_dir_all(&dir);
-            return Err(AppError::internal(format!("无法执行 git（浅克隆回退需要执行机安装 git）: {e}")));
+            return Err(AppError::internal(format!(
+                "无法执行 git（浅克隆回退需要执行机安装 git）: {e}"
+            )));
         }
     }
     let _ = std::fs::remove_dir_all(&dir);
@@ -253,9 +302,19 @@ fn inject_token(url: &str, token: &str) -> String {
 }
 
 fn collect_files_from_dir(dir: &PathBuf, meta: &mut ApiMeta) {
-    let wanted = ["pom.xml", "build.gradle", "build.gradle.kts", "package.json",
-                  "go.mod", "requirements.txt", "pyproject.toml",
-                  "application.yml", "application.yaml", "application.properties", ".env.example"];
+    let wanted = [
+        "pom.xml",
+        "build.gradle",
+        "build.gradle.kts",
+        "package.json",
+        "go.mod",
+        "requirements.txt",
+        "pyproject.toml",
+        "application.yml",
+        "application.yaml",
+        "application.properties",
+        ".env.example",
+    ];
     if let Ok(entries) = std::fs::read_dir(dir) {
         for entry in entries.flatten() {
             let name = entry.file_name().to_string_lossy().to_string();
@@ -283,7 +342,11 @@ fn infer(meta: &ApiMeta) -> (String, String, String, i64, Vec<String>) {
 
     let mut project_type = "backend";
     if has("pom.xml") || has("build.gradle") || has("build.gradle.kts") {
-        project_type = if has("build.gradle.kts") { "kotlin" } else { "backend" };
+        project_type = if has("build.gradle.kts") {
+            "kotlin"
+        } else {
+            "backend"
+        };
         evidence.push("发现 Java/Kotlin 构建文件".to_string());
     } else if has("go.mod") {
         project_type = "go";
@@ -295,22 +358,49 @@ fn infer(meta: &ApiMeta) -> (String, String, String, i64, Vec<String>) {
         let pkg = content("package.json");
         // Node 常驻服务判定：含 start 脚本且含服务端框架依赖，或明确是 Playwright/Puppeteer 渲染服务
         let server_hint = pkg.contains("\"start\"")
-            && (pkg.contains("express") || pkg.contains("koa") || pkg.contains("nest")
-                || pkg.contains("fastify") || pkg.contains("playwright") || pkg.contains("puppeteer"));
-        project_type = if server_hint { "node-service" } else { "frontend" };
-        evidence.push(format!("发现 package.json，判定为{}", if server_hint { "Node 服务" } else { "Node 前端" }));
+            && (pkg.contains("express")
+                || pkg.contains("koa")
+                || pkg.contains("nest")
+                || pkg.contains("fastify")
+                || pkg.contains("playwright")
+                || pkg.contains("puppeteer"));
+        project_type = if server_hint {
+            "node-service"
+        } else {
+            "frontend"
+        };
+        evidence.push(format!(
+            "发现 package.json，判定为{}",
+            if server_hint {
+                "Node 服务"
+            } else {
+                "Node 前端"
+            }
+        ));
     }
 
     // JDK 版本推断
     let mut jdk_version = String::new();
     let pom = content("pom.xml");
-    let gradle = if has("build.gradle.kts") { content("build.gradle.kts") } else { content("build.gradle") };
+    let gradle = if has("build.gradle.kts") {
+        content("build.gradle.kts")
+    } else {
+        content("build.gradle")
+    };
     for source in [&pom, &gradle] {
-        for marker in ["<java.version>", "<maven.compiler.source>", "jvmToolchain(", "sourceCompatibility"] {
+        for marker in [
+            "<java.version>",
+            "<maven.compiler.source>",
+            "jvmToolchain(",
+            "sourceCompatibility",
+        ] {
             if let Some(pos) = source.find(marker) {
                 let tail = &source[pos + marker.len()..];
-                let digits: String = tail.chars().skip_while(|c| !c.is_ascii_digit())
-                    .take_while(|c| c.is_ascii_digit() || *c == '.').collect();
+                let digits: String = tail
+                    .chars()
+                    .skip_while(|c| !c.is_ascii_digit())
+                    .take_while(|c| c.is_ascii_digit() || *c == '.')
+                    .collect();
                 if !digits.is_empty() {
                     jdk_version = digits.trim_end_matches('.').to_string();
                     evidence.push(format!("从构建文件推断 JDK {jdk_version}"));
@@ -318,7 +408,9 @@ fn infer(meta: &ApiMeta) -> (String, String, String, i64, Vec<String>) {
                 }
             }
         }
-        if !jdk_version.is_empty() { break; }
+        if !jdk_version.is_empty() {
+            break;
+        }
     }
 
     // Node 版本推断
@@ -326,8 +418,11 @@ fn infer(meta: &ApiMeta) -> (String, String, String, i64, Vec<String>) {
     let pkg = content("package.json");
     if let Some(pos) = pkg.find("\"node\"") {
         let tail = &pkg[pos..];
-        let digits: String = tail.chars().skip_while(|c| !c.is_ascii_digit())
-            .take_while(|c| c.is_ascii_digit() || *c == '.').collect();
+        let digits: String = tail
+            .chars()
+            .skip_while(|c| !c.is_ascii_digit())
+            .take_while(|c| c.is_ascii_digit() || *c == '.')
+            .collect();
         if !digits.is_empty() {
             node_version = digits.trim_end_matches('.').to_string();
             evidence.push(format!("从 engines 推断 Node {node_version}"));
@@ -336,13 +431,21 @@ fn infer(meta: &ApiMeta) -> (String, String, String, i64, Vec<String>) {
 
     // 端口推断
     let mut app_port = 0i64;
-    for name in ["application.yml", "application.yaml", "application.properties", ".env.example"] {
+    for name in [
+        "application.yml",
+        "application.yaml",
+        "application.properties",
+        ".env.example",
+    ] {
         let text = content(name);
         for marker in ["port:", "port=", "PORT=", "server.port="] {
             if let Some(pos) = text.find(marker) {
                 let tail = &text[pos + marker.len()..];
-                let digits: String = tail.chars().skip_while(|c| !c.is_ascii_digit())
-                    .take_while(|c| c.is_ascii_digit()).collect();
+                let digits: String = tail
+                    .chars()
+                    .skip_while(|c| !c.is_ascii_digit())
+                    .take_while(|c| c.is_ascii_digit())
+                    .collect();
                 if let Ok(port) = digits.parse::<i64>() {
                     if (1..=65535).contains(&port) {
                         app_port = port;
@@ -352,14 +455,25 @@ fn infer(meta: &ApiMeta) -> (String, String, String, i64, Vec<String>) {
                 }
             }
         }
-        if app_port > 0 { break; }
+        if app_port > 0 {
+            break;
+        }
     }
 
-    (project_type.to_string(), jdk_version, node_version, app_port, evidence)
+    (
+        project_type.to_string(),
+        jdk_version,
+        node_version,
+        app_port,
+        evidence,
+    )
 }
 
 /// 探测入口：API 优先，失败回退浅克隆。
-pub async fn probe_repository(state: &AppState, body: &RepoProbeRequest) -> AppResult<RepoProbeResult> {
+pub async fn probe_repository(
+    state: &AppState,
+    body: &RepoProbeRequest,
+) -> AppResult<RepoProbeResult> {
     let url = parse_repo_url(&body.git_repo)?;
     let branch = if body.branch.trim().is_empty() {
         "main".to_string()
@@ -381,7 +495,11 @@ pub async fn probe_repository(state: &AppState, body: &RepoProbeRequest) -> AppR
                     e
                 }
             })?;
-            (meta, "shallow-clone".to_string(), "平台 API 不可用，已通过浅克隆推断，版本/端口可能不完整".to_string())
+            (
+                meta,
+                "shallow-clone".to_string(),
+                "平台 API 不可用，已通过浅克隆推断，版本/端口可能不完整".to_string(),
+            )
         }
     };
 
@@ -462,7 +580,8 @@ mod tests {
             files: vec!["package.json".into()],
             contents: std::collections::HashMap::from([(
                 "package.json".into(),
-                r#"{"scripts":{"start":"node server.js"},"dependencies":{"playwright":"^1.0"}}"#.into(),
+                r#"{"scripts":{"start":"node server.js"},"dependencies":{"playwright":"^1.0"}}"#
+                    .into(),
             )]),
             ..Default::default()
         };

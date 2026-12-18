@@ -1110,14 +1110,16 @@ impl Store {
             "SELECT host, provider, username, token_enc, created_at, updated_at
              FROM git_credential ORDER BY host",
         )?;
-        let rows = stmt.query_map([], |r| Ok(GitCredentialRow {
-            host: r.get(0)?,
-            provider: r.get(1)?,
-            username: r.get(2)?,
-            token_enc: r.get(3)?,
-            created_at: r.get(4)?,
-            updated_at: r.get(5)?,
-        }))?;
+        let rows = stmt.query_map([], |r| {
+            Ok(GitCredentialRow {
+                host: r.get(0)?,
+                provider: r.get(1)?,
+                username: r.get(2)?,
+                token_enc: r.get(3)?,
+                created_at: r.get(4)?,
+                updated_at: r.get(5)?,
+            })
+        })?;
         rows.collect::<Result<Vec<_>, _>>().map_err(Into::into)
     }
 
@@ -1128,14 +1130,16 @@ impl Store {
                 "SELECT host, provider, username, token_enc, created_at, updated_at
                  FROM git_credential WHERE host = ?1",
                 params![host],
-                |r| Ok(GitCredentialRow {
-                    host: r.get(0)?,
-                    provider: r.get(1)?,
-                    username: r.get(2)?,
-                    token_enc: r.get(3)?,
-                    created_at: r.get(4)?,
-                    updated_at: r.get(5)?,
-                }),
+                |r| {
+                    Ok(GitCredentialRow {
+                        host: r.get(0)?,
+                        provider: r.get(1)?,
+                        username: r.get(2)?,
+                        token_enc: r.get(3)?,
+                        created_at: r.get(4)?,
+                        updated_at: r.get(5)?,
+                    })
+                },
             )
             .optional()?)
     }

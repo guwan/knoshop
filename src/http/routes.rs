@@ -5,11 +5,11 @@ use crate::contracts::{
     ComponentAction, ComponentActionRequest, ComponentConfigV2, ComponentConfigView,
     ComponentUpdateCheck, ConfigHistoryInfo, CreateDeployAppRequest, CreateJobRequest,
     CreateServerRequest, CreateSslCertRequest, CurrentUser, CustomPackInfo, DeployActionRequest,
-    DeployAppInfo, DeployAppStatus, GitCredentialView, InstalledComponentVersion, JobInfo, LogEvent,
-    ManagedComponent, OsFingerprint, PackDetail, PackSummary, RepoProbeRequest, RepoProbeResult,
-    SaveComponentConfigRequest, SaveComponentConfigV2Request, SaveCustomPackRequest,
-    SaveGitCredentialRequest, ServerInfo, ServerOverview, SetupStatus, SslCertInfo,
-    SslCertPatchRequest, SystemInfo, TestServerResult,
+    DeployAppInfo, DeployAppStatus, GitCredentialView, InstalledComponentVersion, JobInfo,
+    LogEvent, ManagedComponent, OsFingerprint, PackDetail, PackSummary, RepoProbeRequest,
+    RepoProbeResult, SaveComponentConfigRequest, SaveComponentConfigV2Request,
+    SaveCustomPackRequest, SaveGitCredentialRequest, ServerInfo, ServerOverview, SetupStatus,
+    SslCertInfo, SslCertPatchRequest, SystemInfo, TestServerResult,
 };
 use crate::core::components;
 use crate::core::deploy;
@@ -1157,10 +1157,13 @@ pub async fn probe_repo(
         &actor.username,
         "probe-repo",
         &result.git_repo,
-        Some(&serde_json::json!({
-            "projectType": result.project_type,
-            "source": result.source,
-        }).to_string()),
+        Some(
+            &serde_json::json!({
+                "projectType": result.project_type,
+                "source": result.source,
+            })
+            .to_string(),
+        ),
     )?;
     Ok(Json(result))
 }
@@ -1236,12 +1239,9 @@ pub async fn save_git_credential(
     } else {
         body.provider.trim().to_ascii_lowercase()
     };
-    state.store.upsert_git_credential(
-        &host,
-        &provider,
-        body.username.trim(),
-        &token_enc,
-    )?;
+    state
+        .store
+        .upsert_git_credential(&host, &provider, body.username.trim(), &token_enc)?;
     state.store.audit(
         &actor.username,
         "save-git-credential",
@@ -1259,12 +1259,9 @@ pub async fn delete_git_credential(
     let actor = require_user(&user)?;
     let host = normalize_git_host(&host)?;
     let removed = state.store.delete_git_credential(&host)?;
-    state.store.audit(
-        &actor.username,
-        "delete-git-credential",
-        &host,
-        None,
-    )?;
+    state
+        .store
+        .audit(&actor.username, "delete-git-credential", &host, None)?;
     Ok(Json(serde_json::json!({ "ok": true, "removed": removed })))
 }
 
