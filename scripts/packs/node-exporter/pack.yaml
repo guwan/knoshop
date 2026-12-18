@@ -1,0 +1,16 @@
+code: node-exporter
+name: Node Exporter 主机监控
+description: prometheus-node-exporter（apt 系统包）；采集 CPU/内存/磁盘/网络主机指标，默认端口 9100，供 Prometheus 抓取
+os:
+  family: [ubuntu, debian]
+  minVersion: "22.04"
+items:
+  - key: node-exporter
+    required: true
+    defaults:
+      method: apt
+      package: prometheus-node-exporter
+      version: latest
+script:
+  install: install.sh
+  verify: verify.sh

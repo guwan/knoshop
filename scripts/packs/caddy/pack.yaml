@@ -1,0 +1,16 @@
+code: caddy
+name: Caddy Web 服务器
+description: Caddy（官方 apt 仓库，自动 HTTPS）；反向代理与静态站点托管，默认占用 80/443，与 nginx 共存时注意端口冲突
+os:
+  family: [ubuntu, debian]
+  minVersion: "22.04"
+items:
+  - key: caddy
+    required: true
+    defaults:
+      method: apt
+      package: caddy
+      version: latest
+script:
+  install: install.sh
+  verify: verify.sh

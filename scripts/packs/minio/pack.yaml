@@ -1,0 +1,24 @@
+code: minio
+name: MinIO 对象存储
+description: MinIO Server（官方单二进制）+ mc 客户端；S3 兼容对象存储，安装后注册 systemd 服务并随机生成 root 凭据落盘 /etc/default/minio
+os:
+  family: [ubuntu, debian]
+  minVersion: "22.04"
+items:
+  - key: minio
+    required: true
+    defaults:
+      method: binary
+      version: latest
+      source: https://dl.min.io/server/minio/release
+      package: minio
+  - key: mc
+    required: false
+    defaults:
+      method: binary
+      version: latest
+      source: https://dl.min.io/client/mc/release
+      package: mc
+script:
+  install: install.sh
+  verify: verify.sh

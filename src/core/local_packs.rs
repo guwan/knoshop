@@ -48,6 +48,12 @@ const PACK_MANIFESTS: &[(&str, &str)] = &[
         "toolbox",
         include_str!("../../scripts/packs/toolbox/pack.yaml"),
     ),
+    ("minio", include_str!("../../scripts/packs/minio/pack.yaml")),
+    ("caddy", include_str!("../../scripts/packs/caddy/pack.yaml")),
+    (
+        "node-exporter",
+        include_str!("../../scripts/packs/node-exporter/pack.yaml"),
+    ),
 ];
 
 const PACK_SCRIPTS: &[(&str, &str)] = &[
@@ -214,6 +220,7 @@ fn resolve_manifest(
                     "tarball" => "tarball",
                     "bundled" => "bundled",
                     "npm_global" => "npm_global",
+                    "binary" => "binary",
                     _ => "apt",
                 }
                 .to_string(),
@@ -278,6 +285,9 @@ mod tests {
             "pm2",
             "security",
             "toolbox",
+            "minio",
+            "caddy",
+            "node-exporter",
         ] {
             assert!(
                 codes.iter().any(|c| c == expected),
