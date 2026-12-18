@@ -1037,6 +1037,52 @@ fn version_newer(candidate: &str, installed: &str) -> bool {
     false
 }
 
+/// 从组件探测的原始版本输出中提取纯版本号。
+/// 兼容 `nginx version: nginx/1.28.3 (Ubuntu)` → `1.28.3`、
+/// `git version 2.47.1` → `2.47.1`、`v22.15.0` → `22.15.0`。
+/// 已是纯版本号时返回规范化结果；无法识别返回 None。
+fn normalize_version(raw: &str) -> Option<String> {
+    let trimmed = raw.trim();
+    if trimmed.is_empty() {
+        return None;
+    }
+    let is_version_char = |c: char| c.is_ascii_digit() || matches!(c, '.' | '+' | '-' | '_');
+    // 已是纯版本号（可带 v 前缀），直接去掉 v 返回。
+    let without_v = trimmed
+        .strip_prefix('v')
+        .or_else(|| trimmed.strip_prefix('V'))
+        .unwrap_or(trimmed);
+    if !without_v.is_empty()
+        && without_v.chars().next()?.is_ascii_digit()
+        && without_v.chars().all(is_version_char)
+    {
+        return Some(without_v.to_string());
+    }
+    // 原始输出：定位第一段「数字开头、后跟数字或版本分隔符」的片段。
+    let chars: Vec<char> = trimmed.chars().collect();
+    let start = chars.iter().position(|c| c.is_ascii_digit())?;
+    let mut end = start;
+    while end < chars.len() && is_version_char(chars[end]) {
+        end += 1;
+    }
+    let slice: String = chars[start..end].iter().collect();
+    let cleaned = slice.trim_matches(|c| matches!(c, '.' | '+' | '-' | '_'));
+    if cleaned.is_empty() {
+        return None;
+    }
+    Some(cleaned.to_string())
+}
+
+/// 从脚本结果构造 ComponentState，并把 version 规范化为纯版本号，
+/// 避免 `nginx version: nginx/1.28.3 (Ubuntu)` 之类的原始输出被直接存储/展示。
+fn normalized_state_json(result_json: &str) -> Option<String> {
+    let mut state: ComponentState = serde_json::from_str(result_json).ok()?;
+    if let Some(version) = state.version.take() {
+        state.version = normalize_version(&version);
+    }
+    serde_json::to_string(&state).ok()
+}
+
 impl Ctx {
     /// 检查组件更新：node/jdk 对比官方发行版最新版本；其余组件给出升级方式提示。
     pub async fn check_component_update(
@@ -1053,7 +1099,7 @@ impl Ctx {
             .get(key)
             .cloned()
             .and_then(|state| state.version)
-            .map(|version| version.trim().trim_start_matches('v').to_string())
+            .and_then(|version| normalize_version(&version))
             .filter(|version| !version.is_empty());
         if matches!(key, "node" | "jdk") {
             let item = if key == "node" { "node" } else { "java" };
@@ -1143,6 +1189,13 @@ impl Ctx {
         let mut result = Vec::new();
         for def in catalog() {
             let config = self.store.get_component_config(server_id, def.key)?;
+            let state = states.get(def.key).cloned().map(|mut state| {
+                // 兼容旧数据：读取时也规范化一次，避免历史原始输出继续展示。
+                if let Some(version) = state.version.take() {
+                    state.version = normalize_version(&version);
+                }
+                state
+            });
             result.push(ManagedComponent {
                 key: def.key.into(),
                 category: def.category,
@@ -1151,7 +1204,7 @@ impl Ctx {
                 capabilities: def.capabilities.to_vec(),
                 config_schema: def.config_schema.clone(),
                 config,
-                state: states.get(def.key).cloned(),
+                state,
             });
         }
         Ok(result)
@@ -1742,12 +1795,10 @@ impl Ctx {
                         | ComponentAction::DeleteSite
                 )
             {
-                if let Ok(state) = serde_json::from_str::<ComponentState>(&result_json) {
-                    if let Ok(raw) = serde_json::to_string(&state) {
-                        let _ = self
-                            .store
-                            .put_component_state(server_id, key, &raw, &checked_at);
-                    }
+                if let Some(raw) = normalized_state_json(&result_json) {
+                    let _ = self
+                        .store
+                        .put_component_state(server_id, key, &raw, &checked_at);
                 }
             }
             if action == ComponentAction::Configure {
@@ -1809,12 +1860,10 @@ impl Ctx {
             return;
         }
         if action == ComponentAction::Probe {
-            if let Ok(state) = serde_json::from_str::<ComponentState>(&result_json) {
-                if let Ok(raw) = serde_json::to_string(&state) {
-                    let _ = self
-                        .store
-                        .put_component_state(server_id, key, &raw, &checked_at);
-                }
+            if let Some(raw) = normalized_state_json(&result_json) {
+                let _ = self
+                    .store
+                    .put_component_state(server_id, key, &raw, &checked_at);
             }
         }
         // 安装/切换后自动刷新探测状态；卸载动作脚本已返回 installed=false。
@@ -1825,12 +1874,10 @@ impl Ctx {
                 | ComponentAction::Uninstall
                 | ComponentAction::Select
         ) {
-            if let Ok(state) = serde_json::from_str::<ComponentState>(&result_json) {
-                if let Ok(raw) = serde_json::to_string(&state) {
-                    let _ = self
-                        .store
-                        .put_component_state(server_id, key, &raw, &checked_at);
-                }
+            if let Some(raw) = normalized_state_json(&result_json) {
+                let _ = self
+                    .store
+                    .put_component_state(server_id, key, &raw, &checked_at);
             }
         }
     }
@@ -2162,5 +2209,29 @@ mod tests {
         assert_eq!(major_version("v25"), Some(25));
         assert_eq!(major_version("temurin"), None);
         assert_eq!(major_version(""), None);
+    }
+
+    #[test]
+    fn normalize_version_extracts_pure_version() {
+        assert_eq!(
+            normalize_version("nginx version: nginx/1.28.3 (Ubuntu)").as_deref(),
+            Some("1.28.3")
+        );
+        assert_eq!(normalize_version("nginx/1.28.3").as_deref(), Some("1.28.3"));
+        assert_eq!(normalize_version("git version 2.47.1").as_deref(), Some("2.47.1"));
+        assert_eq!(normalize_version("v22.15.0").as_deref(), Some("22.15.0"));
+        assert_eq!(normalize_version("21.0.5+11").as_deref(), Some("21.0.5+11"));
+        assert_eq!(normalize_version("1.28.3").as_deref(), Some("1.28.3"));
+        assert_eq!(normalize_version("  ").as_deref(), None);
+        assert_eq!(normalize_version("temurin").as_deref(), None);
+    }
+
+    #[test]
+    fn normalized_state_json_strips_raw_version() {
+        let raw = r#"{"installed":true,"version":"nginx version: nginx/1.28.3 (Ubuntu)","path":"/usr/sbin/nginx","running":true}"#;
+        let normalized = normalized_state_json(raw).unwrap();
+        let state: ComponentState = serde_json::from_str(&normalized).unwrap();
+        assert_eq!(state.version.as_deref(), Some("1.28.3"));
+        assert_eq!(state.path.as_deref(), Some("/usr/sbin/nginx"));
     }
 }
