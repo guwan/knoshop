@@ -125,6 +125,12 @@ CREATE TABLE IF NOT EXISTS component_version (
   installed_at TEXT NOT NULL,
   PRIMARY KEY (server_id, component_key, version)
 );
+-- Git 托管平台凭据：host 唯一，token 由 SecretBox 加密后存储，永不明文回传。
+CREATE TABLE IF NOT EXISTS git_credential (
+  host TEXT PRIMARY KEY, provider TEXT NOT NULL DEFAULT 'github',
+  username TEXT NOT NULL DEFAULT '', token_enc TEXT NOT NULL,
+  created_at TEXT NOT NULL, updated_at TEXT NOT NULL
+);
 "#;
 
 pub struct UserRow {
@@ -200,6 +206,17 @@ pub struct SslCertRow {
     pub issuer: String,
     pub last_checked_at: String,
     pub last_job_id: String,
+    pub created_at: String,
+    pub updated_at: String,
+}
+
+#[derive(Debug, Clone)]
+pub struct GitCredentialRow {
+    pub host: String,
+    pub provider: String,
+    pub username: String,
+    pub token_enc: String,
+    #[allow(dead_code)]
     pub created_at: String,
     pub updated_at: String,
 }
@@ -1083,6 +1100,69 @@ impl Store {
         let conn = self.conn.lock().unwrap();
         conn.execute("DELETE FROM custom_pack WHERE id = ?1", params![id])?;
         Ok(())
+    }
+
+    // ---------- git credentials ----------
+
+    pub fn list_git_credentials(&self) -> AppResult<Vec<GitCredentialRow>> {
+        let conn = self.conn.lock().unwrap();
+        let mut stmt = conn.prepare(
+            "SELECT host, provider, username, token_enc, created_at, updated_at
+             FROM git_credential ORDER BY host",
+        )?;
+        let rows = stmt.query_map([], |r| Ok(GitCredentialRow {
+            host: r.get(0)?,
+            provider: r.get(1)?,
+            username: r.get(2)?,
+            token_enc: r.get(3)?,
+            created_at: r.get(4)?,
+            updated_at: r.get(5)?,
+        }))?;
+        rows.collect::<Result<Vec<_>, _>>().map_err(Into::into)
+    }
+
+    pub fn get_git_credential(&self, host: &str) -> AppResult<Option<GitCredentialRow>> {
+        let conn = self.conn.lock().unwrap();
+        Ok(conn
+            .query_row(
+                "SELECT host, provider, username, token_enc, created_at, updated_at
+                 FROM git_credential WHERE host = ?1",
+                params![host],
+                |r| Ok(GitCredentialRow {
+                    host: r.get(0)?,
+                    provider: r.get(1)?,
+                    username: r.get(2)?,
+                    token_enc: r.get(3)?,
+                    created_at: r.get(4)?,
+                    updated_at: r.get(5)?,
+                }),
+            )
+            .optional()?)
+    }
+
+    pub fn upsert_git_credential(
+        &self,
+        host: &str,
+        provider: &str,
+        username: &str,
+        token_enc: &str,
+    ) -> AppResult<()> {
+        let conn = self.conn.lock().unwrap();
+        let now = now_iso();
+        conn.execute(
+            "INSERT INTO git_credential (host, provider, username, token_enc, created_at, updated_at)
+             VALUES (?1, ?2, ?3, ?4, ?5, ?5)
+             ON CONFLICT(host) DO UPDATE SET
+               provider = excluded.provider, username = excluded.username,
+               token_enc = excluded.token_enc, updated_at = excluded.updated_at",
+            params![host, provider, username, token_enc, now],
+        )?;
+        Ok(())
+    }
+
+    pub fn delete_git_credential(&self, host: &str) -> AppResult<bool> {
+        let conn = self.conn.lock().unwrap();
+        Ok(conn.execute("DELETE FROM git_credential WHERE host = ?1", params![host])? > 0)
     }
 
     // ---------- settings, audit, resolve cache ----------

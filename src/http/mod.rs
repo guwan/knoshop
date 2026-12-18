@@ -225,6 +225,16 @@ pub fn build_router(state: AppState) -> Router {
             get(routes::deploy_app_status),
         )
         .route("/api/deploy/apps/{id}/logs", get(routes::deploy_app_logs))
+        .route("/api/repo/probe", post(routes::probe_repo))
+        // git credentials (private repo access)
+        .route(
+            "/api/git/credentials",
+            get(routes::list_git_credentials).post(routes::save_git_credential),
+        )
+        .route(
+            "/api/git/credentials/{host}",
+            axum::routing::delete(routes::delete_git_credential),
+        )
         // managed components (runtimes / system services / shell / overview)
         .route("/api/components", get(routes::list_components))
         .route(

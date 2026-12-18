@@ -10,6 +10,7 @@
 #    kotlin   = Kotlin/JVM jar（构建链同 backend，Gradle/Maven 自动识别）
 #    go       = Go 服务（git 拉取 → go build → 二进制守护）
 #    python   = Python 服务（git 拉取 → pip 安装依赖 → 入口脚本守护）
+#    node-service = Node 常驻服务（git 拉取 → 安装依赖 → 构建 → node 入口守护）
 #    frontend = Node 静态站点（git 拉取 → 安装依赖 → 构建 → 发布）
 #  动作：deploy | start | stop | restart | status
 #    frontend 仅支持 deploy（无守护进程）。
@@ -26,6 +27,7 @@ APP_HOME="${KSHOP_DEPLOY_APP_HOME:?KSHOP_DEPLOY_APP_HOME required}"
 CODE_DIR="${CODE_PATH%/}/${APP}"
 LOG_PATH="${KSHOP_DEPLOY_LOG_PATH:-/var/backend/logs}"
 LOG_FILE="${LOG_PATH%/}/${APP}.log"
+NODE_PID_FILE="${LOG_PATH%/}/${APP}.node.pid"
 
 # 本机非 root 执行时自提权（sudo NOPASSWD），保留 KSHOP_DEPLOY_* 配置。
 # 部署涉及 /app、/var/backend/logs、/usr/local 安装目录与 nginx 配置，均需 root；
@@ -48,7 +50,7 @@ step_fail()  { echo "::knoshop:step:end:$1:fail"; }
 
 require_server_side() {
     case "$PROJECT_TYPE" in
-        backend|kotlin|go|python) ;;
+        backend|kotlin|go|python|node-service) ;;
         *) err "前端项目无需 ${ACTION}（仅支持 deploy）"; exit 1 ;;
     esac
 }
@@ -63,7 +65,22 @@ daemon_pattern() {
     esac
 }
 
+# Node 服务用 PID 文件精确识别（pgrep 无法可靠匹配 npm 拉起的进程树）。
+node_pid() {
+    [ -f "$NODE_PID_FILE" ] || return 0
+    local pid
+    pid="$(cat "$NODE_PID_FILE" 2>/dev/null || true)"
+    case "$pid" in
+        ''|*[!0-9]*) return 0 ;;
+    esac
+    kill -0 "$pid" 2>/dev/null && printf '%s\n' "$pid" || true
+}
+
 jar_pid() {
+    if [ "$PROJECT_TYPE" = "node-service" ]; then
+        node_pid
+        return 0
+    fi
     pgrep -f "$(daemon_pattern)" 2>/dev/null | head -1 || true
 }
 
@@ -194,6 +211,7 @@ do_stop() {
         warn "进程未正常退出，强制 kill -9"
         kill -9 "$pid" 2>/dev/null || true
     fi
+    [ "$PROJECT_TYPE" = "node-service" ] && rm -f "$NODE_PID_FILE"
     step_ok "stop"
     log "✅ ${APP} 已停止 (PID: ${pid})"
 }
@@ -203,6 +221,58 @@ is_java_type() {
         backend|kotlin) return 0 ;;
         *) return 1 ;;
     esac
+}
+
+start_node_service() {
+    step_begin "node-start" "启动 Node 服务 ${APP}"
+    if [ ! -d "$CODE_DIR" ]; then
+        err "代码目录不存在: ${CODE_DIR}（请先执行 deploy）"
+        return 1
+    fi
+    ensure_node || return 1
+    local pm="${KSHOP_DEPLOY_PKG_MANAGER:-npm}"
+    local port="${KSHOP_DEPLOY_APP_PORT:-3000}"
+
+    # 入口：优先 package.json 的 start 脚本，通过 npm run start 启动；
+    # 进程以唯一标记启动，便于 pgrep 精确识别（避免误杀其它 node 进程）。
+    local cwd="${CODE_DIR}"
+    cd "$cwd"
+    local new_pid
+    KNOSHOP_NODE_MARKER="knoshop-node-${APP}" PORT="$port" \
+        nohup "$pm" run start >> "$LOG_FILE" 2>&1 &
+    new_pid=$!
+    printf '%s\n' "$new_pid" > "$NODE_PID_FILE"
+    log "启动命令: PORT=${port} ${pm} run start（工作目录 ${cwd}，PID: ${new_pid}）"
+    log "日志: ${LOG_FILE}"
+
+    local i
+    for i in $(seq 1 15); do
+        kill -0 "$new_pid" 2>/dev/null || { err "${APP} 启动后立即退出，日志："; tail -n 30 "$LOG_FILE" 2>/dev/null || true; return 1; }
+        sleep 1
+    done
+    step_ok "node-start"
+    log "✅ ${APP} Node 服务已启动 (PID: ${new_pid})"
+}
+
+build_node_service() {
+    ensure_node || return 1
+    ensure_pkg_manager
+    local pm="${KSHOP_DEPLOY_PKG_MANAGER:-npm}"
+    if ! command -v "$pm" >/dev/null 2>&1; then
+        err "未找到包管理器 ${pm}，请检查配置"
+        return 1
+    fi
+    cd "$CODE_DIR"
+    step_begin "deps" "安装依赖 (${pm} install)"
+    "$pm" install
+    step_ok "deps"
+    if grep -q '"build"' package.json 2>/dev/null; then
+        step_begin "build" "构建项目 (${pm} build)"
+        "$pm" build
+        step_ok "build"
+    else
+        step_skip "build"
+    fi
 }
 
 start_go() {
@@ -262,6 +332,7 @@ do_start() {
         case "$PROJECT_TYPE" in
             go)     start_go ;;
             python) start_python ;;
+            node-service) start_node_service ;;
         esac
         return $?
     fi
@@ -343,17 +414,33 @@ make_dirs() {
     step_ok "dirs"
 }
 
+# 私有仓库鉴权：token 从执行体注入的环境变量构造带凭据的 URL，
+# 仅在内存中使用，不落盘、不写日志、不进入审计。
+git_auth_url() {
+    local token="${KSHOP_DEPLOY_GIT_TOKEN:-}"
+    local repo="$KSHOP_DEPLOY_GIT_REPO"
+    [ -z "$token" ] && { printf '%s' "$repo"; return 0; }
+    case "$repo" in
+        https://*) printf '%s' "${repo/https:\/\//https:\/\/oauth2:${token}@}" ;;
+        http://*)  printf '%s' "${repo/http:\/\//http:\/\/oauth2:${token}@}" ;;
+        *)         printf '%s' "$repo" ;;
+    esac
+}
+
 pull_code() {
     local branch="${KSHOP_DEPLOY_GIT_BRANCH:-main}"
     step_begin "pull" "拉取代码 (branch: ${branch})"
+    local auth_url
+    auth_url="$(git_auth_url)"
     if [ ! -d "${CODE_DIR}/.git" ]; then
         log "首次部署，克隆仓库 ${KSHOP_DEPLOY_GIT_REPO}"
         mkdir -p "$CODE_PATH"
-        git config --global credential.helper store || true
-        git clone --branch "$branch" "$KSHOP_DEPLOY_GIT_REPO" "$CODE_DIR"
+        # 带凭据克隆后，把远端改写为不含 token 的原始 URL，避免 token 落盘到 .git/config。
+        git clone --branch "$branch" "$auth_url" "$CODE_DIR"
+        git -C "$CODE_DIR" remote set-url origin "$KSHOP_DEPLOY_GIT_REPO"
     else
         log "拉取最新代码..."
-        git -C "$CODE_DIR" pull origin "$branch"
+        git -C "$CODE_DIR" pull "$auth_url" "$branch"
     fi
     step_ok "pull"
 }
@@ -694,6 +781,11 @@ case "$ACTION" in
                 ;;
             python)
                 build_python
+                do_stop
+                do_start
+                ;;
+            node-service)
+                build_node_service
                 do_stop
                 do_start
                 ;;

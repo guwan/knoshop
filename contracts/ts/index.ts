@@ -232,7 +232,7 @@ export interface AppSettings {
 
 // ---------- 应用部署（backend = Java，kotlin = Kotlin/JVM，frontend = Node 静态站点） ----------
 
-export type DeployProjectType = 'backend' | 'kotlin' | 'go' | 'python' | 'frontend';
+export type DeployProjectType = 'backend' | 'kotlin' | 'go' | 'python' | 'node-service' | 'frontend';
 export type DeployAction = 'deploy' | 'start' | 'stop' | 'restart' | 'nginx' | 'status';
 export type MirrorChoice = 'official' | 'tencent' | 'aliyun' | 'npmmirror';
 

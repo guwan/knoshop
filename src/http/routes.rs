@@ -5,10 +5,11 @@ use crate::contracts::{
     ComponentAction, ComponentActionRequest, ComponentConfigV2, ComponentConfigView,
     ComponentUpdateCheck, ConfigHistoryInfo, CreateDeployAppRequest, CreateJobRequest,
     CreateServerRequest, CreateSslCertRequest, CurrentUser, CustomPackInfo, DeployActionRequest,
-    DeployAppInfo, DeployAppStatus, InstalledComponentVersion, JobInfo, LogEvent, ManagedComponent,
-    OsFingerprint, PackDetail, PackSummary, SaveComponentConfigRequest,
-    SaveComponentConfigV2Request, SaveCustomPackRequest, ServerInfo, ServerOverview, SetupStatus,
-    SslCertInfo, SslCertPatchRequest, SystemInfo, TestServerResult,
+    DeployAppInfo, DeployAppStatus, GitCredentialView, InstalledComponentVersion, JobInfo, LogEvent,
+    ManagedComponent, OsFingerprint, PackDetail, PackSummary, RepoProbeRequest, RepoProbeResult,
+    SaveComponentConfigRequest, SaveComponentConfigV2Request, SaveCustomPackRequest,
+    SaveGitCredentialRequest, ServerInfo, ServerOverview, SetupStatus, SslCertInfo,
+    SslCertPatchRequest, SystemInfo, TestServerResult,
 };
 use crate::core::components;
 use crate::core::deploy;
@@ -824,10 +825,12 @@ fn deploy_row_from_body(
 ) -> AppResult<DeployAppRow> {
     deploy::validate_app_name(&body.name)?;
     let project_type = match body.project_type.as_str() {
-        "backend" | "kotlin" | "go" | "python" | "frontend" => body.project_type.clone(),
+        "backend" | "kotlin" | "go" | "python" | "frontend" | "node-service" => {
+            body.project_type.clone()
+        }
         _ => {
             return Err(AppError::validation(
-                "projectType must be backend, kotlin, go, python or frontend",
+                "projectType must be backend, kotlin, go, python, node-service or frontend",
             ))
         }
     };
@@ -1139,6 +1142,130 @@ pub async fn deploy_app_logs(
     Ok(Json(
         serde_json::json!({ "logFile": log_file, "content": content }),
     ))
+}
+
+// ---------- repo probe ----------
+
+pub async fn probe_repo(
+    State(state): State<AppState>,
+    Extension(user): Extension<Option<CurrentUser>>,
+    Json(body): Json<RepoProbeRequest>,
+) -> AppResult<Json<RepoProbeResult>> {
+    let actor = require_user(&user)?;
+    let result = crate::core::repo_probe::probe_repository(&state, &body).await?;
+    state.store.audit(
+        &actor.username,
+        "probe-repo",
+        &result.git_repo,
+        Some(&serde_json::json!({
+            "projectType": result.project_type,
+            "source": result.source,
+        }).to_string()),
+    )?;
+    Ok(Json(result))
+}
+
+// ---------- git credentials ----------
+
+fn normalize_git_host(raw: &str) -> AppResult<String> {
+    let host = raw.trim().to_ascii_lowercase();
+    if host.is_empty()
+        || host.len() > 253
+        || !host
+            .chars()
+            .all(|c| c.is_ascii_alphanumeric() || c == '.' || c == '-')
+    {
+        return Err(AppError::validation("Git host 格式不合法"));
+    }
+    Ok(host)
+}
+
+fn git_provider_for(host: &str) -> &'static str {
+    if host.contains("gitee") {
+        "gitee"
+    } else if host.contains("gitlab") {
+        "gitlab"
+    } else {
+        "github"
+    }
+}
+
+pub async fn list_git_credentials(
+    State(state): State<AppState>,
+    Extension(user): Extension<Option<CurrentUser>>,
+) -> AppResult<Json<Vec<GitCredentialView>>> {
+    require_user(&user)?;
+    let rows = state.store.list_git_credentials()?;
+    let views = rows
+        .into_iter()
+        .map(|row| GitCredentialView {
+            host: row.host,
+            provider: row.provider,
+            username: row.username,
+            has_token: !row.token_enc.is_empty(),
+            updated_at: row.updated_at,
+        })
+        .collect();
+    Ok(Json(views))
+}
+
+pub async fn save_git_credential(
+    State(state): State<AppState>,
+    Extension(user): Extension<Option<CurrentUser>>,
+    Json(body): Json<SaveGitCredentialRequest>,
+) -> AppResult<Json<serde_json::Value>> {
+    let actor = require_user(&user)?;
+    let host = normalize_git_host(&body.host)?;
+    if body.username.len() > 128 {
+        return Err(AppError::validation("用户名过长"));
+    }
+    if body.token.len() > 4096 {
+        return Err(AppError::validation("token 过长"));
+    }
+    let existing = state.store.get_git_credential(&host)?;
+    let token_enc = if body.token.trim().is_empty() {
+        match existing {
+            Some(row) => row.token_enc,
+            None => return Err(AppError::validation("token 不能为空")),
+        }
+    } else {
+        state.secret_box.encrypt(body.token.trim())?
+    };
+    let provider = if body.provider.trim().is_empty() {
+        git_provider_for(&host).to_string()
+    } else {
+        body.provider.trim().to_ascii_lowercase()
+    };
+    state.store.upsert_git_credential(
+        &host,
+        &provider,
+        body.username.trim(),
+        &token_enc,
+    )?;
+    state.store.audit(
+        &actor.username,
+        "save-git-credential",
+        &host,
+        Some(&serde_json::json!({"provider": provider, "username": body.username}).to_string()),
+    )?;
+    Ok(Json(serde_json::json!({ "ok": true })))
+}
+
+pub async fn delete_git_credential(
+    State(state): State<AppState>,
+    Extension(user): Extension<Option<CurrentUser>>,
+    Path(host): Path<String>,
+) -> AppResult<Json<serde_json::Value>> {
+    let actor = require_user(&user)?;
+    let host = normalize_git_host(&host)?;
+    let removed = state.store.delete_git_credential(&host)?;
+    state.store.audit(
+        &actor.username,
+        "delete-git-credential",
+        &host,
+        None,
+    )?;
+    Ok(Json(serde_json::json!({ "ok": true, "removed": removed })))
 }
 
 // ---------- system & settings ----------

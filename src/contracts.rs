@@ -801,3 +801,69 @@ pub struct InstalledComponentVersion {
     #[serde(rename = "installedAt")]
     pub installed_at: String,
 }
+
+/// Git 托管平台凭据视图（token 永不回传，只回传是否已配置）。
+#[derive(Debug, Clone, Serialize)]
+pub struct GitCredentialView {
+    pub host: String,
+    pub provider: String,
+    pub username: String,
+    #[serde(rename = "hasToken")]
+    pub has_token: bool,
+    #[serde(rename = "updatedAt")]
+    pub updated_at: String,
+}
+
+/// 保存 Git 凭据请求体。
+#[derive(Debug, Clone, Deserialize)]
+#[serde(rename_all = "camelCase")]
+pub struct SaveGitCredentialRequest {
+    pub host: String,
+    #[serde(default = "default_git_provider")]
+    pub provider: String,
+    #[serde(default)]
+    pub username: String,
+    /// 留空表示保留已有 token（编辑其他字段时）。
+    #[serde(default)]
+    pub token: String,
+}
+
+fn default_git_provider() -> String {
+    "github".into()
+}
+
+/// 仓库探测结果：一键自动配置回填建议。
+#[derive(Debug, Clone, Serialize)]
+pub struct RepoProbeResult {
+    #[serde(rename = "gitRepo")]
+    pub git_repo: String,
+    pub host: String,
+    pub provider: String,
+    pub name: String,
+    pub description: String,
+    #[serde(rename = "defaultBranch")]
+    pub default_branch: String,
+    #[serde(rename = "projectType")]
+    pub project_type: String,
+    #[serde(rename = "jdkVersion")]
+    pub jdk_version: String,
+    #[serde(rename = "nodeVersion")]
+    pub node_version: String,
+    #[serde(rename = "appPort")]
+    pub app_port: i64,
+    pub evidence: Vec<String>,
+    pub source: String,
+    pub note: String,
+    #[serde(rename = "credentialRequired")]
+    pub credential_required: bool,
+}
+
+/// 仓库探测请求体。
+#[derive(Debug, Clone, Deserialize)]
+#[serde(rename_all = "camelCase")]
+pub struct RepoProbeRequest {
+    #[serde(rename = "gitRepo")]
+    pub git_repo: String,
+    #[serde(default)]
+    pub branch: String,
+}

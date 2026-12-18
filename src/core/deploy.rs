@@ -138,24 +138,49 @@ impl Ctx {
                 "frontend project has no daemon process",
             ));
         }
+        let is_node_service = app.project_type == "node-service";
         let pattern = daemon_pattern(app);
+        // Node 服务用 PID 文件识别：cat pidfile 且 kill -0 校验进程存活。
+        let pid_file = format!(
+            "{}/{}.node.pid",
+            app.log_path.trim_end_matches('/'),
+            app.name
+        );
+        let node_cmd = format!(
+            "p=$(cat {} 2>/dev/null || true); if [ -n \"$p\" ] && kill -0 \"$p\" 2>/dev/null; then echo \"$p\"; fi",
+            sh_quote(&pid_file)
+        );
         let server = server_row_for(self.store.as_ref(), &app.server_id)?;
         let stdout = if server.kind == "local" {
-            let output = tokio::process::Command::new("pgrep")
-                .arg("-f")
-                .arg(&pattern)
-                .output()
-                .await
-                .map_err(|e| AppError::internal(format!("pgrep failed: {e}")))?;
-            if !output.status.success() {
-                return Ok(DeployAppStatus {
-                    running: false,
-                    pid: None,
-                });
+            if is_node_service {
+                let output = tokio::process::Command::new("sh")
+                    .arg("-c")
+                    .arg(&node_cmd)
+                    .output()
+                    .await
+                    .map_err(|e| AppError::internal(format!("status check failed: {e}")))?;
+                String::from_utf8_lossy(&output.stdout).to_string()
+            } else {
+                let output = tokio::process::Command::new("pgrep")
+                    .arg("-f")
+                    .arg(&pattern)
+                    .output()
+                    .await
+                    .map_err(|e| AppError::internal(format!("pgrep failed: {e}")))?;
+                if !output.status.success() {
+                    return Ok(DeployAppStatus {
+                        running: false,
+                        pid: None,
+                    });
+                }
+                String::from_utf8_lossy(&output.stdout).to_string()
             }
-            String::from_utf8_lossy(&output.stdout).to_string()
         } else {
-            let command = format!("pgrep -f {} || true", sh_quote(&pattern));
+            let command = if is_node_service {
+                node_cmd
+            } else {
+                format!("pgrep -f {} || true", sh_quote(&pattern))
+            };
             let (stdout, _stderr, _code) =
                 ssh::exec_command(&server, &self.secret_box, &command).await?;
             stdout
@@ -232,6 +257,18 @@ impl Ctx {
             self.stored_fingerprint(&app.server_id)
                 .unwrap_or_else(local_fingerprint)
         };
+        let mut deploy_env = build_deploy_env(app, action);
+        // 私有仓库：按仓库 host 从凭据库解密 token，仅通过环境变量传给脚本，
+        // 不写入 plan.json / 作业参数日志 / 审计。解析失败时静默跳过（公开仓库仍可拉取）。
+        if let Some(host) = git_host_of(&app.git_repo) {
+            if let Ok(Some(row)) = self.store.get_git_credential(&host) {
+                if let Ok(token) = self.secret_box.decrypt(&row.token_enc) {
+                    if !token.is_empty() {
+                        deploy_env.insert("KSHOP_DEPLOY_GIT_TOKEN".to_string(), token);
+                    }
+                }
+            }
+        }
         let env = RunEnv {
             job_id: job_id.to_string(),
             pack_code: DEPLOY_PACK_CODE.to_string(),
@@ -240,7 +277,7 @@ impl Ctx {
             dry_run: false,
             force: false,
             shell: "bash".into(),
-            extra_env: build_deploy_env(app, action),
+            extra_env: deploy_env,
         };
         let sink: Arc<dyn RunSink> = Arc::new(CtxSink(self.clone()));
 
@@ -378,6 +415,20 @@ pub fn server_row_for(store: &crate::store::Store, server_id: &str) -> AppResult
 }
 
 /// 部署脚本所需的 KSHOP_DEPLOY_* 环境变量（backend / frontend 各取所需）。
+/// 从 git 仓库地址提取 host（小写），用于匹配凭据。
+fn git_host_of(repo: &str) -> Option<String> {
+    let value = repo.trim();
+    let rest = value
+        .strip_prefix("https://")
+        .or_else(|| value.strip_prefix("http://"))?;
+    let host = rest.split('/').next().unwrap_or("").to_ascii_lowercase();
+    if host.is_empty() {
+        None
+    } else {
+        Some(host)
+    }
+}
+
 fn build_deploy_env(app: &DeployAppRow, action: &str) -> HashMap<String, String> {
     let mut vars = HashMap::from([
         ("KSHOP_DEPLOY_ACTION".to_string(), action.to_string()),
