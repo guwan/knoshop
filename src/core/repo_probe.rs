@@ -797,13 +797,13 @@ pub async fn probe_repository(
                     let diagnosis = diagnose_network(&url.host).await;
                     let detail = match api_result {
                         Ok(_) => format!(
-                            "浅克隆失败：{}{}；{}",
+                            "浅克隆失败：{}{}\n{}",
                             redact(&clone_err.to_string()),
                             hint,
                             diagnosis
                         ),
                         Err(api_err) => format!(
-                            "平台 API 与浅克隆均失败。API：{}；浅克隆：{}{}；{}",
+                            "平台 API 与浅克隆均失败。\nAPI：{}\n浅克隆：{}{}\n{}",
                             redact(&api_err.to_string()),
                             redact(&clone_err.to_string()),
                             hint,
