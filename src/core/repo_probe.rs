@@ -351,7 +351,7 @@ async fn fetch_via_clone(state: &AppState, url: &RepoUrl, branch: &str) -> AppRe
             let stderr = redact(&String::from_utf8_lossy(&out.stderr));
             return Err(AppError::internal(format!(
                 "浅克隆失败：{}",
-                stderr.lines().next().unwrap_or("未知错误")
+                clone_error_summary(&stderr)
             )));
         }
         Ok(Err(e)) => {
@@ -382,6 +382,24 @@ fn inject_token(url: &str, auth: &GitAuth) -> String {
         format!("https://{user}:{}@{}", auth.token, rest)
     } else {
         url.to_string()
+    }
+}
+
+/// 从 git clone 的 stderr 挑出最有诊断价值的行：git 会先输出进度行
+/// （"Cloning into ..."），真正的失败原因在 fatal:/error: 行。
+fn clone_error_summary(stderr: &str) -> String {
+    let lines: Vec<&str> = stderr
+        .lines()
+        .map(str::trim)
+        .filter(|l| !l.is_empty())
+        .collect();
+    if let Some(fatal) = lines.iter().rev().find(|l| {
+        let lower = l.to_ascii_lowercase();
+        lower.contains("fatal:") || lower.contains("error:")
+    }) {
+        (*fatal).to_string()
+    } else {
+        lines.last().copied().unwrap_or("未知错误").to_string()
     }
 }
 
@@ -593,10 +611,11 @@ pub async fn probe_repository(
                     let detail = match api_result {
                         Ok(_) => format!("{}{}", redact(&clone_err.to_string()), hint),
                         Err(api_err) => format!(
-                            "平台 API 与浅克隆均失败。API：{}；浅克隆：{}{}。请检查执行机的外网连通性/代理设置，以及「系统 → Git 配置」中的令牌是否有效",
+                            "平台 API 与浅克隆均失败。API：{}；浅克隆：{}{}。Connection refused 多为执行机无外网/DNS 污染/代理不可达：可在执行机上执行 `curl -v https://{}` 与 `env | grep -i proxy` 验证；若为私有仓库请确认「系统 → Git 配置」中的令牌有效",
                             redact(&api_err.to_string()),
                             redact(&clone_err.to_string()),
-                            hint
+                            hint,
+                            url.host
                         ),
                     };
                     return Err(AppError::internal(detail));
@@ -710,6 +729,22 @@ mod tests {
         let chain = error_chain_of(&outer);
         assert!(chain.contains("request error"));
         assert!(chain.contains(" <- ") || chain.contains("dns failure"));
+    }
+
+    #[test]
+    fn clone_error_summary_prefers_fatal_line() {
+        let stderr = "Cloning into '/var/lib/knoshop/repo-probe-01'...\n\
+                      fatal: unable to access 'https://***@gitee.com/a/b/': \n\
+                      Connection refused (os error 111)\n";
+        let summary = clone_error_summary(stderr);
+        assert!(summary.contains("fatal:"), "应选中 fatal 行: {summary}");
+    }
+
+    #[test]
+    fn clone_error_summary_falls_back_to_last_line() {
+        let stderr = "Cloning into '/tmp/x'...\nprogress 50%\n";
+        assert_eq!(clone_error_summary(stderr), "progress 50%");
+        assert_eq!(clone_error_summary(""), "未知错误");
     }
 
     #[test]
