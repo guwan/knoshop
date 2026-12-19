@@ -158,6 +158,191 @@ fn error_chain_of(err: &dyn std::error::Error) -> String {
     parts.join(" <- ")
 }
 
+/// 解析代理环境变量值为 (主机, 端口)。socks 默认 1080，http/https 默认 80。
+fn parse_proxy_endpoint(raw: &str) -> Option<(String, u16)> {
+    let trimmed = raw.trim();
+    let (scheme, rest) = match trimmed.split_once("://") {
+        Some((s, r)) => (s.to_ascii_lowercase(), r),
+        None => ("http".to_string(), trimmed),
+    };
+    // 去掉路径，再去掉 userinfo（user:pass@）
+    let seg = rest.split(['/', '?', '#']).next().unwrap_or("");
+    let hostport = seg.rsplit_once('@').map(|(_, hp)| hp).unwrap_or(seg);
+    let (host, port): (String, Option<u16>) = if let Some(bracket_end) = hostport.find(']') {
+        // IPv6 带方括号：[::1]:1080 / [::1]
+        let h = hostport[..=bracket_end]
+            .trim_matches(['[', ']'])
+            .to_string();
+        let p = hostport[bracket_end + 1..]
+            .strip_prefix(':')
+            .and_then(|p| p.parse::<u16>().ok());
+        (h, p)
+    } else if hostport.matches(':').count() == 1 {
+        let (h, p) = hostport.split_once(':')?;
+        (h.to_string(), p.parse::<u16>().ok())
+    } else {
+        // 裸 IPv6（多冒号无端口）等：整体视为主机
+        (hostport.to_string(), None)
+    };
+    if host.is_empty() {
+        return None;
+    }
+    let port = port.unwrap_or(if scheme.starts_with("socks") {
+        1080
+    } else {
+        80
+    });
+    Some((host, port))
+}
+
+/// 读取 knoshop 进程的代理环境变量（git 子进程与 reqwest 都会遵循）。
+fn proxy_env_url() -> Option<(String, (String, u16))> {
+    for key in [
+        "HTTPS_PROXY",
+        "https_proxy",
+        "ALL_PROXY",
+        "all_proxy",
+        "HTTP_PROXY",
+        "http_proxy",
+    ] {
+        if let Ok(value) = std::env::var(key) {
+            let value = value.trim().to_string();
+            if !value.is_empty() {
+                if let Some(endpoint) = parse_proxy_endpoint(&value) {
+                    return Some((value, endpoint));
+                }
+            }
+        }
+    }
+    None
+}
+
+async fn tcp_probe(host: &str, port: u16) -> Result<(), String> {
+    match tokio::time::timeout(
+        Duration::from_secs(5),
+        tokio::net::TcpStream::connect((host, port)),
+    )
+    .await
+    {
+        Err(_) => Err("超时（5s）".to_string()),
+        Ok(Err(e)) => Err(redact(&e.to_string())),
+        Ok(Ok(_)) => Ok(()),
+    }
+}
+
+/// 根据探测结果给出结论（纯函数，便于测试）。
+fn diagnose_conclusion(
+    proxy: Option<&(String, (String, u16))>,
+    proxy_reachable: Option<bool>,
+    direct_ok: bool,
+) -> String {
+    match proxy {
+        Some((raw, (phost, pport))) => match proxy_reachable {
+            Some(false) => format!(
+                "结论：代理 {phost}:{pport} 不可达是主因——git 与平台 API 都按环境变量走了它。\
+                 修复：恢复或更正该代理，或从 knoshop 运行环境中移除 *_proxy 变量后重启 knoshop（变量来源见 /etc/environment、systemd Environment=、~/.bashrc）"
+            ),
+            Some(true) if direct_ok => format!(
+                "结论：网络与代理均连通，失败可能为瞬时故障或 TLS 拦截，请重试；\
+                 若仍失败请确认「系统 → Git 配置」中的令牌有效。当前代理：{raw}"
+            ),
+            Some(true) => format!(
+                "结论：仅代理可出网、直连 {phost} 被阻但仍失败——检查代理是否支持 HTTPS \
+                 CONNECT 或目标域名是否被代理分流规则排除。当前代理：{raw}"
+            ),
+            None => format!(
+                "结论：代理连通性未知（探测超时），请手动验证 {phost}:{pport}。当前代理：{raw}"
+            ),
+        },
+        None => {
+            if direct_ok {
+                "结论：直连正常，失败可能为瞬时故障或 TLS 拦截，请重试；\
+                 若仍失败请确认「系统 → Git 配置」中的令牌有效"
+                    .to_string()
+            } else {
+                "结论：执行机无法直连目标 443 端口（无外网出口或防火墙拦截）。\
+                 修复：开通出站 443，或在 knoshop 运行环境中配置可用代理（HTTPS_PROXY）后重启"
+                    .to_string()
+            }
+        }
+    }
+}
+
+/// 探测失败时的网络自诊断：DNS → 代理环境变量 → 代理连通 → 直连 443，
+/// 生成带结论的多行报告写进报错信息。
+async fn diagnose_network(host: &str) -> String {
+    let mut lines: Vec<String> = vec!["—— 网络自诊断 ——".to_string()];
+
+    let resolved: Vec<std::net::IpAddr> = match tokio::net::lookup_host((host, 443u16)).await {
+        Ok(addrs) => {
+            let mut v: Vec<std::net::IpAddr> = addrs.map(|a| a.ip()).collect();
+            v.sort();
+            v.dedup();
+            if v.is_empty() {
+                return format!(
+                    "{}DNS 解析 {host} 返回空；结论：DNS 异常，请检查 /etc/resolv.conf 与 hosts",
+                    lines.join("\n")
+                );
+            }
+            let shown: Vec<String> = v.iter().take(3).map(|ip| ip.to_string()).collect();
+            lines.push(format!(
+                "DNS 解析 {host} → {}{}（正常）",
+                shown.join(", "),
+                if v.len() > 3 { " 等" } else { "" }
+            ));
+            v
+        }
+        Err(e) => {
+            lines.push(format!("DNS 解析 {host} 失败：{}", redact(&e.to_string())));
+            lines.push(
+                "结论：DNS 异常，请检查执行机 /etc/resolv.conf、hosts 与 DNS 服务器".to_string(),
+            );
+            return lines.join("\n");
+        }
+    };
+
+    let proxy = proxy_env_url();
+    let proxy_reachable = match &proxy {
+        Some((raw, (phost, pport))) => {
+            lines.push(format!(
+                "检测到代理环境变量：{raw}（git 与平台 API 都会遵循它）"
+            ));
+            let ok = tcp_probe(phost, *pport).await;
+            match &ok {
+                Ok(()) => lines.push(format!("代理 {phost}:{pport} 端口连通")),
+                Err(e) => lines.push(format!("代理 {phost}:{pport} 连接失败：{e}")),
+            }
+            Some(ok.is_ok())
+        }
+        None => {
+            lines.push("未检测到代理环境变量（请求将直连）".to_string());
+            None
+        }
+    };
+
+    let direct_ok = match tcp_probe(host, 443).await {
+        Ok(()) => {
+            let first = resolved
+                .first()
+                .map(|ip| ip.to_string())
+                .unwrap_or_default();
+            lines.push(format!("直连 {host}:443 成功（{first}）"));
+            true
+        }
+        Err(e) => {
+            lines.push(format!("直连 {host}:443 失败：{e}"));
+            false
+        }
+    };
+
+    lines.push(diagnose_conclusion(
+        proxy.as_ref(),
+        proxy_reachable,
+        direct_ok,
+    ));
+    lines.join("\n")
+}
+
 /// 平台 API 返回的最小仓库元信息。
 #[derive(Default)]
 struct ApiMeta {
@@ -608,14 +793,21 @@ pub async fn probe_repository(
                     } else {
                         String::new()
                     };
+                    // 失败自诊断：DNS / 代理 / 直连分级探测，给出具体结论
+                    let diagnosis = diagnose_network(&url.host).await;
                     let detail = match api_result {
-                        Ok(_) => format!("{}{}", redact(&clone_err.to_string()), hint),
+                        Ok(_) => format!(
+                            "浅克隆失败：{}{}；{}",
+                            redact(&clone_err.to_string()),
+                            hint,
+                            diagnosis
+                        ),
                         Err(api_err) => format!(
-                            "平台 API 与浅克隆均失败。API：{}；浅克隆：{}{}。Connection refused 多为执行机无外网/DNS 污染/代理不可达：可在执行机上执行 `curl -v https://{}` 与 `env | grep -i proxy` 验证；若为私有仓库请确认「系统 → Git 配置」中的令牌有效",
+                            "平台 API 与浅克隆均失败。API：{}；浅克隆：{}{}；{}",
                             redact(&api_err.to_string()),
                             redact(&clone_err.to_string()),
                             hint,
-                            url.host
+                            diagnosis
                         ),
                     };
                     return Err(AppError::internal(detail));
@@ -745,6 +937,48 @@ mod tests {
         let stderr = "Cloning into '/tmp/x'...\nprogress 50%\n";
         assert_eq!(clone_error_summary(stderr), "progress 50%");
         assert_eq!(clone_error_summary(""), "未知错误");
+    }
+
+    #[test]
+    fn parses_proxy_endpoints() {
+        assert_eq!(
+            parse_proxy_endpoint("http://192.16.17.122:10808"),
+            Some(("192.16.17.122".into(), 10808))
+        );
+        assert_eq!(
+            parse_proxy_endpoint("socks5://10.0.0.5"),
+            Some(("10.0.0.5".into(), 1080))
+        );
+        assert_eq!(
+            parse_proxy_endpoint("http://user:pass@1.2.3.4:8888/"),
+            Some(("1.2.3.4".into(), 8888))
+        );
+        assert_eq!(
+            parse_proxy_endpoint("http://[::1]:8899"),
+            Some(("::1".into(), 8899))
+        );
+        assert_eq!(parse_proxy_endpoint(""), None);
+        assert_eq!(parse_proxy_endpoint("http://"), None);
+    }
+
+    #[test]
+    fn diagnose_conclusion_picks_proxy_as_cause() {
+        let proxy = (
+            "http://192.16.17.122:10808".to_string(),
+            ("192.16.17.122".to_string(), 10808),
+        );
+        let text = diagnose_conclusion(Some(&proxy), Some(false), false);
+        assert!(text.contains("192.16.17.122:10808 不可达是主因"), "{text}");
+        assert!(text.contains("移除 *_proxy"), "{text}");
+
+        let text = diagnose_conclusion(Some(&proxy), Some(true), false);
+        assert!(text.contains("仅代理可出网"), "{text}");
+
+        let text = diagnose_conclusion(None, None, false);
+        assert!(text.contains("无法直连目标 443"), "{text}");
+
+        let text = diagnose_conclusion(None, None, true);
+        assert!(text.contains("瞬时故障"), "{text}");
     }
 
     #[test]
