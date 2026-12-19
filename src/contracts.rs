@@ -867,3 +867,54 @@ pub struct RepoProbeRequest {
     #[serde(default)]
     pub branch: String,
 }
+
+/// 代理模块配置状态（由 proxy.sh json 子命令采集）。
+#[derive(Debug, Clone, Serialize, Deserialize)]
+pub struct ProxyModuleStatus {
+    pub name: String,
+    pub label: String,
+    pub configured: bool,
+    pub detail: String,
+}
+
+/// 代理管理状态视图。
+#[derive(Debug, Clone, Serialize, Deserialize)]
+pub struct ProxyStatus {
+    /// 脚本记住的代理服务器地址（可能为空 = 未设置）
+    pub host: String,
+    pub port: String,
+    /// 环境变量模块是否处于开启状态
+    #[serde(rename = "envOn")]
+    pub env_on: bool,
+    /// env 模块当前生效的 http_proxy 值
+    #[serde(rename = "httpProxy")]
+    pub http_proxy: String,
+    /// 脚本 applied 列表（最近一次 on 实际配置的模块，逗号分隔）
+    pub applied: String,
+    pub modules: Vec<ProxyModuleStatus>,
+}
+
+/// 代理开关请求体：action = on | off。
+#[derive(Debug, Clone, Deserialize)]
+#[serde(rename_all = "camelCase")]
+pub struct ProxyToggleRequest {
+    #[serde(default = "default_local_server")]
+    pub server_id: String,
+    pub action: String,
+    #[serde(default)]
+    pub host: String,
+    #[serde(default)]
+    pub port: u16,
+}
+
+fn default_local_server() -> String {
+    "local".into()
+}
+
+/// 代理连通性检查请求体。
+#[derive(Debug, Clone, Deserialize)]
+#[serde(rename_all = "camelCase")]
+pub struct ProxyCheckRequest {
+    pub host: String,
+    pub port: u16,
+}

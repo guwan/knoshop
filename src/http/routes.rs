@@ -6,15 +6,16 @@ use crate::contracts::{
     ComponentUpdateCheck, ConfigHistoryInfo, CreateDeployAppRequest, CreateJobRequest,
     CreateServerRequest, CreateSslCertRequest, CurrentUser, CustomPackInfo, DeployActionRequest,
     DeployAppInfo, DeployAppStatus, GitCredentialView, InstalledComponentVersion, JobInfo,
-    LogEvent, ManagedComponent, OsFingerprint, PackDetail, PackSummary, RepoProbeRequest,
-    RepoProbeResult, SaveComponentConfigRequest, SaveComponentConfigV2Request,
-    SaveCustomPackRequest, SaveGitCredentialRequest, ServerInfo, ServerOverview, SetupStatus,
-    SslCertInfo, SslCertPatchRequest, SystemInfo, TestServerResult,
+    LogEvent, ManagedComponent, OsFingerprint, PackDetail, PackSummary, ProxyCheckRequest,
+    ProxyStatus, ProxyToggleRequest, RepoProbeRequest, RepoProbeResult, SaveComponentConfigRequest,
+    SaveComponentConfigV2Request, SaveCustomPackRequest, SaveGitCredentialRequest, ServerInfo,
+    ServerOverview, SetupStatus, SslCertInfo, SslCertPatchRequest, SystemInfo, TestServerResult,
 };
 use crate::core::components;
 use crate::core::deploy;
 use crate::core::fetcher;
 use crate::core::job::local_fingerprint;
+use crate::core::proxy;
 use crate::core::ssh;
 use crate::core::ssl;
 use crate::error::{AppError, AppResult};
@@ -1867,4 +1868,35 @@ pub async fn delete_ssl_cert(
     let actor = require_user(&user)?;
     ssl::delete_cert(&state, &actor.username, &id)?;
     Ok(Json(serde_json::json!({ "ok": true })))
+}
+
+// ---------- 网络代理（v2rayN 开关，仅本机） ----------
+
+/// 当前代理状态（脚本 json 子命令采集，仅本机）。
+pub async fn proxy_status(
+    State(state): State<AppState>,
+    Extension(user): Extension<Option<CurrentUser>>,
+) -> AppResult<Json<ProxyStatus>> {
+    require_user(&user)?;
+    Ok(Json(proxy::status(&state).await?))
+}
+
+/// 开启/关闭代理（作业管线执行 proxy.sh，返回作业供日志流订阅）。
+pub async fn proxy_toggle(
+    State(state): State<AppState>,
+    Extension(user): Extension<Option<CurrentUser>>,
+    Json(body): Json<ProxyToggleRequest>,
+) -> AppResult<Json<JobInfo>> {
+    let actor = require_user(&user)?;
+    Ok(Json(proxy::toggle(state, &actor.id, &body).await?))
+}
+
+/// 代理连通性检查：显式经代理请求 generate_204。
+pub async fn proxy_check(
+    State(_state): State<AppState>,
+    Extension(user): Extension<Option<CurrentUser>>,
+    Json(body): Json<ProxyCheckRequest>,
+) -> AppResult<Json<serde_json::Value>> {
+    require_user(&user)?;
+    Ok(Json(proxy::check(body.host.trim(), body.port).await?))
 }

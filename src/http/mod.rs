@@ -289,6 +289,10 @@ pub fn build_router(state: AppState) -> Router {
             "/api/ssl/certs/{id}/{action}",
             post(routes::ssl_cert_action),
         )
+        // network proxy (v2rayN toggle, local machine)
+        .route("/api/proxy/status", get(routes::proxy_status))
+        .route("/api/proxy/toggle", post(routes::proxy_toggle))
+        .route("/api/proxy/check", post(routes::proxy_check))
         .route("/api/terminal", get(terminal::terminal_ws))
         // system & settings
         .route("/api/system/info", get(routes::system_info))
