@@ -179,7 +179,11 @@ fn parse_proxy_endpoint(raw: &str) -> Option<(String, u16)> {
         (h, p)
     } else if hostport.matches(':').count() == 1 {
         let (h, p) = hostport.split_once(':')?;
-        (h.to_string(), p.parse::<u16>().ok())
+        // 端口字段存在但非法（含空）视为整个地址非法，便于诊断暴露 git 全局代理的坏值
+        if p.is_empty() {
+            return None;
+        }
+        (h.to_string(), Some(p.parse::<u16>().ok()?))
     } else {
         // 裸 IPv6（多冒号无端口）等：整体视为主机
         (hostport.to_string(), None)
@@ -230,19 +234,93 @@ async fn tcp_probe(host: &str, port: u16) -> Result<(), String> {
     }
 }
 
+/// 解析出的代理端点：(主机, 端口)。
+type ProxyEndpoint = (String, u16);
+/// git 全局代理配置：(配置键, 原始值, 解析出的端点)。端点 None 表示地址非法。
+type GitProxyInfo = (String, String, Option<ProxyEndpoint>);
+
+/// 读取 git 全局代理配置：(key, 原始值, 解析出的端点)。端点 None 表示地址非法。
+fn git_global_proxy() -> Option<GitProxyInfo> {
+    for key in ["http.proxy", "https.proxy"] {
+        let out = std::process::Command::new("git")
+            .args(["config", "--global", "--get", key])
+            .output();
+        let Ok(out) = out else { continue };
+        if !out.status.success() {
+            continue;
+        }
+        let value = String::from_utf8_lossy(&out.stdout).trim().to_string();
+        if value.is_empty() {
+            continue;
+        }
+        return Some((key.to_string(), value.clone(), parse_proxy_endpoint(&value)));
+    }
+    None
+}
+
+/// 读取 ~/.proxy_state/env.sh（proxy.sh 管理）的开启状态与当前代理地址。
+fn proxy_env_sh_state() -> Option<(bool, String)> {
+    let home = std::env::var("HOME").ok()?;
+    let content =
+        std::fs::read_to_string(std::path::Path::new(&home).join(".proxy_state/env.sh")).ok()?;
+    if content.contains("代理已开启") {
+        let url = content
+            .lines()
+            .find_map(|l| l.strip_prefix("export http_proxy='"))
+            .map(|v| v.trim_end_matches('\'').to_string())
+            .unwrap_or_default();
+        Some((true, url))
+    } else if content.contains("代理已关闭") {
+        Some((false, String::new()))
+    } else {
+        None
+    }
+}
+
 /// 根据探测结果给出结论（纯函数，便于测试）。
-fn diagnose_conclusion(
-    proxy: Option<&(String, (String, u16))>,
-    proxy_reachable: Option<bool>,
+/// 自诊断输入：各探测项的结果（None = 该项不存在/未检测到）。
+struct DiagInput<'a> {
+    /// 进程代理环境变量：原始值 + 解析出的端点
+    process_proxy: Option<&'a (String, ProxyEndpoint)>,
+    process_proxy_ok: Option<bool>,
+    /// git 全局配置代理：Ok(原始值 + 端点) / Err(原始值，URL 解析失败)
+    git_proxy: Option<Result<(&'a String, ProxyEndpoint), &'a String>>,
+    git_proxy_ok: Option<bool>,
     direct_ok: bool,
-) -> String {
-    match proxy {
-        Some((raw, (phost, pport))) => match proxy_reachable {
+    /// ~/.proxy_state/env.sh 显示系统代理已开启（面板 proxy.sh 管理）
+    env_sh_on: bool,
+}
+
+fn diagnose_conclusion(input: &DiagInput<'_>) -> String {
+    // git 全局配置的代理优先：探测的 git 子进程直接读取它
+    if let Some(git) = &input.git_proxy {
+        return match git {
+            Err(raw) => format!(
+                "结论：git 全局代理配置非法是主因——git 子进程读取了 ~/.gitconfig 的 \
+                 http.proxy/https.proxy，其值 {raw} 无法解析为合法代理 URL，导致 git 报 \
+                 「URL rejected: Port number was not a decimal number」。\
+                 修复：git config --global --unset http.proxy https.proxy（或改为合法地址）"
+            ),
+            Ok((raw, (phost, pport))) => match input.git_proxy_ok {
+                Some(false) => format!(
+                    "结论：git 全局代理 {phost}:{pport} 不可达是主因——探测用的 git 子进程\
+                     读取了 ~/.gitconfig 的 http.proxy。修复：git config --global --unset \
+                     http.proxy https.proxy，或修正为可用代理（如面板「网络代理」配置的地址）。当前值：{raw}"
+                ),
+                _ => format!(
+                    "结论：git 全局代理 {phost}:{pport} 端口连通，失败可能为瞬时故障或代理\
+                     不支持 HTTPS CONNECT；若仍失败请确认代理可用。当前值：{raw}"
+                ),
+            },
+        };
+    }
+    if let Some((raw, (phost, pport))) = input.process_proxy {
+        return match input.process_proxy_ok {
             Some(false) => format!(
                 "结论：代理 {phost}:{pport} 不可达是主因——git 与平台 API 都按环境变量走了它。\
                  修复：恢复或更正该代理，或从 knoshop 运行环境中移除 *_proxy 变量后重启 knoshop（变量来源见 /etc/environment、systemd Environment=、~/.bashrc）"
             ),
-            Some(true) if direct_ok => format!(
+            Some(true) if input.direct_ok => format!(
                 "结论：网络与代理均连通，失败可能为瞬时故障或 TLS 拦截，请重试；\
                  若仍失败请确认「系统 → Git 配置」中的令牌有效。当前代理：{raw}"
             ),
@@ -253,19 +331,22 @@ fn diagnose_conclusion(
             None => format!(
                 "结论：代理连通性未知（探测超时），请手动验证 {phost}:{pport}。当前代理：{raw}"
             ),
-        },
-        None => {
-            if direct_ok {
-                "结论：直连正常，失败可能为瞬时故障或 TLS 拦截，请重试；\
-                 若仍失败请确认「系统 → Git 配置」中的令牌有效"
-                    .to_string()
-            } else {
-                "结论：执行机无法直连目标 443 端口（无外网出口或防火墙拦截）。\
-                 修复：开通出站 443，或在 knoshop 运行环境中配置可用代理（HTTPS_PROXY）后重启"
-                    .to_string()
-            }
-        }
+        };
     }
+    if input.direct_ok {
+        return "结论：直连正常，失败可能为瞬时故障或 TLS 拦截，请重试；\
+             若仍失败请确认「系统 → Git 配置」中的令牌有效"
+            .to_string();
+    }
+    if input.env_sh_on {
+        return "结论：执行机直连 443 被拒，且系统代理已开启（~/.proxy_state/env.sh）但 \
+             knoshop 进程未加载代理变量——重启 knoshop 后其出站请求才会走代理；\
+             若代理本身不可用，先用面板「网络代理 → 测试连通性」验证并修复"
+            .to_string();
+    }
+    "结论：执行机无法直连目标 443 端口（无外网出口或防火墙拦截）。\
+         修复：开通出站 443，或在 knoshop 运行环境中配置可用代理（HTTPS_PROXY）后重启"
+        .to_string()
 }
 
 /// 探测失败时的网络自诊断：DNS → 代理环境变量 → 代理连通 → 直连 443，
@@ -320,6 +401,32 @@ async fn diagnose_network(host: &str) -> String {
         }
     };
 
+    // git 全局配置代理：探测的 git 子进程会直接读取它，非法/不可达都会让克隆失败
+    let git_proxy = git_global_proxy();
+    let git_proxy_ok = match &git_proxy {
+        Some((_, raw, Some((ghost, gport)))) => {
+            lines.push(format!(
+                "检测到 git 全局代理：{raw}（git 子进程读取 ~/.gitconfig 的 http.proxy/https.proxy）"
+            ));
+            let ok = tcp_probe(ghost, *gport).await;
+            match &ok {
+                Ok(()) => lines.push(format!("git 代理 {ghost}:{gport} 端口连通")),
+                Err(e) => lines.push(format!("git 代理 {ghost}:{gport} 连接失败：{e}")),
+            }
+            Some(ok.is_ok())
+        }
+        Some((key, raw, None)) => {
+            lines.push(format!(
+                "检测到 git 全局代理但地址非法：{key}={raw}（无法解析为主机:端口，git 会报 URL rejected）"
+            ));
+            None
+        }
+        None => {
+            lines.push("git 全局配置未设置代理".to_string());
+            None
+        }
+    };
+
     let direct_ok = match tcp_probe(host, 443).await {
         Ok(()) => {
             let first = resolved
@@ -335,11 +442,25 @@ async fn diagnose_network(host: &str) -> String {
         }
     };
 
-    lines.push(diagnose_conclusion(
-        proxy.as_ref(),
-        proxy_reachable,
+    let env_sh_on = proxy_env_sh_state().map(|(on, _)| on).unwrap_or(false);
+    if env_sh_on {
+        lines.push(
+            "系统代理已开启（~/.proxy_state/env.sh），但 knoshop 进程未加载代理变量——重启 knoshop 后生效"
+                .to_string(),
+        );
+    }
+
+    lines.push(diagnose_conclusion(&DiagInput {
+        process_proxy: proxy.as_ref(),
+        process_proxy_ok: proxy_reachable,
+        git_proxy: git_proxy.as_ref().map(|(_, raw, endpoint)| match endpoint {
+            Some(ep) => Ok((raw, ep.clone())),
+            None => Err(raw),
+        }),
+        git_proxy_ok,
         direct_ok,
-    ));
+        env_sh_on,
+    }));
     lines.join("\n")
 }
 
@@ -556,6 +677,20 @@ async fn fetch_via_clone(state: &AppState, url: &RepoUrl, branch: &str) -> AppRe
     Ok(meta)
 }
 
+/// 百分号编码 userinfo 段（RFC3986 unreserved 之外的字符全部编码），
+/// 防止用户名/令牌中的保留字符破坏认证 URL（如引发 curl "URL rejected"）。
+fn url_encode_userinfo(value: &str) -> String {
+    value
+        .bytes()
+        .map(|b| match b {
+            b'A'..=b'Z' | b'a'..=b'z' | b'0'..=b'9' | b'-' | b'.' | b'_' | b'~' => {
+                (b as char).to_string()
+            }
+            _ => format!("%{b:02X}"),
+        })
+        .collect()
+}
+
 fn inject_token(url: &str, auth: &GitAuth) -> String {
     if let Some(rest) = url.strip_prefix("https://") {
         // Gitee 官方形式为 user:token@；GitHub 习惯 oauth2:token@。未填用户名时回退 oauth2。
@@ -564,7 +699,12 @@ fn inject_token(url: &str, auth: &GitAuth) -> String {
         } else {
             auth.username.as_str()
         };
-        format!("https://{user}:{}@{}", auth.token, rest)
+        format!(
+            "https://{}:{}@{}",
+            url_encode_userinfo(user),
+            url_encode_userinfo(&auth.token),
+            rest
+        )
     } else {
         url.to_string()
     }
@@ -886,6 +1026,26 @@ mod tests {
     }
 
     #[test]
+    fn inject_token_encodes_userinfo() {
+        // 用户名/令牌中的保留字符必须百分号编码，否则认证 URL 会被 curl 拒绝
+        let auth = GitAuth {
+            username: "user@corp".into(),
+            token: "tok:en#1".into(),
+        };
+        assert_eq!(
+            inject_token("https://gitee.com/a/b", &auth),
+            "https://user%40corp:tok%3Aen%231@gitee.com/a/b"
+        );
+    }
+
+    #[test]
+    fn parses_malformed_proxy_as_none() {
+        // git 全局代理含非法端口时端点解析失败 → 诊断标记为非法地址
+        assert_eq!(parse_proxy_endpoint("http://host:notaport"), None);
+        assert_eq!(parse_proxy_endpoint("http://http://1.2.3.4:10808"), None);
+    }
+
+    #[test]
     fn redacts_query_access_token() {
         assert_eq!(
             redact(
@@ -967,18 +1127,60 @@ mod tests {
             "http://192.16.17.122:10808".to_string(),
             ("192.16.17.122".to_string(), 10808),
         );
-        let text = diagnose_conclusion(Some(&proxy), Some(false), false);
+        fn make_input<'a>(
+            proxy: &'a (String, (String, u16)),
+            git_proxy: Option<Result<(&'a String, (String, u16)), &'a String>>,
+            git_ok: Option<bool>,
+            direct: bool,
+            env_on: bool,
+        ) -> DiagInput<'a> {
+            DiagInput {
+                process_proxy: Some(proxy),
+                process_proxy_ok: Some(false),
+                git_proxy,
+                git_proxy_ok: git_ok,
+                direct_ok: direct,
+                env_sh_on: env_on,
+            }
+        }
+        let text = diagnose_conclusion(&make_input(&proxy, None, None, false, false));
         assert!(text.contains("192.16.17.122:10808 不可达是主因"), "{text}");
-        assert!(text.contains("移除 *_proxy"), "{text}");
 
-        let text = diagnose_conclusion(Some(&proxy), Some(true), false);
-        assert!(text.contains("仅代理可出网"), "{text}");
+        // git 全局代理非法：优先于进程代理环境变量
+        let bad_git = "http://host:notaport".to_string();
+        let text =
+            diagnose_conclusion(&make_input(&proxy, Some(Err(&bad_git)), None, false, false));
+        assert!(text.contains("git 全局代理配置非法"), "{text}");
+        assert!(text.contains("--unset"), "{text}");
 
-        let text = diagnose_conclusion(None, None, false);
-        assert!(text.contains("无法直连目标 443"), "{text}");
+        // git 全局代理不可达
+        let git_ep = (
+            "http://192.16.17.122:10808".to_string(),
+            ("192.16.17.122".to_string(), 10808),
+        );
+        let text = diagnose_conclusion(&make_input(
+            &proxy,
+            Some(Ok((&git_ep.0, git_ep.1.clone()))),
+            Some(false),
+            false,
+            false,
+        ));
+        assert!(
+            text.contains("git 全局代理 192.16.17.122:10808 不可达"),
+            "{text}"
+        );
 
-        let text = diagnose_conclusion(None, None, true);
-        assert!(text.contains("瞬时故障"), "{text}");
+        // 无 git/进程代理，直连失败，系统代理已开启 → 提示重启
+        let input2 = DiagInput {
+            process_proxy: None,
+            process_proxy_ok: None,
+            git_proxy: None,
+            git_proxy_ok: None,
+            direct_ok: false,
+            env_sh_on: true,
+        };
+        let text = diagnose_conclusion(&input2);
+        assert!(text.contains("重启 knoshop"), "{text}");
     }
 
     #[test]
