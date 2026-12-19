@@ -131,7 +131,8 @@ async fn serve(
         && ctx.config().server.tls_key.trim().is_empty()
     {
         println!("（内置 HTTPS 使用自动生成的自签证书：浏览器首次访问会提示不安全，");
-        println!("  点击「高级 → 继续访问」即可；如需明文 HTTP，可设置 security.allowRemoteWithoutTls=true）");
+        println!("  点击「高级 → 继续访问」即可；http:// 地址访问会自动 308 跳转到 https；");
+        println!("  如需明文 HTTP，可设置 security.allowRemoteWithoutTls=true）");
     }
     println!();
     if ctx.config().dev {
@@ -140,7 +141,7 @@ async fn serve(
     }
     if tls.is_some() {
         tracing::info!(host = %host, port, "knoshop listening (HTTPS)");
-        serve_tls(listener, tls.expect("tls"), app).await;
+        serve_tls(listener, port, tls.expect("tls"), app).await;
         Ok(())
     } else {
         tracing::info!(host = %host, port, dev = %ctx.config().dev, "knoshop listening");
@@ -196,8 +197,11 @@ fn build_tls_acceptor(config: &AppConfig) -> error::AppResult<Option<tokio_rustl
 
 /// HTTPS accept 循环：逐请求插入 SecureTransport 标记与 ConnectInfo，
 /// WebSocket 升级经 serve_connection_with_upgrades 保持可用（Web Terminal）。
+/// 端口上做协议嗅探：首字节为 TLS ClientHello(0x16) 走 HTTPS，否则视为
+/// 明文 HTTP 并 308 重定向到同路径的 https 地址。
 async fn serve_tls(
     listener: tokio::net::TcpListener,
+    port: u16,
     acceptor: tokio_rustls::TlsAcceptor,
     app: axum::Router,
 ) {
@@ -214,6 +218,15 @@ async fn serve_tls(
         let acceptor = acceptor.clone();
         let app = app.clone();
         tokio::spawn(async move {
+            // peek 不消费数据：TLS 握手仍会从内核缓冲读到完整 ClientHello
+            let mut probe = [0u8; 1];
+            if matches!(
+                stream.peek(&mut probe).await,
+                Ok(n) if n > 0 && probe[0] != 0x16
+            ) {
+                let _ = redirect_to_https(stream, port).await;
+                return;
+            }
             let tls_stream = match acceptor.accept(stream).await {
                 Ok(value) => hyper_util::rt::TokioIo::new(value),
                 Err(e) => {
@@ -240,6 +253,84 @@ async fn serve_tls(
                 tracing::warn!(%addr, error = %e, "https connection error");
             }
         });
+    }
+}
+
+/// 明文 HTTP 打到 TLS 端口：读取请求头（限时）并 308 重定向到等路径的 https 地址。
+async fn redirect_to_https(mut stream: tokio::net::TcpStream, port: u16) -> std::io::Result<()> {
+    use tokio::io::{AsyncReadExt, AsyncWriteExt};
+    let mut head = Vec::new();
+    let mut chunk = [0u8; 512];
+    let read_head = async {
+        loop {
+            let n = stream.read(&mut chunk).await?;
+            if n == 0 {
+                break;
+            }
+            head.extend_from_slice(&chunk[..n]);
+            if head.windows(4).any(|w| w == b"\r\n\r\n") || head.len() > 16 * 1024 {
+                break;
+            }
+        }
+        Ok::<(), std::io::Error>(())
+    };
+    if tokio::time::timeout(std::time::Duration::from_secs(5), read_head)
+        .await
+        .is_err()
+    {
+        return Ok(());
+    }
+    let text = String::from_utf8_lossy(&head);
+    let location = https_location(&text, port);
+    let resp = format!(
+        "HTTP/1.1 308 Permanent Redirect\r\nLocation: {location}\r\nContent-Length: 0\r\nConnection: close\r\n\r\n"
+    );
+    stream.write_all(resp.as_bytes()).await?;
+    stream.shutdown().await?;
+    Ok(())
+}
+
+/// 从请求头文本解析出 https 跳转地址：保留路径与查询串，Host 剥掉已有
+/// 端口后统一接 TLS 监听端口（跳转只会发生在该端口上）。
+fn https_location(head: &str, listen_port: u16) -> String {
+    let mut host = String::new();
+    let mut path = "/";
+    for (i, line) in head.lines().enumerate() {
+        if i == 0 {
+            // GET /path?query HTTP/1.1
+            if let Some(p) = line.split_whitespace().nth(1) {
+                if p.starts_with('/') {
+                    path = p;
+                }
+            }
+        } else if let Some(rest) = strip_header(line, "Host:") {
+            let raw = rest.trim();
+            // 剥掉已有端口（兼容 IPv6 [::1]:8899 与无端口主机名）
+            let bare = if let Some(bracket) = raw.rfind(']') {
+                match raw[bracket..].find(':') {
+                    Some(rel) => &raw[..bracket + rel],
+                    None => raw,
+                }
+            } else if raw.matches(':').count() == 1 {
+                &raw[..raw.find(':').unwrap()]
+            } else {
+                raw
+            };
+            host = bare.to_string();
+        }
+    }
+    if host.is_empty() {
+        host = "127.0.0.1".to_string();
+    }
+    format!("https://{host}:{listen_port}{path}")
+}
+
+fn strip_header<'a>(line: &'a str, name: &str) -> Option<&'a str> {
+    let prefix = line.trim_start();
+    if prefix.len() >= name.len() && prefix[..name.len()].eq_ignore_ascii_case(name) {
+        Some(&prefix[name.len()..])
+    } else {
+        None
     }
 }
 
@@ -355,6 +446,40 @@ fn read_line() -> error::AppResult<String> {
         .read_line(&mut buffer)
         .map_err(|e| AppError::internal(format!("stdin failed: {e}")))?;
     Ok(buffer.trim().to_string())
+}
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+
+    #[test]
+    fn https_location_keeps_path_and_port() {
+        let head = "GET /login?next=/apps HTTP/1.1\r\nHost: 192.168.10.30:8899\r\n\r\n";
+        assert_eq!(
+            https_location(head, 8899),
+            "https://192.168.10.30:8899/login?next=/apps"
+        );
+    }
+
+    #[test]
+    fn https_location_handles_missing_port_and_ipv6() {
+        let head = "GET / HTTP/1.1\r\nHost: example.com\r\n\r\n";
+        assert_eq!(https_location(head, 8899), "https://example.com:8899/");
+
+        let head6 = "GET /a/b HTTP/1.1\r\nHost: [::1]:8899\r\n\r\n";
+        assert_eq!(https_location(head6, 8899), "https://[::1]:8899/a/b");
+
+        let head6_bare = "GET / HTTP/1.1\r\nHost: ::1\r\n\r\n";
+        assert_eq!(https_location(head6_bare, 8899), "https://::1:8899/");
+    }
+
+    #[test]
+    fn https_location_falls_back_without_host() {
+        assert_eq!(
+            https_location("GET / HTTP/1.1\r\n\r\n", 8899),
+            "https://127.0.0.1:8899/"
+        );
+    }
 }
 
 #[cfg(unix)]
