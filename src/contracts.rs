@@ -891,6 +891,8 @@ pub struct ProxyStatus {
     pub http_proxy: String,
     /// 脚本 applied 列表（最近一次 on 实际配置的模块，逗号分隔）
     pub applied: String,
+    /// 直连域名列表（这些域名不走代理）
+    pub bypass: Vec<String>,
     pub modules: Vec<ProxyModuleStatus>,
 }
 
@@ -905,6 +907,9 @@ pub struct ProxyToggleRequest {
     pub host: String,
     #[serde(default)]
     pub port: u16,
+    /// 直连域名列表（如 gitee.com、.aliyuncs.com），不走代理
+    #[serde(default)]
+    pub bypass: Vec<String>,
 }
 
 fn default_local_server() -> String {

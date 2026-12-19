@@ -28,6 +28,7 @@ DEFAULT_PORT="10808"             # v2rayN 混合监听端口
 STATE_DIR="$HOME/.proxy_state"           # 状态与备份目录
 CONF_HOST_FILE="$STATE_DIR/host"         # 记住的服务器地址
 CONF_PORT_FILE="$STATE_DIR/port"         # 记住的端口
+BYPASS_FILE="$STATE_DIR/bypass"          # 直连域名列表（逗号分隔，这些域名不走代理）
 ENV_FILE="$STATE_DIR/env.sh"             # 代理环境变量文件
 APPLIED_FILE="$STATE_DIR/applied"        # 本次已启用的模块列表
 BAK_DIR="$STATE_DIR/bak"                 # 原始配置备份
@@ -89,6 +90,13 @@ cur_port() {
   if [ -s "$CONF_PORT_FILE" ]; then cat "$CONF_PORT_FILE"; else printf '%s' "$DEFAULT_PORT"; fi
 }
 save_target() { printf '%s' "$1" > "$CONF_HOST_FILE"; printf '%s' "$2" > "$CONF_PORT_FILE"; }
+cur_bypass() { [ -s "$BYPASS_FILE" ] && cat "$BYPASS_FILE" || printf ''; }
+save_bypass() { printf '%s' "$1" > "$BYPASS_FILE"; }
+# 清理直连域名列表：按逗号拆分，去空白去空项，重新以逗号拼接
+normalize_bypass() {
+  printf '%s' "$1" | tr ',' '\n' | sed 's/^[[:space:]]*//; s/[[:space:]]*$//' \
+    | grep -v '^$' | paste -sd, - 2>/dev/null || printf ''
+}
 record()   { printf '%s\n' "$1" >> "$APPLIED_FILE"; }
 is_applied() { [ -f "$APPLIED_FILE" ] && grep -qxF "$1" "$APPLIED_FILE" 2>/dev/null; }
 backup() {  # $1=源文件 $2=备份名
@@ -104,11 +112,12 @@ note() { SUMMARY+=("$1|$2"); }
 
 # ======================= 模块：环境变量 =======================
 mod_env_on() {
-  local http_url="$1" socks_url="$2"
+  local http_url="$1" socks_url="$2" bypass="$3"
   local old_no_proxy="${no_proxy:-${NO_PROXY:-}}"
   [ -e "$BAK_DIR/no_proxy" ] || printf '%s' "$old_no_proxy" > "$BAK_DIR/no_proxy"
   local merged="$NO_PROXY_BASE"
   [ -n "$old_no_proxy" ] && merged="$merged,$old_no_proxy"
+  [ -n "$bypass" ] && merged="$merged,$bypass"
 
   cat > "$ENV_FILE" <<EOF
 # 由 proxy.sh 自动生成 —— 代理已开启（$3）
@@ -187,10 +196,23 @@ EOF
 # ======================= 模块：apt =======================
 mod_apt_on() {
   can_system || return 1
-  local url="$1"
+  local url="$1" bypass="$2"
+  # 直连域名走 DIRECT（apt 支持按主机覆盖代理）
+  local conf="Acquire::http::Proxy \"$url\";
+Acquire::https::Proxy \"$url\";"
+  if [ -n "$bypass" ]; then
+    local d
+    while IFS= read -r d; do
+      [ -n "$d" ] || continue
+      conf="$conf
+Acquire::http::Proxy::$d \"DIRECT\";
+Acquire::https::Proxy::$d \"DIRECT\";"
+    done <<EOF
+$(printf '%s' "$bypass" | tr ',' '\n')
+EOF
+  fi
   backup "$APT_FILE" apt.conf
-  root_write "$APT_FILE" "Acquire::http::Proxy \"$url\";
-Acquire::https::Proxy \"$url\";" || return 1
+  root_write "$APT_FILE" "$conf" || return 1
   return 0
 }
 mod_apt_off() { can_system || return 1; root_rm "$APT_FILE"; return 0; }
@@ -198,11 +220,26 @@ mod_apt_off() { can_system || return 1; root_rm "$APT_FILE"; return 0; }
 # ======================= 模块：git =======================
 mod_git_on() {
   command -v git >/dev/null 2>&1 || return 1
+  local bypass="$2"
   if [ ! -e "$BAK_DIR/git.proxy" ]; then
     git config --global --get http.proxy > "$BAK_DIR/git.proxy.tmp" 2>/dev/null
     mv -f "$BAK_DIR/git.proxy.tmp" "$BAK_DIR/git.proxy" 2>/dev/null
   fi
   git config --global http.proxy "$1" && git config --global https.proxy "$1"
+  # 直连域名：git 支持按 URL 覆盖，空值 = 该域名不走代理
+  if [ -n "$bypass" ]; then
+    if [ ! -s "$BAK_DIR/bypass_list" ]; then
+      printf '%s\n' "$(printf '%s' "$bypass" | tr ',' '\n')" > "$BAK_DIR/bypass_list"
+    fi
+    local d
+    while IFS= read -r d; do
+      [ -n "$d" ] || continue
+      git config --global "http.https://$d/.proxy" "" 2>/dev/null
+      git config --global "http.http://$d/.proxy" "" 2>/dev/null
+    done <<EOF
+$(printf '%s' "$bypass" | tr ',' '\n')
+EOF
+  fi
 }
 mod_git_off() {
   command -v git >/dev/null 2>&1 || return 1
@@ -210,6 +247,14 @@ mod_git_off() {
   [ -s "$BAK_DIR/git.proxy" ] && old="$(cat "$BAK_DIR/git.proxy")"
   git config --global --unset http.proxy 2>/dev/null
   git config --global --unset https.proxy 2>/dev/null
+  if [ -s "$BAK_DIR/bypass_list" ]; then
+    local d
+    while IFS= read -r d; do
+      [ -n "$d" ] || continue
+      git config --global --unset "http.https://$d/.proxy" 2>/dev/null
+      git config --global --unset "http.http://$d/.proxy" 2>/dev/null
+    done < "$BAK_DIR/bypass_list"
+  fi
   [ -n "$old" ] && git config --global http.proxy "$old" 2>/dev/null
   return 0
 }
@@ -241,17 +286,22 @@ mod_pip_off() {
 # ======================= 模块：npm =======================
 mod_npm_on() {
   command -v npm >/dev/null 2>&1 || return 1
+  local bypass="$2"
   if [ ! -e "$BAK_DIR/npm.http" ]; then
     npm config get proxy > "$BAK_DIR/npm.http" 2>/dev/null
     npm config get https-proxy > "$BAK_DIR/npm.https" 2>/dev/null
   fi
   npm config set proxy "$1" >/dev/null 2>&1
   npm config set https-proxy "$1" >/dev/null 2>&1
+  if [ -n "$bypass" ]; then
+    npm config set noproxy "$bypass" >/dev/null 2>&1
+  fi
 }
 mod_npm_off() {
   command -v npm >/dev/null 2>&1 || return 1
   npm config delete proxy >/dev/null 2>&1
   npm config delete https-proxy >/dev/null 2>&1
+  npm config delete noproxy >/dev/null 2>&1
   local v
   v="$(cat "$BAK_DIR/npm.http" 2>/dev/null)"
   [ -n "$v" ] && [ "$v" != "null" ] && npm config set proxy "$v" >/dev/null 2>&1
@@ -263,14 +313,16 @@ mod_npm_off() {
 # ======================= 模块：docker =======================
 mod_docker_on() {
   command -v docker >/dev/null 2>&1 || return 1
-  local http_url="$1" socks_url="$2"
+  local http_url="$1" socks_url="$2" bypass="$3"
   local cfg="$HOME/.docker/config.json"
+  local no_proxy_hosts="localhost,127.0.0.1"
+  [ -n "$bypass" ] && no_proxy_hosts="$no_proxy_hosts,$bypass"
   mkdir -p "$HOME/.docker" 2>/dev/null
   if command -v python3 >/dev/null 2>&1; then
     backup "$cfg" docker-config.json
-    python3 - "$cfg" "$http_url" "$socks_url" <<'PY' >/dev/null 2>&1
+    python3 - "$cfg" "$http_url" "$socks_url" "$no_proxy_hosts" <<'PY' >/dev/null 2>&1
 import json, os, sys
-p, http, socks = sys.argv[1], sys.argv[2], sys.argv[3]
+p, http, socks, noproxy = sys.argv[1], sys.argv[2], sys.argv[3], sys.argv[4]
 d = {}
 if os.path.exists(p) and os.path.getsize(p) > 0:
     try:
@@ -278,7 +330,7 @@ if os.path.exists(p) and os.path.getsize(p) > 0:
     except Exception:
         d = {}
 d.setdefault("proxies", {})["default"] = {
-    "httpProxy": http, "httpsProxy": http, "noProxy": "localhost,127.0.0.1"
+    "httpProxy": http, "httpsProxy": http, "noProxy": noproxy
 }
 json.dump(d, open(p, "w"), indent=2)
 PY
@@ -288,7 +340,7 @@ PY
     root_write "$DOCKER_DROPIN" "[Service]
 Environment=\"HTTP_PROXY=$http_url\"
 Environment=\"HTTPS_PROXY=$http_url\"
-Environment=\"NO_PROXY=localhost,127.0.0.1\"" || true
+Environment=\"NO_PROXY=$no_proxy_hosts\"" || true
     if command -v systemctl >/dev/null 2>&1; then
       $SUDO systemctl daemon-reload >/dev/null 2>&1
     fi
@@ -371,15 +423,17 @@ mod_gnome_off() {
 mod_systemenv_on() {
   can_system || return 1
   backup "$ENVIRONMENT_FILE" environment.bak
-  local url="$1"
+  local url="$1" bypass="$2"
+  local noproxy_line="$NO_PROXY_BASE"
+  [ -n "$bypass" ] && noproxy_line="$noproxy_line,$bypass"
   local body="http_proxy=$url
 https_proxy=$url
 all_proxy=$url
 HTTP_PROXY=$url
 HTTPS_PROXY=$url
 ALL_PROXY=$url
-no_proxy=$NO_PROXY_BASE
-NO_PROXY=$NO_PROXY_BASE"
+no_proxy=$noproxy_line
+NO_PROXY=$noproxy_line"
 
   local base=""
   if [ -f "$ENVIRONMENT_FILE" ]; then
@@ -464,28 +518,41 @@ do_on() {
 
   local http_url="http://$host:$port" socks_url="socks5://$host:$port" target="$host:$port"
   save_target "$host" "$port"
+
+  # 直连域名：KSHOP_PROXY_BYPASS 已设置时显式覆盖（含清空），否则沿用记住的列表
+  local bypass=""
+  if [ "${KSHOP_PROXY_BYPASS+x}" = "x" ]; then
+    bypass="$(normalize_bypass "$KSHOP_PROXY_BYPASS")"
+    save_bypass "$bypass"
+  else
+    bypass="$(normalize_bypass "$(cur_bypass)")"
+  fi
+
   : > "$APPLIED_FILE"
   SUMMARY=()
 
   msg ""
   msg "开启代理 → $http_url（同端口也支持 $socks_url）"
+  if [ -n "$bypass" ]; then
+    msg "直连域名（不走代理）→ $bypass"
+  fi
   line
 
   init_sudo >/dev/null 2>&1
 
-  mod_env_on "$http_url" "$socks_url" "$target" && { record env; note "环境变量" "已写入 ~/.proxy_state/env.sh，bash/zsh 自动加载"; } || note "环境变量" "失败"
+  mod_env_on "$http_url" "$socks_url" "$bypass" && { record env; note "环境变量" "已写入 ~/.proxy_state/env.sh（no_proxy 含直连域名），bash/zsh 自动加载"; } || note "环境变量" "失败"
 
-  mod_apt_on "$http_url" && { record apt; note "apt 装包" "已写 $APT_FILE"; } || note "apt 装包" "跳过（无 sudo 或无 apt）"
+  mod_apt_on "$http_url" "$bypass" && { record apt; note "apt 装包" "已写 $APT_FILE（直连域名 DIRECT）"; } || note "apt 装包" "跳过（无 sudo 或无 apt）"
 
-  mod_git_on "$http_url" && { record git; note "git" "http/https.proxy 已设置"; } || note "git" "跳过（未安装 git）"
+  mod_git_on "$http_url" "$bypass" && { record git; note "git" "http/https.proxy 已设置（直连域名按 URL 置空）"; } || note "git" "跳过（未安装 git）"
 
   mod_pip_on "$http_url" && { record pip; note "pip" "global.proxy 已设置"; } || note "pip" "跳过（未安装 pip）"
 
-  mod_npm_on "$http_url" && { record npm; note "npm" "proxy/https-proxy 已设置"; } || note "npm" "跳过（未安装 npm）"
+  mod_npm_on "$http_url" "$bypass" && { record npm; note "npm" "proxy/https-proxy/noproxy 已设置"; } || note "npm" "跳过（未安装 npm）"
 
-  if mod_docker_on "$http_url" "$socks_url"; then
+  if mod_docker_on "$http_url" "$socks_url" "$bypass"; then
     record docker
-    note "docker" "客户端 + daemon drop-in 已配置（重启 docker 后生效）"
+    note "docker" "客户端 + daemon drop-in 已配置（noProxy 含直连域名，重启 docker 后生效）"
   else
     note "docker" "跳过（未安装 docker）"
   fi
@@ -494,7 +561,7 @@ do_on() {
 
   mod_gnome_on "$host" "$port" && { record gnome; note "GNOME 桌面" "图形应用代理已设置"; } || note "GNOME 桌面" "跳过（无图形会话）"
 
-  mod_systemenv_on "$http_url" && { record systemenv; note "/etc/environment" "已写入（新登录会话生效）"; } || note "/etc/environment" "跳过（无 sudo）"
+  mod_systemenv_on "$http_url" "$bypass" && { record systemenv; note "/etc/environment" "已写入（no_proxy 含直连域名，新登录会话生效）"; } || note "/etc/environment" "跳过（无 sudo）"
 
   mod_proxychains_on "$host" "$port" && { record proxychains; note "proxychains" "socks5 已指向代理"; } || note "proxychains" "跳过（未安装 proxychains）"
 
@@ -710,16 +777,23 @@ do_json() {
     json_mod proxychains "proxychains" 0 "未配置"
   fi
 
-  local env_on=false env_detail="未初始化"
+  local env_on=false env_detail="未初始化" bypass_json=""
   if [ -s "$ENV_FILE" ] && grep -q "代理已开启" "$ENV_FILE" 2>/dev/null; then
     env_on=true
     env_detail="$(grep -m1 "^export http_proxy=" "$ENV_FILE" | sed "s/^export http_proxy='//;s/'$//")"
   fi
+  while IFS= read -r d; do
+    [ -n "$d" ] || continue
+    bypass_json="$bypass_json\"$(json_escape "$d")\","
+  done <<EOF
+$(printf '%s' "$(cur_bypass)" | tr ',' '\n')
+EOF
+  bypass_json="[${bypass_json%,}]"
 
-  printf '{"host":"%s","port":"%s","envOn":%s,"httpProxy":"%s","applied":"%s","modules":[%s]}\n' \
+  printf '{"host":"%s","port":"%s","envOn":%s,"httpProxy":"%s","applied":"%s","bypass":%s,"modules":[%s]}\n' \
     "$(json_escape "$host")" "$(json_escape "$port")" \
     "$env_on" "$(json_escape "$env_detail")" \
-    "$(json_escape "$applied")" "$JSON_MODULES"
+    "$(json_escape "$applied")" "$bypass_json" "$JSON_MODULES"
 }
 
 # ======================= 修改地址 =======================

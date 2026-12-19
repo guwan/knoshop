@@ -25,6 +25,22 @@ fn valid_host(host: &str) -> bool {
             .all(|c| c.is_ascii_alphanumeric() || matches!(c, '.' | '-' | '_'))
 }
 
+/// 校验直连域名：允许前导点（.aliyuncs.com），其余同主机规则。
+fn valid_bypass_domain(domain: &str) -> bool {
+    let d = domain.strip_prefix('.').unwrap_or(domain);
+    valid_host(d)
+}
+
+/// 归一化直连域名列表：去空白/空项/重复（保持顺序），返回清洗后的 Vec。
+fn normalize_bypass(raw: &[String]) -> Vec<String> {
+    let mut seen = std::collections::HashSet::new();
+    raw.iter()
+        .map(|s| s.trim().to_lowercase())
+        .filter(|s| !s.is_empty())
+        .filter(|s| seen.insert(s.clone()))
+        .collect()
+}
+
 /// 运行脚本 `json` 子命令采集状态（仅本机；需要 bash）。
 pub async fn status(ctx: &AppState) -> AppResult<ProxyStatus> {
     let dir = ctx
@@ -80,6 +96,7 @@ pub async fn toggle(
     }
     let mut host = req.host.trim().to_string();
     let mut port = req.port;
+    let bypass = normalize_bypass(&req.bypass);
     if action == "on" {
         if host.is_empty() || !valid_host(&host) {
             return Err(AppError::validation(
@@ -89,8 +106,15 @@ pub async fn toggle(
         if !(1..=65535).contains(&port) {
             return Err(AppError::validation("端口必须是 1..65535"));
         }
+        for domain in &bypass {
+            if !valid_bypass_domain(domain) {
+                return Err(AppError::validation(format!(
+                    "直连域名格式不合法：{domain}"
+                )));
+            }
+        }
     } else {
-        // off 时脚本自行读取记住的地址，host/port 可留空
+        // off 时脚本自行读取记住的地址，host/port/bypass 可留空
         host = String::new();
         port = 0;
     }
@@ -130,6 +154,7 @@ pub async fn toggle(
         "action": action,
         "host": host,
         "port": port,
+        "bypass": bypass,
         "serverId": server_id,
     })
     .to_string();
@@ -245,12 +270,25 @@ async fn execute_proxy_job(
         .unwrap_or_default()
         .to_string();
     let port = params.get("port").and_then(|v| v.as_u64()).unwrap_or(0);
+    let bypass: Vec<String> = params
+        .get("bypass")
+        .and_then(|v| v.as_array())
+        .map(|arr| {
+            arr.iter()
+                .filter_map(|v| v.as_str().map(str::to_string))
+                .collect()
+        })
+        .unwrap_or_default();
     let mut extra_env = HashMap::from([("KSHOP_PROXY_ACTION".to_string(), action.clone())]);
     if !host.is_empty() {
         extra_env.insert("KSHOP_PROXY_HOST".to_string(), host);
     }
     if port > 0 {
         extra_env.insert("KSHOP_PROXY_PORT".to_string(), port.to_string());
+    }
+    if action == "on" {
+        // 显式下发（含清空），脚本据此覆盖记住的直连域名列表
+        extra_env.insert("KSHOP_PROXY_BYPASS".to_string(), bypass.join(","));
     }
 
     let fingerprint = local_fingerprint();
@@ -409,10 +447,26 @@ mod tests {
     }
 
     #[test]
+    fn validates_and_normalizes_bypass() {
+        assert!(valid_bypass_domain("gitee.com"));
+        assert!(valid_bypass_domain(".aliyuncs.com"));
+        assert!(!valid_bypass_domain("http://gitee.com"));
+        assert!(!valid_bypass_domain("a b"));
+        let got = normalize_bypass(&[
+            " gitee.com ".into(),
+            ".ALIYUNCS.com".into(),
+            "gitee.com".into(),
+            String::new(),
+        ]);
+        assert_eq!(got, vec!["gitee.com", ".aliyuncs.com"]);
+    }
+
+    #[test]
     fn parses_script_json_output() {
-        let raw = r#"{"host":"","port":"10808","envOn":false,"httpProxy":"未初始化","applied":"","modules":[{"name":"env","label":"环境变量(bash/zsh)","configured":false,"detail":"未初始化"},{"name":"apt","label":"apt 装包","configured":true,"detail":"http://1.2.3.4:10808"}]}"#;
+        let raw = r#"{"host":"","port":"10808","envOn":false,"httpProxy":"未初始化","applied":"","bypass":["gitee.com",".aliyuncs.com"],"modules":[{"name":"env","label":"环境变量(bash/zsh)","configured":false,"detail":"未初始化"},{"name":"apt","label":"apt 装包","configured":true,"detail":"http://1.2.3.4:10808"}]}"#;
         let status: ProxyStatus = serde_json::from_str(raw).unwrap();
         assert!(!status.env_on);
+        assert_eq!(status.bypass, vec!["gitee.com", ".aliyuncs.com"]);
         assert_eq!(status.modules.len(), 2);
         assert!(status.modules[1].configured);
         assert_eq!(status.modules[1].label, "apt 装包");
