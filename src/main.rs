@@ -126,6 +126,13 @@ async fn serve(
     println!();
     println!("knoshop 已启动，控制台地址：");
     println!("  {console_url}");
+    if tls.is_some()
+        && ctx.config().server.tls_cert.trim().is_empty()
+        && ctx.config().server.tls_key.trim().is_empty()
+    {
+        println!("（内置 HTTPS 使用自动生成的自签证书：浏览器首次访问会提示不安全，");
+        println!("  点击「高级 → 继续访问」即可；如需明文 HTTP，可设置 security.allowRemoteWithoutTls=true）");
+    }
     println!();
     if ctx.config().dev {
         println!("（dev 模式：前端联调可用 pnpm dev，API 代理指向本端口）");
@@ -148,13 +155,22 @@ async fn serve(
 }
 
 /// 加载内置 TLS 配置：server.tlsCert/tlsKey 同时非空才启用；证书页签发的
-/// fullchain.pem/privkey.pem 可直接复用。
+/// fullchain.pem/privkey.pem 可直接复用。两者均未配置时，若监听非回环且
+/// 未显式 allowRemoteWithoutTls，自动生成自签证书启用 HTTPS（selfcert）。
 fn build_tls_acceptor(config: &AppConfig) -> error::AppResult<Option<tokio_rustls::TlsAcceptor>> {
     use rustls_pki_types::pem::PemObject;
-    let cert_path = config.server.tls_cert.trim();
-    let key_path = config.server.tls_key.trim();
+    let mut cert_path = config.server.tls_cert.trim().to_string();
+    let mut key_path = config.server.tls_key.trim().to_string();
     if cert_path.is_empty() && key_path.is_empty() {
-        return Ok(None);
+        let Some((cert, key)) = core::selfcert::ensure_self_signed(config)? else {
+            return Ok(None);
+        };
+        tracing::info!(
+            cert = %cert.display(),
+            "未配置 TLS 且监听非回环地址：已自动生成自签证书启用内置 HTTPS（浏览器首次访问需点击「继续访问」）"
+        );
+        cert_path = cert.display().to_string();
+        key_path = key.display().to_string();
     }
     if cert_path.is_empty() || key_path.is_empty() {
         return Err(AppError::validation(
@@ -162,11 +178,11 @@ fn build_tls_acceptor(config: &AppConfig) -> error::AppResult<Option<tokio_rustl
         ));
     }
     let certs: Vec<rustls_pki_types::CertificateDer> =
-        rustls_pki_types::CertificateDer::pem_file_iter(cert_path)
+        rustls_pki_types::CertificateDer::pem_file_iter(&cert_path)
             .map_err(|e| AppError::validation(format!("tlsCert 读取失败 {cert_path}: {e}")))?
             .collect::<Result<_, _>>()
             .map_err(|e| AppError::validation(format!("tlsCert 解析失败: {e}")))?;
-    let key = rustls_pki_types::PrivateKeyDer::from_pem_file(key_path)
+    let key = rustls_pki_types::PrivateKeyDer::from_pem_file(&key_path)
         .map_err(|e| AppError::validation(format!("tlsKey 读取失败 {key_path}: {e}")))?;
     let provider = Arc::new(rustls::crypto::ring::default_provider());
     let tls_config = rustls::ServerConfig::builder_with_provider(provider)

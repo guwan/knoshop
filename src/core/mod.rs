@@ -6,5 +6,6 @@ pub mod local_packs;
 pub mod repo_probe;
 pub mod resolver;
 pub mod runner;
+pub mod selfcert;
 pub mod ssh;
 pub mod ssl;
