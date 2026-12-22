@@ -545,12 +545,13 @@ fn fingerprint_for(state: &AppState, server_id: &str) -> AppResult<OsFingerprint
     if server_id == "local" {
         return Ok(local_fingerprint());
     }
-    state
+    let row = state
         .store
         .get_server(server_id)?
         .ok_or_else(|| AppError::not_found("server not found"))?;
-    state
-        .stored_fingerprint(server_id)
+    row.fingerprint
+        .as_deref()
+        .and_then(|raw| serde_json::from_str::<OsFingerprint>(raw).ok())
         .ok_or_else(|| AppError::validation("server has not been tested yet"))
 }
 
@@ -1296,8 +1297,33 @@ pub async fn get_settings(State(state): State<AppState>) -> Json<serde_json::Val
         "security": config.security,
         "notify": {
             "webhookUrl": config.notify.webhook_url,
-            "webhookKind": config.notify.webhook_kind
+            "webhookKind": config.notify.webhook_kind,
+            "jobEvents": config.notify.job_events,
+            "alertEvents": config.notify.alert_events,
+            "email": {
+                "smtpHost": config.notify.email.smtp_host,
+                "smtpPort": config.notify.email.smtp_port,
+                "smtpUser": config.notify.email.smtp_user,
+                "smtpPasswordConfigured": !config.notify.email.smtp_password.is_empty(),
+                "smtpSecurity": config.notify.email.smtp_security,
+                "from": config.notify.email.from,
+                "to": config.notify.email.to
+            },
+            "dingtalk": {
+                "webhookUrl": config.notify.dingtalk.webhook_url,
+                "secretConfigured": !config.notify.dingtalk.secret.is_empty()
+            },
+            "sms": {
+                "provider": config.notify.sms.provider,
+                "webhookUrl": config.notify.sms.webhook_url,
+                "accountSid": config.notify.sms.account_sid,
+                "authTokenConfigured": !config.notify.sms.auth_token.is_empty(),
+                "apiKeyConfigured": !config.notify.sms.api_key.is_empty(),
+                "from": config.notify.sms.from,
+                "to": config.notify.sms.to
+            }
         },
+        "monitor": config.monitor,
         "mirrors": {
             "gradle": config.mirrors.gradle,
             "javaRepo": config.mirrors.java_repo,
@@ -1316,11 +1342,61 @@ pub struct PatchSettingsBody {
     pub allow_remote_without_tls: Option<bool>,
     pub notify_webhook_url: Option<String>,
     pub notify_webhook_kind: Option<String>,
+    pub notify_job_events: Option<bool>,
+    pub notify_alert_events: Option<bool>,
+    pub notify_email_smtp_host: Option<String>,
+    pub notify_email_smtp_port: Option<u16>,
+    pub notify_email_smtp_user: Option<String>,
+    pub notify_email_smtp_password: Option<String>,
+    pub notify_email_smtp_password_clear: Option<bool>,
+    pub notify_email_smtp_security: Option<String>,
+    pub notify_email_from: Option<String>,
+    pub notify_email_to: Option<String>,
+    pub notify_dingtalk_webhook_url: Option<String>,
+    pub notify_dingtalk_secret: Option<String>,
+    pub notify_dingtalk_secret_clear: Option<bool>,
+    pub notify_sms_provider: Option<String>,
+    pub notify_sms_webhook_url: Option<String>,
+    pub notify_sms_account_sid: Option<String>,
+    pub notify_sms_auth_token: Option<String>,
+    pub notify_sms_api_key: Option<String>,
+    pub notify_sms_secrets_clear: Option<bool>,
+    pub notify_sms_from: Option<String>,
+    pub notify_sms_to: Option<String>,
+    pub monitor_enabled: Option<bool>,
+    pub monitor_interval_seconds: Option<u64>,
+    pub monitor_server_down: Option<bool>,
+    pub monitor_ssl_expiry_days: Option<i64>,
+    pub monitor_cpu_percent: Option<u64>,
+    pub monitor_mem_percent: Option<u64>,
+    pub monitor_disk_percent: Option<u64>,
+    pub monitor_cooldown_seconds: Option<u64>,
     pub scripts_base_url: Option<String>,
     pub scripts_ref: Option<String>,
     pub gradle_mirror: Option<String>,
     pub java_repo_mirror: Option<String>,
     pub npm_registry_mirror: Option<String>,
+}
+
+/// 密钥字段：留空表示保留原值，显式 *_clear=true 才清空，避免 GET/PATCH 往返泄露密钥。
+fn update_secret(value: Option<String>, clear: bool, current: &mut String) {
+    if clear {
+        current.clear();
+    } else if let Some(value) = value {
+        let value = value.trim();
+        if !value.is_empty() {
+            *current = value.to_string();
+        }
+    }
+}
+
+fn validate_range(value: u64, min: u64, max: u64, name: &str) -> AppResult<()> {
+    if value < min || value > max {
+        return Err(AppError::validation(format!(
+            "{name} 必须在 {min}..={max} 之间"
+        )));
+    }
+    Ok(())
 }
 
 pub async fn patch_settings(
@@ -1352,13 +1428,147 @@ pub async fn patch_settings(
     }
     if let Some(kind) = &body.notify_webhook_kind {
         let kind = kind.trim().to_string();
-        if !matches!(kind.as_str(), "" | "raw" | "wecom" | "dingtalk" | "feishu") {
+        if !matches!(
+            kind.as_str(),
+            "" | "raw"
+                | "wecom"
+                | "dingtalk"
+                | "feishu"
+                | "slack"
+                | "discord"
+                | "telegram"
+                | "ntfy"
+                | "pushover"
+        ) {
             return Err(AppError::validation(
-                "webhookKind must be raw, wecom, dingtalk or feishu",
+                "webhookKind 必须是 raw、wecom、dingtalk、feishu、slack、discord、telegram、ntfy 或 pushover",
             ));
         }
         config.notify.webhook_kind = if kind.is_empty() { "raw".into() } else { kind };
     }
+    if let Some(enabled) = body.notify_job_events {
+        config.notify.job_events = enabled;
+    }
+    if let Some(enabled) = body.notify_alert_events {
+        config.notify.alert_events = enabled;
+    }
+
+    // 邮件（SMTP）
+    if let Some(host) = &body.notify_email_smtp_host {
+        config.notify.email.smtp_host = host.trim().to_string();
+    }
+    if let Some(port) = body.notify_email_smtp_port {
+        validate_range(port as u64, 1, 65535, "smtpPort")?;
+        config.notify.email.smtp_port = port;
+    }
+    if let Some(user) = &body.notify_email_smtp_user {
+        config.notify.email.smtp_user = user.trim().to_string();
+    }
+    update_secret(
+        body.notify_email_smtp_password,
+        body.notify_email_smtp_password_clear.unwrap_or(false),
+        &mut config.notify.email.smtp_password,
+    );
+    if let Some(security) = &body.notify_email_smtp_security {
+        let security = security.trim().to_ascii_lowercase();
+        if !matches!(security.as_str(), "" | "none" | "starttls" | "tls") {
+            return Err(AppError::validation(
+                "smtpSecurity 必须是 none、starttls 或 tls",
+            ));
+        }
+        config.notify.email.smtp_security = if security.is_empty() {
+            "starttls".into()
+        } else {
+            security
+        };
+    }
+    if let Some(from) = &body.notify_email_from {
+        config.notify.email.from = from.trim().to_string();
+    }
+    if let Some(to) = &body.notify_email_to {
+        config.notify.email.to = to.trim().to_string();
+    }
+
+    // 钉钉机器人
+    if let Some(url) = &body.notify_dingtalk_webhook_url {
+        config.notify.dingtalk.webhook_url = url.trim().to_string();
+    }
+    update_secret(
+        body.notify_dingtalk_secret,
+        body.notify_dingtalk_secret_clear.unwrap_or(false),
+        &mut config.notify.dingtalk.secret,
+    );
+
+    // 短信（Twilio / 自定义网关）
+    if let Some(provider) = &body.notify_sms_provider {
+        let provider = provider.trim().to_ascii_lowercase();
+        if !matches!(provider.as_str(), "" | "twilio" | "webhook") {
+            return Err(AppError::validation("smsProvider 必须是 twilio 或 webhook"));
+        }
+        config.notify.sms.provider = if provider.is_empty() {
+            "webhook".into()
+        } else {
+            provider
+        };
+    }
+    if let Some(url) = &body.notify_sms_webhook_url {
+        config.notify.sms.webhook_url = url.trim().to_string();
+    }
+    if let Some(sid) = &body.notify_sms_account_sid {
+        config.notify.sms.account_sid = sid.trim().to_string();
+    }
+    let clear_sms = body.notify_sms_secrets_clear.unwrap_or(false);
+    update_secret(
+        body.notify_sms_auth_token,
+        clear_sms,
+        &mut config.notify.sms.auth_token,
+    );
+    update_secret(
+        body.notify_sms_api_key,
+        clear_sms,
+        &mut config.notify.sms.api_key,
+    );
+    if let Some(from) = &body.notify_sms_from {
+        config.notify.sms.from = from.trim().to_string();
+    }
+    if let Some(to) = &body.notify_sms_to {
+        config.notify.sms.to = to.trim().to_string();
+    }
+
+    // 监控规则
+    if let Some(enabled) = body.monitor_enabled {
+        config.monitor.enabled = enabled;
+    }
+    if let Some(seconds) = body.monitor_interval_seconds {
+        validate_range(seconds, 30, 86_400, "monitorIntervalSeconds")?;
+        config.monitor.interval_seconds = seconds;
+    }
+    if let Some(enabled) = body.monitor_server_down {
+        config.monitor.server_down = enabled;
+    }
+    if let Some(days) = body.monitor_ssl_expiry_days {
+        if !(1..=3650).contains(&days) {
+            return Err(AppError::validation("sslExpiryDays 必须在 1..=3650 之间"));
+        }
+        config.monitor.ssl_expiry_days = days;
+    }
+    if let Some(value) = body.monitor_cpu_percent {
+        validate_range(value, 1, 100, "cpuPercent")?;
+        config.monitor.cpu_percent = value;
+    }
+    if let Some(value) = body.monitor_mem_percent {
+        validate_range(value, 1, 100, "memPercent")?;
+        config.monitor.mem_percent = value;
+    }
+    if let Some(value) = body.monitor_disk_percent {
+        validate_range(value, 1, 100, "diskPercent")?;
+        config.monitor.disk_percent = value;
+    }
+    if let Some(value) = body.monitor_cooldown_seconds {
+        validate_range(value, 0, 86_400, "cooldownSeconds")?;
+        config.monitor.cooldown_seconds = value;
+    }
+
     if let Some(url) = &body.scripts_base_url {
         let url = url.trim().trim_end_matches('/').to_string();
         if !url.is_empty() && reqwest::Url::parse(&url).is_err() {
@@ -1899,4 +2109,75 @@ pub async fn proxy_check(
 ) -> AppResult<Json<serde_json::Value>> {
     require_user(&user)?;
     Ok(Json(proxy::check(body.host.trim(), body.port).await?))
+}
+
+// ---------- 通知与监控 ----------
+
+#[derive(Deserialize)]
+#[serde(rename_all = "camelCase")]
+pub struct NotifyTestBody {
+    pub channel: String,
+}
+
+/// 手动发送一条测试通知，失败时返回具体原因（后台派发仅记日志）。
+pub async fn notify_test(
+    State(state): State<AppState>,
+    Extension(user): Extension<Option<CurrentUser>>,
+    Json(body): Json<NotifyTestBody>,
+) -> AppResult<Json<serde_json::Value>> {
+    let actor = require_user(&user)?;
+    let result = crate::core::notify::test_channel(state.config(), &body.channel).await?;
+    state.store.audit(
+        &actor.username,
+        "test-notify",
+        "settings",
+        Some(&body.channel),
+    )?;
+    Ok(Json(result))
+}
+
+/// 监控面板：规则、当前告警与最近历史。
+pub async fn monitor_status(
+    State(state): State<AppState>,
+    Query(query): Query<HashMap<String, String>>,
+) -> AppResult<Json<serde_json::Value>> {
+    let limit = query
+        .get("limit")
+        .and_then(|value| value.parse::<usize>().ok())
+        .unwrap_or(50)
+        .min(200);
+    Ok(Json(crate::core::monitor::status_payload(&state, limit)?))
+}
+
+/// 立即执行一次完整检查（服务器/SSL/资源），用于验证阈值与通知配置。
+pub async fn monitor_check(
+    State(state): State<AppState>,
+    Extension(user): Extension<Option<CurrentUser>>,
+) -> AppResult<Json<crate::core::monitor::MonitorSummary>> {
+    let actor = require_user(&user)?;
+    let summary = crate::core::monitor::run_checks(&state).await?;
+    state
+        .store
+        .audit(&actor.username, "monitor-check", "monitor", None)?;
+    Ok(Json(summary))
+}
+
+pub async fn monitor_alerts(State(state): State<AppState>) -> AppResult<Json<serde_json::Value>> {
+    Ok(Json(
+        serde_json::json!({ "alerts": state.store.list_alerts()? }),
+    ))
+}
+
+pub async fn monitor_history(
+    State(state): State<AppState>,
+    Query(query): Query<HashMap<String, String>>,
+) -> AppResult<Json<serde_json::Value>> {
+    let limit = query
+        .get("limit")
+        .and_then(|value| value.parse::<usize>().ok())
+        .unwrap_or(50)
+        .min(200);
+    Ok(Json(serde_json::json!({
+        "history": state.store.list_alert_history(limit)?
+    })))
 }

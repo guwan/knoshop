@@ -131,7 +131,64 @@ CREATE TABLE IF NOT EXISTS git_credential (
   username TEXT NOT NULL DEFAULT '', token_enc TEXT NOT NULL,
   created_at TEXT NOT NULL, updated_at TEXT NOT NULL
 );
+-- 监控告警状态与历史：key 唯一用于冷却去重，history 保留每次触发/恢复记录。
+CREATE TABLE IF NOT EXISTS alert_event (
+  key TEXT PRIMARY KEY,
+  kind TEXT NOT NULL,
+  server_id TEXT NOT NULL DEFAULT '',
+  title TEXT NOT NULL,
+  message TEXT NOT NULL,
+  severity TEXT NOT NULL DEFAULT 'warning',
+  status TEXT NOT NULL DEFAULT 'firing',
+  first_seen_at TEXT NOT NULL,
+  last_seen_at TEXT NOT NULL,
+  last_notified_at TEXT NOT NULL DEFAULT '',
+  resolved_at TEXT NOT NULL DEFAULT ''
+);
+CREATE INDEX IF NOT EXISTS idx_alert_event_status ON alert_event (status, last_seen_at);
+CREATE TABLE IF NOT EXISTS alert_history (
+  id TEXT PRIMARY KEY,
+  alert_key TEXT NOT NULL,
+  kind TEXT NOT NULL,
+  server_id TEXT NOT NULL DEFAULT '',
+  title TEXT NOT NULL,
+  message TEXT NOT NULL,
+  severity TEXT NOT NULL,
+  status TEXT NOT NULL,
+  created_at TEXT NOT NULL
+);
+CREATE INDEX IF NOT EXISTS idx_alert_history_created ON alert_history (created_at DESC);
 "#;
+
+#[derive(Debug, Clone, serde::Serialize, serde::Deserialize)]
+#[serde(rename_all = "camelCase")]
+pub struct AlertEvent {
+    pub key: String,
+    pub kind: String,
+    pub server_id: String,
+    pub title: String,
+    pub message: String,
+    pub severity: String,
+    pub status: String,
+    pub first_seen_at: String,
+    pub last_seen_at: String,
+    pub last_notified_at: String,
+    pub resolved_at: String,
+}
+
+#[derive(Debug, Clone, serde::Serialize, serde::Deserialize)]
+#[serde(rename_all = "camelCase")]
+pub struct AlertHistory {
+    pub id: String,
+    pub alert_key: String,
+    pub kind: String,
+    pub server_id: String,
+    pub title: String,
+    pub message: String,
+    pub severity: String,
+    pub status: String,
+    pub created_at: String,
+}
 
 pub struct UserRow {
     pub id: String,
@@ -1882,6 +1939,113 @@ fn self_job_info(conn: &Connection, row: JobRow) -> rusqlite::Result<JobInfo> {
 
 pub fn now_iso() -> String {
     chrono::Utc::now().to_rfc3339()
+}
+
+// ---------- 监控告警 ----------
+
+impl Store {
+    pub fn get_alert(&self, key: &str) -> AppResult<Option<AlertEvent>> {
+        let conn = self.conn.lock().unwrap();
+        Ok(conn
+            .query_row(
+                "SELECT * FROM alert_event WHERE key = ?1",
+                params![key],
+                map_alert_event,
+            )
+            .optional()?)
+    }
+
+    pub fn list_alerts(&self) -> AppResult<Vec<AlertEvent>> {
+        let conn = self.conn.lock().unwrap();
+        let mut stmt = conn.prepare(
+            "SELECT * FROM alert_event ORDER BY CASE WHEN status='firing' THEN 0 ELSE 1 END, last_seen_at DESC",
+        )?;
+        let rows = stmt
+            .query_map([], map_alert_event)?
+            .collect::<Result<Vec<_>, _>>()?;
+        Ok(rows)
+    }
+
+    pub fn list_alert_history(&self, limit: usize) -> AppResult<Vec<AlertHistory>> {
+        let conn = self.conn.lock().unwrap();
+        let mut stmt = conn
+            .prepare("SELECT * FROM alert_history ORDER BY created_at DESC, rowid DESC LIMIT ?1")?;
+        let rows = stmt
+            .query_map(params![limit as i64], map_alert_history)?
+            .collect::<Result<Vec<_>, _>>()?;
+        Ok(rows)
+    }
+
+    pub fn upsert_alert(&self, event: &AlertEvent) -> AppResult<()> {
+        let conn = self.conn.lock().unwrap();
+        conn.execute(
+            "INSERT INTO alert_event (key, kind, server_id, title, message, severity, status, first_seen_at, last_seen_at, last_notified_at, resolved_at)
+             VALUES (?1, ?2, ?3, ?4, ?5, ?6, ?7, ?8, ?9, ?10, ?11)
+             ON CONFLICT(key) DO UPDATE SET
+               kind=excluded.kind, server_id=excluded.server_id, title=excluded.title,
+               message=excluded.message, severity=excluded.severity, status=excluded.status,
+               first_seen_at=excluded.first_seen_at, last_seen_at=excluded.last_seen_at,
+               last_notified_at=excluded.last_notified_at, resolved_at=excluded.resolved_at",
+            params![
+                event.key, event.kind, event.server_id, event.title, event.message,
+                event.severity, event.status, event.first_seen_at, event.last_seen_at,
+                event.last_notified_at, event.resolved_at
+            ],
+        )?;
+        Ok(())
+    }
+
+    pub fn insert_alert_history(&self, entry: &AlertHistory) -> AppResult<()> {
+        let conn = self.conn.lock().unwrap();
+        conn.execute(
+            "INSERT INTO alert_history (id, alert_key, kind, server_id, title, message, severity, status, created_at)
+             VALUES (?1, ?2, ?3, ?4, ?5, ?6, ?7, ?8, ?9)",
+            params![
+                entry.id, entry.alert_key, entry.kind, entry.server_id, entry.title,
+                entry.message, entry.severity, entry.status, entry.created_at
+            ],
+        )?;
+        Ok(())
+    }
+
+    pub fn prune_alert_history(&self, keep: usize) -> AppResult<()> {
+        let conn = self.conn.lock().unwrap();
+        conn.execute(
+            "DELETE FROM alert_history WHERE rowid NOT IN (SELECT rowid FROM alert_history ORDER BY rowid DESC LIMIT ?1)",
+            params![keep as i64],
+        )?;
+        Ok(())
+    }
+}
+
+fn map_alert_event(row: &Row<'_>) -> rusqlite::Result<AlertEvent> {
+    Ok(AlertEvent {
+        key: row.get("key")?,
+        kind: row.get("kind")?,
+        server_id: row.get("server_id")?,
+        title: row.get("title")?,
+        message: row.get("message")?,
+        severity: row.get("severity")?,
+        status: row.get("status")?,
+        first_seen_at: row.get("first_seen_at")?,
+        last_seen_at: row.get("last_seen_at")?,
+        last_notified_at: row.get("last_notified_at")?,
+        resolved_at: row.get("resolved_at")?,
+    })
+}
+
+fn map_alert_history(row: &Row<'_>) -> rusqlite::Result<AlertHistory> {
+    Ok(AlertHistory {
+        id: row.get("id")?,
+        alert_key: row.get("alert_key")?,
+        kind: row.get("kind")?,
+        server_id: row.get("server_id")?,
+        title: row.get("title")?,
+        message: row.get("message")?,
+        severity: row.get("severity")?,
+        status: row.get("status")?,
+        created_at: row.get("created_at")?,
+    })
 }
 
 #[cfg(test)]

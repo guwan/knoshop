@@ -63,14 +63,120 @@ pub struct SecurityConfig {
     pub allow_remote_without_tls: bool,
 }
 
-/// 作业终态 Webhook 通知：kind = raw | wecom | dingtalk | feishu。
+/// 邮件通知（SMTP）：smtpSecurity = none | starttls | tls。
 #[derive(Debug, Clone, Serialize, Deserialize, Default)]
+#[serde(default)]
+pub struct EmailNotifyConfig {
+    #[serde(rename = "smtpHost")]
+    pub smtp_host: String,
+    #[serde(rename = "smtpPort")]
+    pub smtp_port: u16,
+    #[serde(rename = "smtpUser")]
+    pub smtp_user: String,
+    #[serde(rename = "smtpPassword")]
+    pub smtp_password: String,
+    #[serde(rename = "smtpSecurity")]
+    pub smtp_security: String,
+    #[serde(rename = "from")]
+    pub from: String,
+    #[serde(rename = "to")]
+    pub to: String,
+}
+
+/// 钉钉群机器人：配置 secret 时按加签规范生成 timestamp + sign。
+#[derive(Debug, Clone, Serialize, Deserialize, Default)]
+#[serde(default)]
+pub struct DingtalkNotifyConfig {
+    #[serde(rename = "webhookUrl")]
+    pub webhook_url: String,
+    pub secret: String,
+}
+
+/// 短信通知：twilio = Twilio REST API；webhook = 自定义短信网关（POST JSON）。
+#[derive(Debug, Clone, Serialize, Deserialize, Default)]
+#[serde(default)]
+pub struct SmsNotifyConfig {
+    pub provider: String,
+    #[serde(rename = "webhookUrl")]
+    pub webhook_url: String,
+    #[serde(rename = "accountSid")]
+    pub account_sid: String,
+    #[serde(rename = "authToken")]
+    pub auth_token: String,
+    #[serde(rename = "apiKey")]
+    pub api_key: String,
+    #[serde(rename = "from")]
+    pub from: String,
+    #[serde(rename = "to")]
+    pub to: String,
+}
+
+/// 通知渠道：通用 Webhook（raw/wecom/dingtalk/feishu/slack/telegram/discord/ntfy/pushover）
+/// + 邮件 SMTP + 钉钉机器人 + 短信。密钥只允许写入，GET /api/settings 不回显。
+#[derive(Debug, Clone, Serialize, Deserialize)]
 #[serde(default)]
 pub struct NotifyConfig {
     #[serde(rename = "webhookUrl")]
     pub webhook_url: String,
     #[serde(rename = "webhookKind")]
     pub webhook_kind: String,
+    #[serde(rename = "jobEvents")]
+    pub job_events: bool,
+    #[serde(rename = "alertEvents")]
+    pub alert_events: bool,
+    pub email: EmailNotifyConfig,
+    pub dingtalk: DingtalkNotifyConfig,
+    pub sms: SmsNotifyConfig,
+}
+
+impl Default for NotifyConfig {
+    fn default() -> Self {
+        Self {
+            webhook_url: String::new(),
+            webhook_kind: "raw".into(),
+            job_events: true,
+            alert_events: true,
+            email: EmailNotifyConfig::default(),
+            dingtalk: DingtalkNotifyConfig::default(),
+            sms: SmsNotifyConfig::default(),
+        }
+    }
+}
+
+/// 后台监控阈值与冷却策略。
+#[derive(Debug, Clone, Serialize, Deserialize)]
+#[serde(default)]
+pub struct MonitorConfig {
+    pub enabled: bool,
+    #[serde(rename = "intervalSeconds")]
+    pub interval_seconds: u64,
+    #[serde(rename = "serverDown")]
+    pub server_down: bool,
+    #[serde(rename = "sslExpiryDays")]
+    pub ssl_expiry_days: i64,
+    #[serde(rename = "cpuPercent")]
+    pub cpu_percent: u64,
+    #[serde(rename = "memPercent")]
+    pub mem_percent: u64,
+    #[serde(rename = "diskPercent")]
+    pub disk_percent: u64,
+    #[serde(rename = "cooldownSeconds")]
+    pub cooldown_seconds: u64,
+}
+
+impl Default for MonitorConfig {
+    fn default() -> Self {
+        Self {
+            enabled: true,
+            interval_seconds: 300,
+            server_down: true,
+            ssl_expiry_days: 30,
+            cpu_percent: 85,
+            mem_percent: 90,
+            disk_percent: 90,
+            cooldown_seconds: 3600,
+        }
+    }
 }
 
 /// 部署镜像源全局默认：创建部署应用未显式指定时回退到这里。
@@ -95,6 +201,7 @@ pub struct AppConfig {
     pub storage: StorageConfig,
     pub security: SecurityConfig,
     pub notify: NotifyConfig,
+    pub monitor: MonitorConfig,
     pub mirrors: MirrorsConfig,
     #[serde(skip)]
     pub dev: bool,
@@ -132,10 +239,8 @@ pub fn defaults() -> AppConfig {
             login_rate_limit: "10/5m".into(),
             allow_remote_without_tls: false,
         },
-        notify: NotifyConfig {
-            webhook_url: String::new(),
-            webhook_kind: "raw".into(),
-        },
+        notify: NotifyConfig::default(),
+        monitor: MonitorConfig::default(),
         mirrors: MirrorsConfig {
             gradle: "official".into(),
             java_repo: "official".into(),
@@ -313,6 +418,77 @@ fn merge(base: AppConfig, over: AppConfig) -> AppConfig {
             } else {
                 over.notify.webhook_kind
             },
+            job_events: over.notify.job_events,
+            alert_events: over.notify.alert_events,
+            email: EmailNotifyConfig {
+                smtp_host: pick(over.notify.email.smtp_host, base.notify.email.smtp_host),
+                smtp_port: if over.notify.email.smtp_port == 0 {
+                    base.notify.email.smtp_port
+                } else {
+                    over.notify.email.smtp_port
+                },
+                smtp_user: pick(over.notify.email.smtp_user, base.notify.email.smtp_user),
+                smtp_password: pick(
+                    over.notify.email.smtp_password,
+                    base.notify.email.smtp_password,
+                ),
+                smtp_security: pick(
+                    over.notify.email.smtp_security,
+                    base.notify.email.smtp_security,
+                ),
+                from: pick(over.notify.email.from, base.notify.email.from),
+                to: pick(over.notify.email.to, base.notify.email.to),
+            },
+            dingtalk: DingtalkNotifyConfig {
+                webhook_url: pick(
+                    over.notify.dingtalk.webhook_url,
+                    base.notify.dingtalk.webhook_url,
+                ),
+                secret: pick(over.notify.dingtalk.secret, base.notify.dingtalk.secret),
+            },
+            sms: SmsNotifyConfig {
+                provider: pick(over.notify.sms.provider, base.notify.sms.provider),
+                webhook_url: pick(over.notify.sms.webhook_url, base.notify.sms.webhook_url),
+                account_sid: pick(over.notify.sms.account_sid, base.notify.sms.account_sid),
+                auth_token: pick(over.notify.sms.auth_token, base.notify.sms.auth_token),
+                api_key: pick(over.notify.sms.api_key, base.notify.sms.api_key),
+                from: pick(over.notify.sms.from, base.notify.sms.from),
+                to: pick(over.notify.sms.to, base.notify.sms.to),
+            },
+        },
+        monitor: MonitorConfig {
+            enabled: over.monitor.enabled,
+            interval_seconds: if over.monitor.interval_seconds == 0 {
+                base.monitor.interval_seconds
+            } else {
+                over.monitor.interval_seconds
+            },
+            server_down: over.monitor.server_down,
+            ssl_expiry_days: if over.monitor.ssl_expiry_days == 0 {
+                base.monitor.ssl_expiry_days
+            } else {
+                over.monitor.ssl_expiry_days
+            },
+            cpu_percent: if over.monitor.cpu_percent == 0 {
+                base.monitor.cpu_percent
+            } else {
+                over.monitor.cpu_percent
+            },
+            mem_percent: if over.monitor.mem_percent == 0 {
+                base.monitor.mem_percent
+            } else {
+                over.monitor.mem_percent
+            },
+            disk_percent: if over.monitor.disk_percent == 0 {
+                base.monitor.disk_percent
+            } else {
+                over.monitor.disk_percent
+            },
+            cooldown_seconds: if over.monitor.cooldown_seconds == 0 {
+                base.monitor.cooldown_seconds
+            } else {
+                over.monitor.cooldown_seconds
+            },
         },
         mirrors: MirrorsConfig {
             gradle: if over.mirrors.gradle.is_empty() {
@@ -332,6 +508,14 @@ fn merge(base: AppConfig, over: AppConfig) -> AppConfig {
             },
         },
         dev: over.dev || base.dev,
+    }
+}
+
+fn pick(over: String, base: String) -> String {
+    if over.is_empty() {
+        base
+    } else {
+        over
     }
 }
 

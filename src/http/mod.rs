@@ -304,6 +304,12 @@ pub fn build_router(state: AppState) -> Router {
             "/api/settings/mirrors/apply-all",
             post(routes::apply_mirrors_all),
         )
+        .route("/api/settings/notify/test", post(routes::notify_test))
+        // 监控告警
+        .route("/api/monitor/status", get(routes::monitor_status))
+        .route("/api/monitor/check", post(routes::monitor_check))
+        .route("/api/monitor/alerts", get(routes::monitor_alerts))
+        .route("/api/monitor/history", get(routes::monitor_history))
         .fallback(move |req: Request| {
             let assets_dir = assets_dir.clone();
             async move { serve_static(assets_dir, req.uri().path()).await }

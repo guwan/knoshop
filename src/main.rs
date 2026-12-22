@@ -102,6 +102,8 @@ async fn serve(
     let app = http::build_router(ctx.clone());
     // SSL 证书到期检测与自动续期后台任务
     tokio::spawn(core::ssl::auto_renew_loop(ctx.clone()));
+    // 服务器在线 / SSL 到期 / 资源阈值监控与通知
+    tokio::spawn(core::monitor::monitor_loop(ctx.clone()));
     let listener = tokio::net::TcpListener::bind((host.as_str(), port))
         .await
         .map_err(|e| AppError::internal(format!("bind {host}:{port} failed: {e}")))?;

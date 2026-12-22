@@ -222,12 +222,92 @@ export interface SystemInfo extends OsFingerprint {
   uptimeSeconds: number;
 }
 
+export type NotifyWebhookKind =
+  | 'raw' | 'wecom' | 'dingtalk' | 'feishu'
+  | 'slack' | 'discord' | 'telegram' | 'ntfy' | 'pushover';
+
+/** 通知配置视图：密钥只回传是否已配置，绝不回显明文。 */
+export interface NotifySettingsView {
+  webhookUrl: string;
+  webhookKind: NotifyWebhookKind;
+  jobEvents: boolean;
+  alertEvents: boolean;
+  email: {
+    smtpHost: string;
+    smtpPort: number;
+    smtpUser: string;
+    smtpPasswordConfigured: boolean;
+    smtpSecurity: 'none' | 'starttls' | 'tls' | '';
+    from: string;
+    to: string;
+  };
+  dingtalk: { webhookUrl: string; secretConfigured: boolean };
+  sms: {
+    provider: 'twilio' | 'webhook' | '';
+    webhookUrl: string;
+    accountSid: string;
+    authTokenConfigured: boolean;
+    apiKeyConfigured: boolean;
+    from: string;
+    to: string;
+  };
+}
+
+export interface MonitorRules {
+  enabled: boolean;
+  intervalSeconds: number;
+  serverDown: boolean;
+  sslExpiryDays: number;
+  cpuPercent: number;
+  memPercent: number;
+  diskPercent: number;
+  cooldownSeconds: number;
+}
+
+export interface AlertEvent {
+  key: string;
+  kind: string;
+  serverId: string;
+  title: string;
+  message: string;
+  severity: 'critical' | 'warning' | 'info' | string;
+  status: 'firing' | 'resolved';
+  firstSeenAt: string;
+  lastSeenAt: string;
+  lastNotifiedAt: string;
+  resolvedAt: string;
+}
+
+export interface AlertHistory {
+  id: string;
+  alertKey: string;
+  kind: string;
+  serverId: string;
+  title: string;
+  message: string;
+  severity: string;
+  status: 'firing' | 'resolved';
+  createdAt: string;
+}
+
+export interface MonitorSummary {
+  serversChecked: number;
+  serversOnline: number;
+  certsChecked: number;
+  resourceChecks: number;
+  alertsFiring: number;
+  alertsStarted: number;
+  alertsResolved: number;
+}
+
 export interface AppSettings {
   server: { host: string; port: number; publicUrl: string };
   catalog: { baseUrl: string; timeoutMs: number; cacheTtlSeconds: number; offlineFallback: boolean };
   scripts: { baseUrl: string; ref: string; verifySha256: boolean };
   security: { sessionTtlHours: number; loginRateLimit: string; allowRemoteWithoutTls: boolean };
-  notify: { webhookUrl: string; webhookKind: string };
+  notify: NotifySettingsView;
+  monitor: MonitorRules;
+  mirrors?: { gradle: MirrorChoice; javaRepo: MirrorChoice; npmRegistry: MirrorChoice };
 }
 
 // ---------- 应用部署（backend = Java，kotlin = Kotlin/JVM，frontend = Node 静态站点） ----------

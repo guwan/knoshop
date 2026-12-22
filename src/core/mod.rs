@@ -3,6 +3,8 @@ pub mod deploy;
 pub mod fetcher;
 pub mod job;
 pub mod local_packs;
+pub mod monitor;
+pub mod notify;
 pub mod proxy;
 pub mod repo_probe;
 pub mod resolver;

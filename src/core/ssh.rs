@@ -229,6 +229,53 @@ fn normalize(arch: &str) -> &'static str {
     }
 }
 
+/// 远程资源探测：上传组件脚本到临时目录，运行 system/probe 后清理，返回 ::knoshop:result: JSON。
+pub async fn probe_overview(
+    row: &ServerRow,
+    secret_box: &SecretBox,
+    script_content: &str,
+) -> AppResult<String> {
+    let secret = load_secret(row, secret_box)?;
+    let (mut handle, _fp) = connect(row, secret.as_deref()).await?;
+    let remote_dir = format!("/tmp/knoshop-probe-{}", uuid::Uuid::now_v7());
+    let upload = async {
+        let channel = handle.channel_open_session().await?;
+        let sftp = russh_sftp::client::SftpSession::new(channel.into_stream()).await?;
+        sftp.create_dir(&remote_dir).await.ok();
+        write_remote(
+            &sftp,
+            &format!("{remote_dir}/component.sh"),
+            script_content.as_bytes(),
+        )
+        .await?;
+        Ok::<(), crate::error::AppError>(())
+    }
+    .await;
+    let result = match upload {
+        Ok(()) => {
+            let command = format!(
+                "KSHOP_COMPONENT_KEY=system KSHOP_COMPONENT_ACTION=probe KSHOP_PARAM_SHELL=bash sh {remote_dir}/component.sh; rc=$?; rm -rf {remote_dir}; exit $rc"
+            );
+            exec_once(&mut handle, &command).await
+        }
+        Err(error) => Err(error),
+    };
+    let _ = handle
+        .disconnect(russh::Disconnect::ByApplication, "done", "english")
+        .await;
+    let (stdout, _stderr, code) = result?;
+    if code != 0 {
+        return Err(crate::error::AppError::internal(format!(
+            "remote probe exited {code}"
+        )));
+    }
+    stdout
+        .lines()
+        .find_map(|line| line.strip_prefix("::knoshop:result:"))
+        .map(str::to_string)
+        .ok_or_else(|| crate::error::AppError::internal("remote probe returned no result"))
+}
+
 /// 远程执行：上传脚本 + plan + run.sh，运行并按行回传。
 /// `use_sudo`：服务包安装需要 sudo；应用部署等免提权脚本传 false。
 pub async fn run_remote(

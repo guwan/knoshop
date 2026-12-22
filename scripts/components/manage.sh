@@ -601,7 +601,11 @@ probe_overview() {
   _disk_used_gb=$((_df_used / 1024 / 1024))
   _uptime="$(awk '{print int($1)}' /proc/uptime 2>/dev/null || echo 0)"
   _hostname="$(hostname 2>/dev/null || echo unknown)"
-  emit "{\"hostname\":\"$(json_escape "$_hostname")\",\"load1\":$_load1,\"memTotalMb\":$_mem_total_mb,\"memUsedMb\":$_mem_used_mb,\"diskTotalGb\":$_disk_total_gb,\"diskUsedGb\":$_disk_used_gb,\"uptimeSeconds\":$_uptime,\"shell\":\"$(json_escape "$PARAM_SHELL")\"}"
+  _cpu_cores="$(nproc 2>/dev/null || getconf _NPROCESSORS_ONLN 2>/dev/null || echo 1)"
+  case "$_cpu_cores" in ''|*[!0-9]*) _cpu_cores=1 ;; esac
+  [ "$_cpu_cores" -ge 1 ] 2>/dev/null || _cpu_cores=1
+  _cpu_percent="$(awk -v l="$_load1" -v c="$_cpu_cores" 'BEGIN { p = (l / c) * 100; if (p > 100) p = 100; printf "%.1f", p }')"
+  emit "{\"hostname\":\"$(json_escape "$_hostname")\",\"load1\":$_load1,\"cpuCores\":$_cpu_cores,\"cpuUsagePercent\":$_cpu_percent,\"memTotalMb\":$_mem_total_mb,\"memUsedMb\":$_mem_used_mb,\"diskTotalGb\":$_disk_total_gb,\"diskUsedGb\":$_disk_used_gb,\"uptimeSeconds\":$_uptime,\"shell\":\"$(json_escape "$PARAM_SHELL")\"}"
 }
 
 # ---------- 组件契约 v2：nginx 站点 adapter ----------

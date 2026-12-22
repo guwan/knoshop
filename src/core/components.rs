@@ -19,7 +19,7 @@ use crate::store::{now_iso, ServerRow};
 use std::collections::HashMap;
 use std::sync::Arc;
 
-const COMPONENT_SCRIPT: &str = include_str!("../../scripts/components/manage.sh");
+pub(crate) const COMPONENT_SCRIPT: &str = include_str!("../../scripts/components/manage.sh");
 pub const COMPONENT_PACK_PREFIX: &str = "component:";
 
 struct ComponentDef {
@@ -1217,7 +1217,10 @@ impl Ctx {
         let fingerprint = if server.kind == "local" {
             local_fingerprint()
         } else {
-            self.stored_fingerprint(server_id)
+            server
+                .fingerprint
+                .as_deref()
+                .and_then(|raw| serde_json::from_str::<crate::contracts::OsFingerprint>(raw).ok())
                 .unwrap_or_else(local_fingerprint)
         };
         let components = self.list_components(server_id)?;
@@ -1247,6 +1250,18 @@ impl Ctx {
                     .unwrap_or(&overview.hostname)
                     .to_string();
                 overview.load1 = metrics.get("load1").and_then(|v| v.as_f64());
+                overview.cpu_usage_percent = metrics
+                    .get("cpuUsagePercent")
+                    .and_then(|v| v.as_f64())
+                    .or_else(|| {
+                        let load = overview.load1?;
+                        let cores = metrics
+                            .get("cpuCores")
+                            .and_then(|v| v.as_u64())
+                            .unwrap_or(1)
+                            .max(1);
+                        Some(((load / cores as f64) * 100.0).min(100.0))
+                    });
                 overview.mem_total_mb = metrics.get("memTotalMb").and_then(|v| v.as_u64());
                 overview.mem_used_mb = metrics.get("memUsedMb").and_then(|v| v.as_u64());
                 overview.disk_total_gb = metrics.get("diskTotalGb").and_then(|v| v.as_u64());
@@ -1918,7 +1933,7 @@ impl Ctx {
 }
 
 /// 本机概况同步探测（首次打开概况页时避免空数据）。
-fn probe_overview_sync(data_dir: &std::path::Path, shell: &str) -> AppResult<String> {
+pub fn probe_overview_sync(data_dir: &std::path::Path, shell: &str) -> AppResult<String> {
     let dir = fetcher::scratch_dir(data_dir, &format!("overview-{}", uuid::Uuid::now_v7()));
     std::fs::create_dir_all(&dir)?;
     std::fs::write(dir.join("component.sh"), COMPONENT_SCRIPT)?;

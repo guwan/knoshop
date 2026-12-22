@@ -54,8 +54,12 @@ bash install.sh --uninstall
   - frontend（Node.js）：pnpm/npm/yarn 安装依赖 → 构建 → 发布 `dist` 到 Nginx root
   - `GET/POST /api/deploy/apps`、`POST /api/deploy/apps/{id}/actions`（deploy/start/stop/restart，frontend 仅 deploy）、`GET /api/deploy/apps/{id}/status`
 - **统一管理组件**：Node/JDK 等运行时（清单、安装/卸载/版本切换）与 UFW/firewalld/Fail2Ban 等系统服务共用一套契约；探测结果缓存、动作经作业管道执行并审计。配置表单由后端 `configSchema` 驱动，控制台无需为每种服务写专用页面。按服务器选择 Shell（bash/sh/dash/zsh/fish，fish 回退 sh），内置服务包与部署脚本仍固定 bash。
-- **服务器概况**：`/api/overview` 提供负载、内存、磁盘、运行时长、Shell 与组件统计；本机首次访问自动采集，远程由探测作业刷新。
+- **服务器概况**：`/api/overview` 提供负载、内存、磁盘、运行时长、Shell 与组件统计；本机首次访问自动采集，远程由探测作业刷新（含 `cpuCores` 与 `cpuUsagePercent`）。
+- **远程支持与后台监控**：SSH 直连探测远程机在线状态与资源使用率（`russh`，免 Agent），后台巡检服务器宕机、SSL 证书到期（≤7 天升级为 critical）、CPU / 内存 / 磁盘阈值；按 `alert_event` 冷却去重，恢复时写入 `alert_history` 并派发恢复通知。
+- **通知渠道**：统一 Webhook（raw JSON / 企业微信 / 钉钉 / 飞书 / Slack / Discord / Telegram / ntfy / Pushover）、钉钉加签机器人、SMTP 邮件（none / STARTTLS / implicit TLS）、短信（Twilio 或自定义 JSON 网关）。密钥只写不回显，`GET /api/settings` 仅返回是否已配置；留空 PATCH 保留原值，显式 `*_clear=true` 才清除。
 - **安全**：argon2id 密码、HttpOnly Cookie + CSRF、SSH 凭据加密落库、host key 指纹校验（变更即拒绝）、脚本固定 ref + sha256；组件动作参数白名单校验后经环境变量传入脚本，不接受任意命令字符串
+
+通知与监控端点：`PATCH /api/settings`（`notify*` / `monitor*` 扁平字段）、`POST /api/settings/notify/test`、`GET /api/monitor/status`、`POST /api/monitor/check`、`GET /api/monitor/alerts`、`GET /api/monitor/history`。
 
 组件相关端点：`GET /api/components?serverId=`、`GET /api/components/{key}`、`GET /api/components/{key}/versions`、`POST /api/components/{key}/actions`、`PATCH /api/components/{key}`、`GET /api/overview?serverId=`、`POST /api/overview/probe`。契约在 `contracts/ts/index.ts` 与 `src/contracts.rs` 之间一一对应，修改需同步 knoshop-web 的 `src/types.ts`。
 
@@ -115,6 +119,39 @@ storage:
 security:
   sessionTtlHours: 12
   loginRateLimit: "10/5m"
+notify:
+  webhookUrl: ""
+  webhookKind: "raw"          # raw / wecom / dingtalk / feishu / slack / discord / telegram / ntfy / pushover
+  jobEvents: true
+  alertEvents: true
+  email:
+    smtpHost: ""
+    smtpPort: 587
+    smtpSecurity: "starttls"  # none / starttls / tls
+    smtpUser: ""
+    smtpPassword: ""
+    from: ""
+    to: ""
+  dingtalk:
+    webhookUrl: ""
+    secret: ""                # 可选，配置后自动按 timestamp + sign 加签
+  sms:
+    provider: "webhook"       # webhook / twilio
+    webhookUrl: ""
+    accountSid: ""
+    authToken: ""
+    apiKey: ""
+    from: ""
+    to: ""
+monitor:
+  enabled: true
+  intervalSeconds: 300
+  serverDown: true
+  sslExpiryDays: 30
+  cpuPercent: 85
+  memPercent: 90
+  diskPercent: 90
+  cooldownSeconds: 3600
 ```
 
 ## 安全
