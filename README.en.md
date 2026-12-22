@@ -3,11 +3,17 @@
 [![CI](https://github.com/guwan/knoshop/actions/workflows/ci.yml/badge.svg)](https://github.com/guwan/knoshop/actions/workflows/ci.yml)
 [中文](README.md)
 
+> **Website · Live Demo**: <https://guwan.github.io/knoshop-web/>
+>
+> Open the website to try the full console in your browser (simulated data only — no installation, no sign-in). To manage real servers, follow the [one-command install](#quick-start-one-command-install) below.
+
 A self-hosted server software installer — the **executor daemon** (one of four repositories).
 
 One command installs itself (systemd service, listening on port 8899); the Web console handles first-time initialization. From the console you can one-click install service packs (standard = nginx + node + npm + java + git), on the local machine or over SSH (no agent required). You can also configure and deploy your own applications: Java/Spring Boot backend jars or Node.js frontend static sites.
 
-> Companion repositories: `knoshop-web` (console UI), `knoshop-server` (version catalog), `knoshop-server-web` (catalog admin UI).
+> Companion repositories: `knoshop-web` (console UI, source of the website and live demo), `knoshop-server` (version catalog), `knoshop-server-web` (catalog admin UI).
+>
+> The live demo shares the same console pages as this daemon and only swaps the data layer for a front-end Mock API. Demo jobs, component states and deployments never touch the local machine and issue no real `/api` requests.
 
 ## Quick start: one-command install
 

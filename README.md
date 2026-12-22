@@ -3,11 +3,17 @@
 [![CI](https://github.com/guwan/knoshop/actions/workflows/ci.yml/badge.svg)](https://github.com/guwan/knoshop/actions/workflows/ci.yml)
 [English](README.en.md)
 
+> **官网 · 在线体验**：<https://guwan.github.io/knoshop-web/>
+>
+> 打开官网即可在浏览器操作完整控制台（纯模拟数据，无需安装、无需登录）；要纳管真实服务器请按下方[一键安装](#快速开始一键安装)。
+
 单机自托管的服务器软件安装器——**执行体**（四个仓库之一）。
 
 一条命令安装自己（systemd 常驻、监听 8899 端口），打开 Web 控制台完成首次初始化；在控制台选择服务包（standard = nginx + node + npm + java + git）一键安装，可落本机，也可通过 SSH 落到远程机（免 Agent）。还可以配置并部署自己的应用：Java/Spring Boot 后端 jar 或 Node.js 前端静态站点。
 
-> 配套仓库：`knoshop-web`（控制台前端）、`knoshop-server`（版本知识中台）、`knoshop-server-web`（中台管理端）。
+> 配套仓库：`knoshop-web`（控制台前端，官网与在线演示来源）、`knoshop-server`（版本知识中台）、`knoshop-server-web`（中台管理端）。
+>
+> 在线演示与本执行体共用同一套控制台页面，仅将数据层切换为前端 Mock API；Demo 中的作业、组件与应用状态不会写入本机，也不会发起任何真实 `/api` 请求。
 
 ## 快速开始：一键安装
 
