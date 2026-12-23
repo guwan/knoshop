@@ -54,7 +54,10 @@ enum Commands {
         config: Option<String>,
     },
     /// 交互式重置管理员密码
-    ResetPassword,
+    ResetPassword {
+        #[arg(long, value_name = "PATH")]
+        config: Option<String>,
+    },
     /// 打印版本
     Version,
 }
@@ -410,12 +413,15 @@ async fn doctor(config_path: Option<String>) -> error::AppResult<()> {
     std::process::exit(4);
 }
 
-async fn reset_password() -> error::AppResult<()> {
-    let config = config::load(None, AppConfig::default())?;
-    let ctx = build_ctx(config)?;
+async fn reset_password(explicit_config: Option<String>) -> error::AppResult<()> {
+    let config = config::load(explicit_config.as_deref(), AppConfig::default())?;
+    let ctx = build_ctx(config.clone())?;
     let count = ctx.store.user_count()?;
     if count == 0 {
-        return Err(AppError::internal("no admin account found"));
+        return Err(AppError::internal(format!(
+            "no admin account found in data dir {}; if this service has never been initialized, complete first-run setup at the web console instead",
+            config.storage.data_dir.display()
+        )));
     }
     println!("new password (min 8 chars, 3 of 4 categories): ");
     let password = read_line()?;
@@ -517,7 +523,7 @@ async fn main() {
             yes: _,
         } => install(pack, server).await,
         Commands::Doctor { config } => doctor(config).await,
-        Commands::ResetPassword => reset_password().await,
+        Commands::ResetPassword { config } => reset_password(config).await,
         Commands::Version => {
             println!("{VERSION}");
             Ok(())
