@@ -410,36 +410,32 @@ async fn doctor(config_path: Option<String>) -> error::AppResult<()> {
     std::process::exit(4);
 }
 
-fn reset_password() -> error::AppResult<()> {
-    let runtime = tokio::runtime::Runtime::new()
-        .map_err(|e| AppError::internal(format!("runtime failed: {e}")))?;
-    runtime.block_on(async move {
-        let config = config::load(None, AppConfig::default())?;
-        let ctx = build_ctx(config)?;
-        let count = ctx.store.user_count()?;
-        if count == 0 {
-            return Err(AppError::internal("no admin account found"));
-        }
-        println!("new password (min 8 chars, 3 of 4 categories): ");
-        let password = read_line()?;
-        println!("confirm password: ");
-        let confirm = read_line()?;
-        if password != confirm {
-            return Err(AppError::bad_request("confirmation mismatch"));
-        }
-        crate::security::validate_password(&password)?;
-        let admin = ctx
-            .store
-            .get_user_by_username("admin")?
-            .ok_or_else(|| AppError::internal("admin user not found"))?;
-        let hash = hash_password(&password)?;
-        ctx.store.update_password(&admin.id, &hash)?;
-        ctx.store.delete_sessions_for_user(&admin.id)?;
-        ctx.store
-            .audit(&admin.username, "reset-password", "auth", None)?;
-        println!("password updated; all sessions invalidated");
-        Ok(())
-    })
+async fn reset_password() -> error::AppResult<()> {
+    let config = config::load(None, AppConfig::default())?;
+    let ctx = build_ctx(config)?;
+    let count = ctx.store.user_count()?;
+    if count == 0 {
+        return Err(AppError::internal("no admin account found"));
+    }
+    println!("new password (min 8 chars, 3 of 4 categories): ");
+    let password = read_line()?;
+    println!("confirm password: ");
+    let confirm = read_line()?;
+    if password != confirm {
+        return Err(AppError::bad_request("confirmation mismatch"));
+    }
+    crate::security::validate_password(&password)?;
+    let admin = ctx
+        .store
+        .get_user_by_username("admin")?
+        .ok_or_else(|| AppError::internal("admin user not found"))?;
+    let hash = hash_password(&password)?;
+    ctx.store.update_password(&admin.id, &hash)?;
+    ctx.store.delete_sessions_for_user(&admin.id)?;
+    ctx.store
+        .audit(&admin.username, "reset-password", "auth", None)?;
+    println!("password updated; all sessions invalidated");
+    Ok(())
 }
 
 fn read_line() -> error::AppResult<String> {
@@ -521,7 +517,7 @@ async fn main() {
             yes: _,
         } => install(pack, server).await,
         Commands::Doctor { config } => doctor(config).await,
-        Commands::ResetPassword => reset_password(),
+        Commands::ResetPassword => reset_password().await,
         Commands::Version => {
             println!("{VERSION}");
             Ok(())
