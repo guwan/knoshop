@@ -118,10 +118,14 @@ do_install() {
 
   local token=""
   if [ "$DRY_RUN" -eq 0 ]; then
-    token="$(openssl rand -hex 24 2>/dev/null || tr -dc 'a-f0-9' </dev/urandom | head -c 48)"
-    printf '%s\n' "$token" > "$DATA_DIR/first-run.token"
-    chown "$SERVICE_USER:$SERVICE_USER" "$DATA_DIR/first-run.token"
-    chmod 600 "$DATA_DIR/first-run.token"
+    # 仅全新安装（无既有数据库）生成一次性初始化令牌；升级时保持现状，
+    # 避免在已初始化的服务器上复活 token 造成「未初始化」的误导。
+    if [ ! -f "$DATA_DIR/knoshop.db" ]; then
+      token="$(openssl rand -hex 24 2>/dev/null || tr -dc 'a-f0-9' </dev/urandom | head -c 48)"
+      printf '%s\n' "$token" > "$DATA_DIR/first-run.token"
+      chown "$SERVICE_USER:$SERVICE_USER" "$DATA_DIR/first-run.token"
+      chmod 600 "$DATA_DIR/first-run.token"
+    fi
   fi
 
   log "writing systemd unit ($UNIT_FILE)"

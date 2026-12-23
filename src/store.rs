@@ -388,6 +388,14 @@ impl Store {
         conn.pragma_update(None, "busy_timeout", 5000)?;
         conn.execute_batch(DDL)?;
         migrate(&conn)?;
+        // 已初始化（存在用户）时清理可能残留的首次初始化令牌，避免误导。
+        let user_rows: i64 = conn.query_row("SELECT COUNT(*) FROM user", [], |r| r.get(0))?;
+        if user_rows > 0 {
+            let token_path = data_dir.join("first-run.token");
+            if token_path.exists() {
+                let _ = std::fs::remove_file(token_path);
+            }
+        }
         // 内置本机服务器：随存储初始化自动存在，无需手动添加。
         conn.execute(
             "INSERT OR IGNORE INTO server (id, name, kind, host, port, username, auth_type, secret_enc, sudo_mode, host_key_fp, tags, created_at)
@@ -441,6 +449,25 @@ impl Store {
     pub fn user_count(&self) -> AppResult<i64> {
         let conn = self.conn.lock().unwrap();
         Ok(conn.query_row("SELECT COUNT(*) FROM user", [], |r| r.get(0))?)
+    }
+
+    pub fn list_users(&self) -> AppResult<Vec<UserRow>> {
+        let conn = self.conn.lock().unwrap();
+        let mut stmt = conn.prepare(
+            "SELECT id, username, password_hash, role, created_at FROM user ORDER BY created_at, username",
+        )?;
+        let rows = stmt
+            .query_map([], |r| {
+                Ok(UserRow {
+                    id: r.get(0)?,
+                    username: r.get(1)?,
+                    password_hash: r.get(2)?,
+                    role: r.get(3)?,
+                    created_at: r.get(4)?,
+                })
+            })?
+            .collect::<Result<Vec<_>, _>>()?;
+        Ok(rows)
     }
 
     pub fn get_user_by_username(&self, username: &str) -> AppResult<Option<UserRow>> {

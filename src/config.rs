@@ -207,10 +207,24 @@ pub struct AppConfig {
     pub dev: bool,
 }
 
-pub fn defaults() -> AppConfig {
-    let data_dir = std::env::var("KSHOP_DATA_DIR")
+/// 默认数据目录：优先 KSHOP_DATA_DIR；未设置时若存在 systemd 安装的标准目录
+/// （/var/lib/knoshop）则使用它，否则回退 .data（本地开发）。避免在服务器上
+/// 手动执行 CLI（如 reset-password）时因缺少环境变量而在当前目录创建空库。
+fn default_data_dir() -> PathBuf {
+    std::env::var("KSHOP_DATA_DIR")
         .map(PathBuf::from)
-        .unwrap_or_else(|_| PathBuf::from(".data"));
+        .unwrap_or_else(|_| {
+            let system = PathBuf::from("/var/lib/knoshop");
+            if system.join("knoshop.db").exists() || system.join("config.yaml").exists() {
+                system
+            } else {
+                PathBuf::from(".data")
+            }
+        })
+}
+
+pub fn defaults() -> AppConfig {
+    let data_dir = default_data_dir();
     AppConfig {
         server: ServerConfig {
             host: "0.0.0.0".into(),

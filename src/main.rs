@@ -57,6 +57,9 @@ enum Commands {
     ResetPassword {
         #[arg(long, value_name = "PATH")]
         config: Option<String>,
+        /// 要重置的账号名；缺省时列出全部账号供选择
+        #[arg(long, value_name = "NAME")]
+        user: Option<String>,
     },
     /// 打印版本
     Version,
@@ -413,16 +416,57 @@ async fn doctor(config_path: Option<String>) -> error::AppResult<()> {
     std::process::exit(4);
 }
 
-async fn reset_password(explicit_config: Option<String>) -> error::AppResult<()> {
+async fn reset_password(
+    explicit_config: Option<String>,
+    target_user: Option<String>,
+) -> error::AppResult<()> {
     let config = config::load(explicit_config.as_deref(), AppConfig::default())?;
+    println!("data dir: {}", config.storage.data_dir.display());
     let ctx = build_ctx(config.clone())?;
-    let count = ctx.store.user_count()?;
-    if count == 0 {
+    let mut users = ctx.store.list_users()?;
+    if users.is_empty() {
         return Err(AppError::internal(format!(
-            "no admin account found in data dir {}; if this service has never been initialized, complete first-run setup at the web console instead",
+            "no user account found in data dir {}; if this service has never been initialized, complete first-run setup at the web console instead",
             config.storage.data_dir.display()
         )));
     }
+    let target = match target_user {
+        Some(name) => users
+            .into_iter()
+            .find(|user| user.username == name)
+            .ok_or_else(|| {
+                AppError::not_found(format!(
+                    "user '{name}' not found; run without --user to list accounts"
+                ))
+            })?,
+        None => {
+            if users.len() == 1 {
+                users.remove(0)
+            } else {
+                println!("found accounts:");
+                for (index, user) in users.iter().enumerate() {
+                    println!("  {}) {} ({})", index + 1, user.username, user.role);
+                }
+                print!("select account [1-{}]: ", users.len());
+                use std::io::Write as _;
+                std::io::stdout().flush()?;
+                let pick = read_line()?;
+                let index: usize = if pick.is_empty() {
+                    1
+                } else {
+                    pick.parse()
+                        .map_err(|_| AppError::bad_request(format!("invalid selection: {pick}")))?
+                };
+                if index == 0 || index > users.len() {
+                    return Err(AppError::bad_request(format!(
+                        "selection out of range: {index}"
+                    )));
+                }
+                users.remove(index - 1)
+            }
+        }
+    };
+    println!("resetting password for '{}'", target.username);
     println!("new password (min 8 chars, 3 of 4 categories): ");
     let password = read_line()?;
     println!("confirm password: ");
@@ -431,15 +475,15 @@ async fn reset_password(explicit_config: Option<String>) -> error::AppResult<()>
         return Err(AppError::bad_request("confirmation mismatch"));
     }
     crate::security::validate_password(&password)?;
-    let admin = ctx
-        .store
-        .get_user_by_username("admin")?
-        .ok_or_else(|| AppError::internal("admin user not found"))?;
     let hash = hash_password(&password)?;
-    ctx.store.update_password(&admin.id, &hash)?;
-    ctx.store.delete_sessions_for_user(&admin.id)?;
-    ctx.store
-        .audit(&admin.username, "reset-password", "auth", None)?;
+    ctx.store.update_password(&target.id, &hash)?;
+    ctx.store.delete_sessions_for_user(&target.id)?;
+    ctx.store.audit(
+        &target.username,
+        "reset-password",
+        &format!("user/{}", target.id),
+        None,
+    )?;
     println!("password updated; all sessions invalidated");
     Ok(())
 }
@@ -523,7 +567,7 @@ async fn main() {
             yes: _,
         } => install(pack, server).await,
         Commands::Doctor { config } => doctor(config).await,
-        Commands::ResetPassword { config } => reset_password(config).await,
+        Commands::ResetPassword { config, user } => reset_password(config, user).await,
         Commands::Version => {
             println!("{VERSION}");
             Ok(())
