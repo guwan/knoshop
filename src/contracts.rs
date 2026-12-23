@@ -771,6 +771,28 @@ pub struct ComponentConfigView {
     pub config: ComponentConfigV2,
     #[serde(skip_serializing_if = "Option::is_none")]
     pub state: Option<ComponentState>,
+    /// schema 来源：catalog = 中台按 OS 下发；builtin = 执行体内置默认（离线回退）。
+    #[serde(rename = "source", skip_serializing_if = "Option::is_none")]
+    pub source: Option<String>,
+}
+
+/// 中台组件配置目录条目：按 OS 匹配后下发的全量 schema 与默认配置。
+#[derive(Debug, Clone, Serialize, Deserialize, Default)]
+#[serde(rename_all = "camelCase", default)]
+pub struct CatalogOsMatch {
+    pub family: String,
+    pub version: String,
+    pub arch: String,
+    pub matched: String,
+}
+
+#[derive(Debug, Clone, Serialize, Deserialize, Default)]
+#[serde(rename_all = "camelCase", default)]
+pub struct CatalogComponentConfig {
+    pub component_key: String,
+    pub os: CatalogOsMatch,
+    pub schema: ComponentSchemaV2,
+    pub config: ComponentConfigV2,
 }
 
 #[derive(Debug, Clone, Serialize)]

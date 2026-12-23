@@ -1814,6 +1814,29 @@ pub async fn save_component_config(
     Ok(Json(serde_json::json!({ "ok": true })))
 }
 
+/// 组件 schema/config 来源解析：中台目录（按服务器 OS 下发）优先，
+/// 中台不可达或未匹配时回退执行体内置默认（离线行为）。
+async fn component_schema_source(
+    state: &AppState,
+    server_id: &str,
+    key: &str,
+) -> AppResult<(
+    crate::contracts::ComponentSchemaV2,
+    Option<crate::contracts::ComponentConfigV2>,
+    &'static str,
+)> {
+    let fingerprint = fingerprint_for(state, server_id)?;
+    let config = state.config();
+    if let Some(catalog) = state
+        .resolver
+        .component_config(&config, &fingerprint, key)
+        .await
+    {
+        return Ok((catalog.schema, Some(catalog.config), "catalog"));
+    }
+    Ok((components::schema_v2_for(key), None, "builtin"))
+}
+
 /// 组件契约 v2：读取 schema + 配置文档 + 最近探测状态。
 pub async fn component_config_view(
     State(state): State<AppState>,
@@ -1828,13 +1851,21 @@ pub async fn component_config_view(
         return Err(AppError::not_found("component not found"));
     }
     let component_state = state.store.list_component_states(&server_id)?.remove(&key);
-    let schema = components::schema_v2_for(&key);
-    let config = state.store.get_component_config_v2(&server_id, &key)?;
+    let (schema, catalog_default, source) =
+        component_schema_source(&state, &server_id, &key).await?;
+    let saved = state.store.get_component_config_v2(&server_id, &key)?;
+    // 本地保存过的配置优先；从未保存时使用目录默认值，再回退 schema 默认（由前端补齐）。
+    let config = if saved.schema_version == 0 {
+        catalog_default.unwrap_or(saved)
+    } else {
+        saved
+    };
     Ok(Json(ComponentConfigView {
         key,
         schema,
         config,
         state: component_state,
+        source: Some(source.to_string()),
     }))
 }
 
@@ -1852,7 +1883,8 @@ pub async fn save_component_config_v2(
     if !components::is_valid_component(&key) {
         return Err(AppError::not_found("component not found"));
     }
-    components::validate_config_v2(&key, &body.config)?;
+    let (schema, _, _) = component_schema_source(&state, &server_id, &key).await?;
+    components::validate_config_v2_with(&schema, &body.config)?;
     state
         .store
         .put_component_config_v2(&server_id, &key, &body.config, &actor.username)?;
@@ -1880,7 +1912,8 @@ pub async fn render_component_config(
         return Err(AppError::not_found("component not found"));
     }
     let config = state.store.get_component_config_v2(&server_id, &key)?;
-    components::validate_config_v2(&key, &config)?;
+    let (schema, _, _) = component_schema_source(&state, &server_id, &key).await?;
+    components::validate_config_v2_with(&schema, &config)?;
     Ok(Json(
         state
             .create_component_job(

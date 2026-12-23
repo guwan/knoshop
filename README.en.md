@@ -54,6 +54,7 @@ bash install.sh --uninstall
   - frontend (Node.js): pnpm/npm/yarn install → build → publish `dist` to the Nginx root
   - `GET/POST /api/deploy/apps`, `POST /api/deploy/apps/{id}/actions` (deploy/start/stop/restart; frontend only supports deploy), `GET /api/deploy/apps/{id}/status`
 - **Remote monitoring & alerts**: agentless SSH probes check remote reachability plus CPU / memory / disk usage; a background loop watches server outages, SSL certificate expiry (escalated to `critical` within 7 days), and resource thresholds, with cooldown-based deduplication and recovery history.
+- **Component config catalog**: the catalog serves full component schemas and defaults per OS (multiple Ubuntu / Debian / RHEL / CentOS versions) via `GET /api/v1/components/{key}/config`. The executor prefers catalog entries when online and validates saved configs against them; if the catalog is unreachable or has no entry for the OS it falls back to built-in defaults (offline behavior). The console labels the schema source as "catalog / built-in".
 - **Notification channels**: generic Webhook (raw JSON / WeCom / DingTalk / Feishu / Slack / Discord / Telegram / ntfy / Pushover), signed DingTalk bots, SMTP email (none / STARTTLS / implicit TLS), and SMS (Twilio or a custom JSON gateway). Secrets are write-only: `GET /api/settings` returns configuration flags only.
 - **Security**: argon2id passwords, HttpOnly cookies + CSRF, encrypted SSH credentials at rest, SSH host key verification (changed keys rejected), pinned script refs + SHA-256
 

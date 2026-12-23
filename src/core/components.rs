@@ -732,10 +732,17 @@ pub fn validate_config_v2(
     key: &str,
     config: &crate::contracts::ComponentConfigV2,
 ) -> AppResult<()> {
+    validate_config_v2_with(&schema_v2_for(key), config)
+}
+
+/// 使用调用方指定的 schema 校验（目录 schema 优先，回退内置）。
+pub fn validate_config_v2_with(
+    schema: &crate::contracts::ComponentSchemaV2,
+    config: &crate::contracts::ComponentConfigV2,
+) -> AppResult<()> {
     if config.schema_version != 2 {
         return Err(AppError::validation("schemaVersion 必须为 2"));
     }
-    let schema = schema_v2_for(key);
     validate_fields_v2(&schema.fields, &config.values, "")
 }
 

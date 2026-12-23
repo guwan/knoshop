@@ -54,6 +54,7 @@ bash install.sh --uninstall
   - frontend（Node.js）：pnpm/npm/yarn 安装依赖 → 构建 → 发布 `dist` 到 Nginx root
   - `GET/POST /api/deploy/apps`、`POST /api/deploy/apps/{id}/actions`（deploy/start/stop/restart，frontend 仅 deploy）、`GET /api/deploy/apps/{id}/status`
 - **统一管理组件**：Node/JDK 等运行时（清单、安装/卸载/版本切换）与 UFW/firewalld/Fail2Ban 等系统服务共用一套契约；探测结果缓存、动作经作业管道执行并审计。配置表单由后端 `configSchema` 驱动，控制台无需为每种服务写专用页面。按服务器选择 Shell（bash/sh/dash/zsh/fish，fish 回退 sh），内置服务包与部署脚本仍固定 bash。
+- **组件配置目录**：中台按 OS（多个版本的 Ubuntu/Debian/RHEL/CentOS 等）下发全量组件 schema 与默认配置（`GET /api/v1/components/{key}/config`），执行体在线时优先使用目录条目并按其校验保存的配置；中台不可达或未收录该 OS 时回退内置默认（离线行为），配置页会标注来源「中台目录 / 内置默认」。
 - **服务器概况**：`/api/overview` 提供负载、内存、磁盘、运行时长、Shell 与组件统计；本机首次访问自动采集，远程由探测作业刷新（含 `cpuCores` 与 `cpuUsagePercent`）。
 - **远程支持与后台监控**：SSH 直连探测远程机在线状态与资源使用率（`russh`，免 Agent），后台巡检服务器宕机、SSL 证书到期（≤7 天升级为 critical）、CPU / 内存 / 磁盘阈值；按 `alert_event` 冷却去重，恢复时写入 `alert_history` 并派发恢复通知。
 - **通知渠道**：统一 Webhook（raw JSON / 企业微信 / 钉钉 / 飞书 / Slack / Discord / Telegram / ntfy / Pushover）、钉钉加签机器人、SMTP 邮件（none / STARTTLS / implicit TLS）、短信（Twilio 或自定义 JSON 网关）。密钥只写不回显，`GET /api/settings` 仅返回是否已配置；留空 PATCH 保留原值，显式 `*_clear=true` 才清除。

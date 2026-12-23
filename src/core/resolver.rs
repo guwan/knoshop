@@ -1,7 +1,7 @@
 //! 版本解析：调用中台 /api/v1/resolve，带内存 TTL 缓存与 SQLite 离线快照降级。
 
 use crate::config::AppConfig;
-use crate::contracts::{OsFingerprint, PackInfo, ResolveResponse};
+use crate::contracts::{CatalogComponentConfig, OsFingerprint, PackInfo, ResolveResponse};
 use crate::error::{AppError, AppResult, CODE_CATALOG_UNAVAILABLE};
 use crate::store::Store;
 use std::collections::HashMap;
@@ -10,6 +10,7 @@ use std::time::{Duration, Instant};
 
 pub struct Resolver {
     memory: Mutex<HashMap<String, (ResolveResponse, Instant)>>,
+    config_memory: Mutex<HashMap<String, (CatalogComponentConfig, Instant)>>,
     store: Arc<Store>,
     http: reqwest::Client,
 }
@@ -26,6 +27,7 @@ impl Resolver {
     pub fn new(store: Arc<Store>) -> Self {
         Self {
             memory: Mutex::new(HashMap::new()),
+            config_memory: Mutex::new(HashMap::new()),
             store,
             http: reqwest::Client::new(),
         }
@@ -94,6 +96,87 @@ impl Resolver {
                     }
                 }
                 Err(error)
+            }
+        }
+    }
+
+    /// 组件配置目录：按服务器 OS 拉取中台的全量 schema 与默认配置。
+    /// 内存 TTL 缓存 + SQLite 快照兜底；中台不可达、未匹配或离线快照缺失时返回 None，
+    /// 由调用方回退执行体内置 schema（离线默认行为）。
+    pub async fn component_config(
+        &self,
+        config: &AppConfig,
+        fingerprint: &OsFingerprint,
+        key: &str,
+    ) -> Option<CatalogComponentConfig> {
+        let ttl = Duration::from_secs(config.catalog.cache_ttl_seconds.max(1));
+        let cache_key = format!(
+            "cfg|{}|{}|{}|{}",
+            fingerprint.family.to_lowercase(),
+            fingerprint.version,
+            normalize_arch(&fingerprint.arch),
+            key.to_lowercase()
+        );
+        if let Some((value, at)) = self.config_memory.lock().unwrap().get(&cache_key) {
+            if at.elapsed() < ttl {
+                return Some(value.clone());
+            }
+        }
+
+        // 中台不可达时先用 SQLite 快照兜底，再尝试在线拉取刷新
+        if let Ok(Some(snapshot)) = self.store.get_resolve_snapshot(&cache_key) {
+            if let Ok(value) = serde_json::from_str::<CatalogComponentConfig>(&snapshot) {
+                return Some(value);
+            }
+        }
+
+        let value = self
+            .fetch_component_config(config, fingerprint, key)
+            .await?;
+        if let Ok(json) = serde_json::to_string(&value) {
+            let _ = self
+                .store
+                .put_resolve_snapshot(&cache_key, &json, &crate::store::now_iso());
+        }
+        self.config_memory
+            .lock()
+            .unwrap()
+            .insert(cache_key, (value.clone(), Instant::now()));
+        Some(value)
+    }
+
+    async fn fetch_component_config(
+        &self,
+        config: &AppConfig,
+        fingerprint: &OsFingerprint,
+        key: &str,
+    ) -> Option<CatalogComponentConfig> {
+        let base = reqwest::Url::parse(&config.catalog.base_url).ok()?;
+        let mut url = base
+            .join(&format!("/api/v1/components/{key}/config"))
+            .ok()?;
+        url.query_pairs_mut()
+            .append_pair("osFamily", &fingerprint.family)
+            .append_pair("osVersion", &fingerprint.version)
+            .append_pair("arch", &normalize_arch(&fingerprint.arch));
+
+        let response = self
+            .http
+            .get(url)
+            .timeout(Duration::from_millis(config.catalog.timeout_ms.max(1)))
+            .header("X-Api-Key", &config.catalog.api_key)
+            .send()
+            .await
+            .ok()?;
+        if !response.status().is_success() {
+            tracing::info!(component = %key, status = %response.status(), "no catalog component config");
+            return None;
+        }
+        match response.json::<CatalogComponentConfig>().await {
+            Ok(value) => Some(value),
+            Err(error) => {
+                tracing::warn!(component = %key, error = %error, "invalid catalog component config payload");
+                None
             }
         }
     }
@@ -233,6 +316,7 @@ impl Resolver {
 
     pub fn clear(&self) {
         self.memory.lock().unwrap().clear();
+        self.config_memory.lock().unwrap().clear();
     }
 
     fn cache_key(
