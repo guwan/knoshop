@@ -142,7 +142,6 @@ pub async fn run_local(
         .kill_on_drop(true);
     #[cfg(unix)]
     {
-        use std::os::unix::process::CommandExt;
         command.process_group(0);
     }
 

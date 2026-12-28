@@ -297,9 +297,17 @@ pub fn detect() -> OsCapabilities {
         .filter(|name| command_exists(name))
         .map(str::to_string)
         .collect();
-    #[cfg(unix)]
-    let root = users::current_uid() == 0;
-    #[cfg(not(unix))]
+    #[cfg(target_os = "linux")]
+    let root = std::fs::read_to_string("/proc/self/status")
+        .ok()
+        .and_then(|status| {
+            status
+                .lines()
+                .find(|l| l.starts_with("Uid:"))
+                .map(|l| l.split_whitespace().nth(1) == Some("0"))
+        })
+        .unwrap_or(false);
+    #[cfg(not(target_os = "linux"))]
     let root = false;
 
     OsCapabilities {
