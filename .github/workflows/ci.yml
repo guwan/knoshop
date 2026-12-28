@@ -22,3 +22,11 @@ jobs:
       - run: cargo clippy
       - run: cargo build --release
       - run: cargo test
+      - name: Capability library consistency and shell syntax
+        run: |
+          sh scripts/lib/sync.sh --check
+          bash -n scripts/bootstrap/install.sh
+          bash -n scripts/packs/standard/install.sh
+          sh -n scripts/components/manage.sh
+          sh -n scripts/lib/capabilities.sh
+          sh -n scripts/lib/sync.sh

@@ -149,6 +149,21 @@ pub struct CreateJobRequest {
     pub pack_code: String,
     #[serde(default)]
     pub overrides: std::collections::HashMap<String, String>,
+    /// 幂等键：相同 key 的重复提交直接返回已有作业，避免重复安装。
+    #[serde(rename = "idempotencyKey", default)]
+    pub idempotency_key: Option<String>,
+}
+
+#[derive(Debug, Clone, Serialize)]
+pub struct BackupInfo {
+    pub path: String,
+    #[serde(rename = "sizeBytes")]
+    pub size_bytes: u64,
+    pub sha256: String,
+    #[serde(rename = "createdAt")]
+    pub created_at: String,
+    #[serde(rename = "integrityCheck")]
+    pub integrity_check: String,
 }
 
 #[derive(Debug, Clone, Serialize, Deserialize)]

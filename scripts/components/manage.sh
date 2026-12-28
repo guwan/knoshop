@@ -3,6 +3,163 @@
 # 结构化结果通过 ::knoshop:result:<json> 回传，由 runner.rs 解析并写入作业结果缓存。
 set -eu
 
+# BEGIN knoshop-capabilities (managed by scripts/lib/sync.sh; do not edit inline)
+# ---------- knoshop OS capability probe & unified package manager adapter (POSIX sh) ----------
+# 设计原则：按实际能力（可执行文件/目录）探测，而不是按发行版名称堆叠分支。
+# 统一 apt-get / dnf / yum / zypper / apk 的安装、卸载、刷新与候选版本查询。
+# 本块由 scripts/lib/sync.sh 同步嵌入到各安装脚本中，避免运行时依赖外部文件。
+
+export DEBIAN_FRONTEND=noninteractive
+_kcap_bin=""
+
+ksh_cap_detect_pkg() {
+  case "${KSHOP_PKG_MANAGER:-}" in
+    apt|dnf|yum|zypper|apk)
+      _kcap_bin="${KSHOP_PKG_BIN:-}"
+      if [ -z "$_kcap_bin" ]; then
+        case "$KSHOP_PKG_MANAGER" in
+          apt) _kcap_bin="apt-get" ;;
+          *) _kcap_bin="$KSHOP_PKG_MANAGER" ;;
+        esac
+      fi
+      command -v "$_kcap_bin" >/dev/null 2>&1 || return 1
+      return 0
+      ;;
+    ""|unknown) ;;
+    *)
+      printf 'unsupported KSHOP_PKG_MANAGER: %s\n' "$KSHOP_PKG_MANAGER" >&2
+      return 1
+      ;;
+  esac
+  # dnf 优先于 yum（RHEL 8+ 的 yum 通常是 dnf 兼容链接）
+  for _kcap_mgr in apt-get dnf yum zypper apk; do
+    if command -v "$_kcap_mgr" >/dev/null 2>&1; then
+      _kcap_bin="$_kcap_mgr"
+      case "$_kcap_mgr" in
+        apt-get) KSHOP_PKG_MANAGER="apt" ;;
+        *) KSHOP_PKG_MANAGER="$_kcap_mgr" ;;
+      esac
+      return 0
+    fi
+  done
+  KSHOP_PKG_MANAGER="unknown"
+  _kcap_bin=""
+  return 1
+}
+
+ksh_cap_run() {
+  _kcap_seconds="$1"
+  shift
+  if [ "${KSHOP_DRY_RUN:-0}" = "1" ]; then
+    printf '[dry-run] %s\n' "$*"
+    return 0
+  fi
+  if [ -n "$_kcap_seconds" ] && command -v timeout >/dev/null 2>&1; then
+    timeout --kill-after=10s "${_kcap_seconds}s" "$@"
+  else
+    "$@"
+  fi
+}
+
+ksh_cap_pkg_update() {
+  ksh_cap_detect_pkg || return 1
+  case "$_kcap_bin" in
+    apt-get) ksh_cap_run "${KSHOP_PKG_UPDATE_TIMEOUT:-600}" "$_kcap_bin" update -y ;;
+    dnf)     ksh_cap_run "${KSHOP_PKG_UPDATE_TIMEOUT:-600}" "$_kcap_bin" makecache -y ;;
+    yum)     ksh_cap_run "${KSHOP_PKG_UPDATE_TIMEOUT:-600}" "$_kcap_bin" makecache -y ;;
+    zypper)  ksh_cap_run "${KSHOP_PKG_UPDATE_TIMEOUT:-600}" "$_kcap_bin" --non-interactive refresh ;;
+    apk)     ksh_cap_run "${KSHOP_PKG_UPDATE_TIMEOUT:-600}" "$_kcap_bin" update ;;
+    *) return 1 ;;
+  esac
+}
+
+ksh_cap_pkg_install() {
+  _kcap_pkg="$1"
+  ksh_cap_detect_pkg || return 1
+  case "$_kcap_bin" in
+    apt-get) ksh_cap_run "${KSHOP_PKG_INSTALL_TIMEOUT:-900}" "$_kcap_bin" install -y --no-install-recommends "$_kcap_pkg" ;;
+    dnf)     ksh_cap_run "${KSHOP_PKG_INSTALL_TIMEOUT:-900}" "$_kcap_bin" install -y "$_kcap_pkg" ;;
+    yum)     ksh_cap_run "${KSHOP_PKG_INSTALL_TIMEOUT:-900}" "$_kcap_bin" install -y "$_kcap_pkg" ;;
+    zypper)  ksh_cap_run "${KSHOP_PKG_INSTALL_TIMEOUT:-900}" "$_kcap_bin" --non-interactive install --no-recommends "$_kcap_pkg" ;;
+    apk)     ksh_cap_run "${KSHOP_PKG_INSTALL_TIMEOUT:-900}" "$_kcap_bin" add --no-cache "$_kcap_pkg" ;;
+    *) return 1 ;;
+  esac
+}
+
+ksh_cap_pkg_remove() {
+  _kcap_pkg="$1"
+  ksh_cap_detect_pkg || return 1
+  case "$_kcap_bin" in
+    apt-get) ksh_cap_run "${KSHOP_PKG_REMOVE_TIMEOUT:-600}" "$_kcap_bin" remove -y "$_kcap_pkg" ;;
+    dnf)     ksh_cap_run "${KSHOP_PKG_REMOVE_TIMEOUT:-600}" "$_kcap_bin" remove -y "$_kcap_pkg" ;;
+    yum)     ksh_cap_run "${KSHOP_PKG_REMOVE_TIMEOUT:-600}" "$_kcap_bin" remove -y "$_kcap_pkg" ;;
+    zypper)  ksh_cap_run "${KSHOP_PKG_REMOVE_TIMEOUT:-600}" "$_kcap_bin" --non-interactive remove "$_kcap_pkg" ;;
+    apk)     ksh_cap_run "${KSHOP_PKG_REMOVE_TIMEOUT:-600}" "$_kcap_bin" del "$_kcap_pkg" ;;
+    *) return 1 ;;
+  esac
+}
+
+# 候选版本查询：仅用于预检与日志，不支持时返回空串而不报错。
+ksh_cap_pkg_candidate() {
+  _kcap_pkg="$1"
+  ksh_cap_detect_pkg || return 0
+  case "$_kcap_bin" in
+    apt-get) apt-cache policy "$_kcap_pkg" 2>/dev/null | awk '/Candidate:/{print $2}' || true ;;
+    dnf)     dnf repoquery --qf '%{version}' "$_kcap_pkg" 2>/dev/null | head -n 1 || true ;;
+    yum)     yum info "$_kcap_pkg" 2>/dev/null | awk '/^Version/{print $3; exit}' || true ;;
+    zypper)  zypper --non-interactive info "$_kcap_pkg" 2>/dev/null | awk '/^Version/{print $3; exit}' || true ;;
+    apk)     apk info "$_kcap_pkg" 2>/dev/null | head -n 1 || true ;;
+  esac
+  return 0
+}
+
+# 执行前验证：按候选版本/已安装状态判断包是否可用，避免半安装。
+ksh_cap_pkg_available() {
+  _kcap_pkg="$1"
+  ksh_cap_detect_pkg || return 1
+  if [ -n "$(ksh_cap_pkg_candidate "$_kcap_pkg")" ]; then
+    return 0
+  fi
+  command -v "$_kcap_pkg" >/dev/null 2>&1
+}
+
+# 组件名 -> 包名：按实际可用仓库候选解析，不按发行版硬编码。
+# 用法：ksh_cap_pkg_for <component-key> <candidate1> [candidate2 ...]
+ksh_cap_pkg_for() {
+  _kcap_key="$1"
+  shift
+  _kcap_first=""
+  for _kcap_candidate in "$@"; do
+    [ -n "$_kcap_first" ] || _kcap_first="$_kcap_candidate"
+    if ksh_cap_pkg_available "$_kcap_candidate"; then
+      printf '%s\n' "$_kcap_candidate"
+      return 0
+    fi
+  done
+  printf 'no installable package found for %s (tried: %s)\n' "$_kcap_key" "$*" >&2
+  return 1
+}
+
+ksh_cap_summary() {
+  ksh_cap_detect_pkg || true
+  _kcap_systemd="no"
+  if [ -d /etc/systemd/system ] && command -v systemctl >/dev/null 2>&1; then
+    _kcap_systemd="yes"
+  fi
+  _kcap_running="no"
+  [ -d /run/systemd/system ] && _kcap_running="yes"
+  _kcap_firewall="unknown"
+  if command -v ufw >/dev/null 2>&1; then
+    _kcap_firewall="ufw"
+  elif command -v firewall-cmd >/dev/null 2>&1; then
+    _kcap_firewall="firewalld"
+  fi
+  printf 'pkg_manager=%s systemd=%s systemd_running=%s firewall=%s arch=%s\n' \
+    "${KSHOP_PKG_MANAGER:-unknown}" "$_kcap_systemd" "$_kcap_running" \
+    "$_kcap_firewall" "$(uname -m)"
+}
+# END knoshop-capabilities
+
 KEY="${KSHOP_COMPONENT_KEY:-}"
 ACTION="${KSHOP_COMPONENT_ACTION:-probe}"
 PARAM_VERSION="${KSHOP_PARAM_VERSION:-}"
@@ -408,21 +565,18 @@ install_runtime() {
       result true "$PARAM_VERSION" "$OPT_DIR/jdk/bin/java" true "JDK $PARAM_VERSION 已安装并切换"
       ;;
     python|git|nginx|redis|mariadb|docker)
+      ksh_cap_detect_pkg || fail "未检测到受支持的包管理器（apt-get/dnf/yum/zypper/apk）"
       case "$KEY" in
-        redis) _pkg="redis-server" ;;
-        mariadb) _pkg="mariadb-server" ;;
-        *) _pkg="$KEY" ;;
+        python)  _pkg="$(ksh_cap_pkg_for python python3 python || true)" ;;
+        redis)   _pkg="$(ksh_cap_pkg_for redis redis-server redis || true)" ;;
+        mariadb) _pkg="$(ksh_cap_pkg_for mariadb mariadb-server || true)" ;;
+        docker)  _pkg="$(ksh_cap_pkg_for docker docker.io docker-ce docker || true)" ;;
+        *)       _pkg="$(ksh_cap_pkg_for "$KEY" "$KEY" || true)" ;;
       esac
-      if command -v apt-get >/dev/null 2>&1; then
-        DEBIAN_FRONTEND=noninteractive apt-get update -qq && DEBIAN_FRONTEND=noninteractive apt-get install -y "$_pkg" || fail "apt 安装 $_pkg 失败"
-      elif command -v yum >/dev/null 2>&1; then
-        yum install -y "$_pkg" || fail "yum 安装 $_pkg 失败"
-      elif command -v apk >/dev/null 2>&1; then
-        apk add --no-cache "$_pkg" || fail "apk 安装 $_pkg 失败"
-      else
-        fail "不支持的包管理器"
-      fi
-      result true "$PARAM_VERSION" "$(command -v "$_pkg" 2>/dev/null || echo '')" true "$_pkg 已安装"
+      [ -n "$_pkg" ] || fail "仓库中没有可安装的 $KEY 包"
+      ksh_cap_pkg_update || fail "${KSHOP_PKG_MANAGER} 刷新仓库失败"
+      ksh_cap_pkg_install "$_pkg" || fail "${KSHOP_PKG_MANAGER} 安装 $_pkg 失败"
+      result true "$PARAM_VERSION" "$(command -v "$KEY" 2>/dev/null || echo '')" true "$_pkg 已安装"
       ;;
     *)
       fail "该运行时暂不支持安装：$KEY"
@@ -467,18 +621,15 @@ uninstall_runtime() {
       fi
       ;;
     python|git|nginx|redis|mariadb|docker)
+      ksh_cap_detect_pkg || fail "未检测到受支持的包管理器（apt-get/dnf/yum/zypper/apk）"
       case "$KEY" in
-        redis) _pkg="redis-server" ;;
-        mariadb) _pkg="mariadb-server" ;;
-        *) _pkg="$KEY" ;;
+        python)  _pkg="$(ksh_cap_pkg_for python python3 python || printf 'python3')" ;;
+        redis)   _pkg="$(ksh_cap_pkg_for redis redis-server redis || printf 'redis-server')" ;;
+        mariadb) _pkg="$(ksh_cap_pkg_for mariadb mariadb-server || printf 'mariadb-server')" ;;
+        docker)  _pkg="$(ksh_cap_pkg_for docker docker.io docker-ce docker || printf 'docker.io')" ;;
+        *)       _pkg="$KEY" ;;
       esac
-      if command -v apt-get >/dev/null 2>&1; then
-        apt-get remove -y "$_pkg" || fail "apt 卸载 $_pkg 失败"
-      elif command -v yum >/dev/null 2>&1; then
-        yum remove -y "$_pkg" || fail "yum 卸载 $_pkg 失败"
-      else
-        fail "不支持的包管理器"
-      fi
+      ksh_cap_pkg_remove "$_pkg" || fail "${KSHOP_PKG_MANAGER} 卸载 $_pkg 失败"
       result false "" "" false "$_pkg 已卸载"
       ;;
     *)
@@ -1233,3 +1384,5 @@ case "$ACTION" in
     ;;
   *) service_action ;;
 esac
+
+

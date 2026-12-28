@@ -103,6 +103,16 @@ export interface CreateJobRequest {
   serverId: string;
   packCode: string;
   overrides?: Record<string, string>;
+  /** 幂等键：相同 key 的重复提交直接返回已有作业 */
+  idempotencyKey?: string;
+}
+
+export interface BackupInfo {
+  path: string;
+  sizeBytes: number;
+  sha256: string;
+  createdAt: string;
+  integrityCheck: string;
 }
 
 export interface LogEvent {

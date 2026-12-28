@@ -289,6 +289,34 @@ pub async fn run_remote(
     cancel: Arc<tokio::sync::Notify>,
     use_sudo: bool,
 ) -> AppResult<i64> {
+    run_remote_script(
+        row,
+        secret_box,
+        "install.sh",
+        script_content,
+        plan_json,
+        env,
+        sink,
+        job_id,
+        cancel,
+        use_sudo,
+    )
+    .await
+}
+
+/// 上传并执行指定名称的远端脚本（install.sh / verify.sh / rollback.sh）。
+pub async fn run_remote_script(
+    row: &ServerRow,
+    secret_box: &SecretBox,
+    script_name: &str,
+    script_content: &str,
+    plan_json: &str,
+    env: &RunEnv,
+    sink: Arc<dyn RunSink>,
+    job_id: &str,
+    cancel: Arc<tokio::sync::Notify>,
+    use_sudo: bool,
+) -> AppResult<i64> {
     let secret = load_secret(row, secret_box)?;
     let (handle, _fp) = connect(row, secret.as_deref()).await?;
     let remote_dir = format!("/tmp/knoshop-{}", env.job_id);
@@ -299,7 +327,7 @@ pub async fn run_remote(
         sftp.create_dir(&remote_dir).await.ok();
         write_remote(
             &sftp,
-            &format!("{remote_dir}/install.sh"),
+            &format!("{remote_dir}/{script_name}"),
             script_content.as_bytes(),
         )
         .await?;
@@ -309,7 +337,7 @@ pub async fn run_remote(
             plan_json.as_bytes(),
         )
         .await?;
-        let run_script = build_run_script(row, env, use_sudo);
+        let run_script = build_run_script(row, env, use_sudo, script_name);
         write_remote(
             &sftp,
             &format!("{remote_dir}/run.sh"),
@@ -387,16 +415,16 @@ async fn write_remote(
     Ok(())
 }
 
-fn build_run_script(row: &ServerRow, env: &RunEnv, use_sudo: bool) -> String {
+fn build_run_script(row: &ServerRow, env: &RunEnv, use_sudo: bool, script_name: &str) -> String {
     let (shell, fallback) = normalize_shell(&env.shell);
     let sudo = if use_sudo {
         if row.sudo_mode == "password" {
-            format!("exec sudo -S {shell} ./install.sh")
+            format!("exec sudo -S {shell} ./{script_name}")
         } else {
-            format!("exec sudo -n {shell} ./install.sh")
+            format!("exec sudo -n {shell} ./{script_name}")
         }
     } else {
-        format!("exec {shell} ./install.sh")
+        format!("exec {shell} ./{script_name}")
     };
     let mut extra = String::new();
     for (key, value) in &env.extra_env {

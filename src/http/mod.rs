@@ -207,6 +207,8 @@ pub fn build_router(state: AppState) -> Router {
         .route("/api/jobs/{id}/logs", get(routes::job_logs))
         .route("/api/jobs/{id}/stream", get(sse::job_stream))
         .route("/api/jobs/{id}/cancel", post(routes::cancel_job))
+        .route("/api/system/backup", post(routes::create_backup))
+        .route("/api/system/restore", post(routes::restore_backup))
         // deploy apps
         .route(
             "/api/deploy/apps",

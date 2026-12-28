@@ -2,8 +2,12 @@ code: standard
 name: 标准 Web 服务包
 description: nginx + node + java + git + pnpm（Web 基础组件；数据库等见独立服务包）
 os:
-  family: [ubuntu, debian]
-  minVersion: "22.04"
+  family: [ubuntu, debian, rocky, almalinux]
+  # 实际可执行性由能力探测与执行前预检查决定；测试覆盖状态见 doc/兼容性矩阵.md
+  capabilities:
+    packageManagers: [apt, dnf, yum, zypper]
+    systemd: true
+    arch: [x86_64, arm64]
 items:
   - key: nginx
     required: true

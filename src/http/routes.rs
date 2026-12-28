@@ -2,7 +2,7 @@
 
 use crate::config::AppConfig;
 use crate::contracts::{
-    ComponentAction, ComponentActionRequest, ComponentConfigV2, ComponentConfigView,
+    BackupInfo, ComponentAction, ComponentActionRequest, ComponentConfigV2, ComponentConfigView,
     ComponentUpdateCheck, ConfigHistoryInfo, CreateDeployAppRequest, CreateJobRequest,
     CreateServerRequest, CreateSslCertRequest, CurrentUser, CustomPackInfo, DeployActionRequest,
     DeployAppInfo, DeployAppStatus, GitCredentialView, InstalledComponentVersion, JobInfo,
@@ -1268,6 +1268,69 @@ pub async fn delete_git_credential(
 }
 
 // ---------- system & settings ----------
+
+#[derive(Debug, Clone, Deserialize)]
+pub struct BackupRequest {
+    #[serde(default)]
+    pub path: Option<String>,
+}
+
+#[derive(Debug, Clone, Deserialize)]
+pub struct RestoreRequest {
+    pub path: String,
+    #[serde(default)]
+    pub confirm: bool,
+}
+
+/// 创建 SQLite 一致性在线备份（默认写入 dataDir/backups）。
+pub async fn create_backup(
+    State(state): State<AppState>,
+    Extension(user): Extension<Option<CurrentUser>>,
+    Json(body): Json<BackupRequest>,
+) -> AppResult<Json<BackupInfo>> {
+    let actor = require_user(&user)?;
+    let target = match body
+        .path
+        .as_deref()
+        .map(str::trim)
+        .filter(|v| !v.is_empty())
+    {
+        Some(path) => std::path::PathBuf::from(path),
+        None => state.store.data_dir.join(format!(
+            "backups/knoshop-api-{}.db",
+            chrono::Utc::now().format("%Y%m%dT%H%M%SZ")
+        )),
+    };
+    if !target.to_string_lossy().ends_with(".db") {
+        return Err(AppError::validation("backup path must end with .db"));
+    }
+    let info = state.store.backup_to(&target)?;
+    state
+        .store
+        .audit(&actor.username, "backup-db", &info.path, None)?;
+    Ok(Json(info))
+}
+
+/// 从校验通过的 SQLite 备份恢复；需 confirm=true，并自动留存恢复前快照。
+pub async fn restore_backup(
+    State(state): State<AppState>,
+    Extension(user): Extension<Option<CurrentUser>>,
+    Json(body): Json<RestoreRequest>,
+) -> AppResult<Json<BackupInfo>> {
+    let actor = require_user(&user)?;
+    if !body.confirm {
+        return Err(AppError::validation("restore requires confirm=true"));
+    }
+    let source = std::path::PathBuf::from(body.path.trim());
+    if !source.is_file() {
+        return Err(AppError::not_found("backup file not found"));
+    }
+    let info = state.store.restore_from(&source)?;
+    state
+        .store
+        .audit(&actor.username, "restore-db", &info.path, None)?;
+    Ok(Json(info))
+}
 
 pub async fn system_info(State(state): State<AppState>) -> Json<SystemInfo> {
     let config = state.config();

@@ -22,6 +22,8 @@ pub trait RunSink: Send + Sync {
     fn step_end(&self, job_id: &str, key: &str, result: &str);
     /// `::knoshop:result:<json>` 结构化结果（探测/概况回传），默认忽略。
     fn result_json(&self, _job_id: &str, _json: &str) {}
+    /// `::knoshop:rollback:<record>` 原子回滚日志记录；默认忽略。
+    fn rollback_record(&self, _job_id: &str, _record: &str) {}
 }
 
 /// 每服务器 Shell 白名单；fish 与 POSIX 作业脚本不兼容，回退 sh 并由调用方告警。
@@ -62,6 +64,10 @@ pub fn handle_line(job_id: &str, raw: &str, stream: &str, sink: &dyn RunSink) {
     }
     if let Some(rest) = line.strip_prefix("::knoshop:result:") {
         sink.result_json(job_id, rest);
+        return;
+    }
+    if let Some(rest) = line.strip_prefix("::knoshop:rollback:") {
+        sink.rollback_record(job_id, rest);
         return;
     }
     sink.log_line(job_id, stream, line, None);
@@ -218,6 +224,9 @@ mod tests {
         fn result_json(&self, _job_id: &str, json: &str) {
             self.lock().unwrap().results.push(json.to_string());
         }
+        fn rollback_record(&self, _job_id: &str, record: &str) {
+            self.lock().unwrap().results.push(record.to_string());
+        }
     }
 
     #[test]
@@ -267,6 +276,23 @@ mod tests {
         );
         let collector = sink.lock().unwrap();
         assert_eq!(collector.results, vec!["{\"installed\":true}"]);
+        assert!(collector.logs.is_empty());
+    }
+
+    #[test]
+    fn routes_rollback_record() {
+        let sink: Mutex<Collector> = Mutex::new(Collector::default());
+        handle_line(
+            "j",
+            "::knoshop:rollback:file|/usr/local/bin/nginx|/var/lib/knoshop/backup/nginx",
+            "stdout",
+            &sink,
+        );
+        let collector = sink.lock().unwrap();
+        assert_eq!(
+            collector.results,
+            vec!["file|/usr/local/bin/nginx|/var/lib/knoshop/backup/nginx"]
+        );
         assert!(collector.logs.is_empty());
     }
 }

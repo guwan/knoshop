@@ -1,13 +1,15 @@
 //! SQLite 存储（WAL）：账号、会话、服务器、作业、日志、设置、审计与解析快照。
 
 use crate::contracts::{
-    ComponentState, DeployAppInfo, JobInfo, JobStatus, JobStep, LogEvent, ServerInfo,
+    BackupInfo, ComponentState, DeployAppInfo, JobInfo, JobStatus, JobStep, LogEvent, ServerInfo,
 };
-use crate::error::AppResult;
+use crate::error::{AppError, AppResult, CODE_JOB_LOCKED};
 use rusqlite::{params, Connection, OptionalExtension, Row};
+use sha2::{Digest, Sha256};
 use std::collections::HashMap;
-use std::path::Path;
+use std::path::{Path, PathBuf};
 use std::sync::Mutex;
+use std::time::Duration;
 
 const DDL: &str = r#"
 CREATE TABLE IF NOT EXISTS user (
@@ -280,6 +282,7 @@ pub struct GitCredentialRow {
 
 pub struct Store {
     conn: Mutex<Connection>,
+    pub data_dir: PathBuf,
 }
 
 fn parse_job_status(value: &str) -> JobStatus {
@@ -326,16 +329,73 @@ fn migrate(conn: &Connection) -> AppResult<()> {
             )?;
         }
     }
-    let job_result_exists: i64 = conn.query_row(
-        "SELECT COUNT(*) FROM pragma_table_info('job') WHERE name = 'result_json'",
-        [],
-        |r| r.get(0),
-    )?;
-    if job_result_exists == 0 {
-        conn.execute("ALTER TABLE job ADD COLUMN result_json TEXT", [])?;
+    const JOB_COLUMNS: &[(&str, &str)] = &[
+        ("result_json", "result_json TEXT"),
+        ("idempotency_key", "idempotency_key TEXT"),
+        ("pre_state_json", "pre_state_json TEXT"),
+        ("rollback_json", "rollback_json TEXT"),
+        ("verification_json", "verification_json TEXT"),
+    ];
+    for (name, definition) in JOB_COLUMNS {
+        let exists: i64 = conn.query_row(
+            "SELECT COUNT(*) FROM pragma_table_info('job') WHERE name = ?1",
+            params![name],
+            |r| r.get(0),
+        )?;
+        if exists == 0 {
+            conn.execute(&format!("ALTER TABLE job ADD COLUMN {definition}"), [])?;
+        }
     }
+    // 崩溃恢复：进程重启后不存在仍在运行的执行上下文，将残留的 queued/running 作业明确标记为失败，
+    // 并停止其中未结束的步骤；要求人工核实目标系统状态后再重试。
+    recover_interrupted_jobs(conn)?;
+    conn.execute_batch(
+        "CREATE UNIQUE INDEX IF NOT EXISTS idx_job_active_server
+           ON job(server_id) WHERE status IN ('queued','running');
+         CREATE UNIQUE INDEX IF NOT EXISTS idx_job_idempotency
+           ON job(idempotency_key) WHERE idempotency_key IS NOT NULL;",
+    )?;
     migrate_component_configs_v2(conn)?;
     Ok(())
+}
+
+fn recover_interrupted_jobs(conn: &Connection) -> AppResult<usize> {
+    let stale: Vec<(String, String)> = {
+        let mut stmt =
+            conn.prepare("SELECT id, server_id FROM job WHERE status IN ('queued','running')")?;
+        let rows = stmt.query_map([], |r| Ok((r.get(0)?, r.get(1)?)))?;
+        rows.collect::<Result<Vec<_>, _>>()?
+    };
+    let ts = now_iso();
+    let message =
+        "process restarted while job was active; verify target system state before retrying";
+    for (id, server_id) in &stale {
+        conn.execute(
+            "UPDATE job SET status='failed', finished_at=?2, exit_code=-1, error=?3 WHERE id=?1",
+            params![id, ts, message],
+        )?;
+        conn.execute(
+            "UPDATE job_step SET status='failed', finished_at=?2 WHERE job_id=?1 AND status='running'",
+            params![id, ts],
+        )?;
+        conn.execute(
+            "INSERT INTO audit_log (id, actor, action, target, detail_json, ts)
+             VALUES (?1,'system','job-crash-recovery',?2,?3,?4)",
+            params![
+                uuid::Uuid::now_v7().to_string(),
+                id,
+                serde_json::json!({ "serverId": server_id, "reason": message }).to_string(),
+                ts
+            ],
+        )?;
+    }
+    if !stale.is_empty() {
+        tracing::warn!(
+            count = stale.len(),
+            "recovered jobs interrupted by previous process"
+        );
+    }
+    Ok(stale.len())
 }
 
 /// v1 扁平 config_json → v2 文档：原值原样备份进历史表（created_by=migration），再包一层 schemaVersion。
@@ -441,6 +501,7 @@ impl Store {
         );
         Ok(Self {
             conn: Mutex::new(conn),
+            data_dir: data_dir.to_path_buf(),
         })
     }
 
@@ -670,14 +731,259 @@ impl Store {
         params_json: &str,
         created_by: &str,
         created_at: &str,
+        idempotency_key: Option<&str>,
+    ) -> AppResult<()> {
+        let conn = self.conn.lock().unwrap();
+        let result = conn.execute(
+            "INSERT INTO job (id, server_id, pack_code, status, params_json, created_by, created_at, idempotency_key)
+             VALUES (?1, ?2, ?3, 'queued', ?4, ?5, ?6, ?7)",
+            params![
+                id,
+                server_id,
+                pack_code,
+                params_json,
+                created_by,
+                created_at,
+                idempotency_key
+            ],
+        );
+        match result {
+            Ok(_) => Ok(()),
+            Err(rusqlite::Error::SqliteFailure(error, Some(message)))
+                if error.code == rusqlite::ErrorCode::ConstraintViolation =>
+            {
+                // SQLite 对部分唯一索引通常返回 "UNIQUE constraint failed: job.server_id"，
+                // 不携带索引名；同时兼容索引名以覆盖不同 SQLite 版本。
+                if message.contains("idx_job_active_server")
+                    || message.contains("UNIQUE constraint failed: job.server_id")
+                {
+                    return Err(AppError::new(
+                        axum::http::StatusCode::CONFLICT,
+                        CODE_JOB_LOCKED,
+                        "another job is already running on this server",
+                    )
+                    .with_detail("serverId", server_id));
+                }
+                if message.contains("idx_job_idempotency")
+                    || message.contains("UNIQUE constraint failed: job.idempotency_key")
+                {
+                    return Err(AppError::conflict("duplicate job idempotency key"));
+                }
+                Err(AppError::internal(format!(
+                    "database constraint error: {message}"
+                )))
+            }
+            Err(error) => Err(error.into()),
+        }
+    }
+
+    pub fn find_job_by_idempotency_key(&self, key: &str) -> AppResult<Option<JobInfo>> {
+        let conn = self.conn.lock().unwrap();
+        let row = conn
+            .query_row(
+                "SELECT * FROM job WHERE idempotency_key = ?1",
+                params![key],
+                map_job,
+            )
+            .optional()?;
+        match row {
+            Some(row) => Ok(Some(self_job_info(&conn, row)?)),
+            None => Ok(None),
+        }
+    }
+
+    /// 记录一次安装事务的三个阶段产物：执行前状态、回滚日志与执行后核实结果。
+    pub fn set_job_artifacts(
+        &self,
+        id: &str,
+        pre_state: Option<&str>,
+        rollback: Option<&str>,
+        verification: Option<&str>,
     ) -> AppResult<()> {
         let conn = self.conn.lock().unwrap();
         conn.execute(
-            "INSERT INTO job (id, server_id, pack_code, status, params_json, created_by, created_at)
-             VALUES (?1, ?2, ?3, 'queued', ?4, ?5, ?6)",
-            params![id, server_id, pack_code, params_json, created_by, created_at],
+            "UPDATE job SET
+               pre_state_json = COALESCE(?2, pre_state_json),
+               rollback_json = COALESCE(?3, rollback_json),
+               verification_json = COALESCE(?4, verification_json)
+             WHERE id = ?1",
+            params![id, pre_state, rollback, verification],
         )?;
         Ok(())
+    }
+
+    pub fn get_job_artifacts(
+        &self,
+        id: &str,
+    ) -> AppResult<Option<(Option<String>, Option<String>, Option<String>)>> {
+        let conn = self.conn.lock().unwrap();
+        conn.query_row(
+            "SELECT pre_state_json, rollback_json, verification_json FROM job WHERE id = ?1",
+            params![id],
+            |r| {
+                Ok((
+                    r.get::<_, Option<String>>(0)?,
+                    r.get::<_, Option<String>>(1)?,
+                    r.get::<_, Option<String>>(2)?,
+                ))
+            },
+        )
+        .optional()
+        .map_err(Into::into)
+    }
+
+    // ---------- SQLite 在线备份与恢复 ----------
+
+    /// 使用 SQLite backup API 生成一致性在线快照（不中断 WAL 写入）。
+    pub fn backup_to(&self, target: &Path) -> AppResult<BackupInfo> {
+        if let Some(parent) = target.parent() {
+            std::fs::create_dir_all(parent)?;
+        }
+        let integrity;
+        let bytes;
+        {
+            let src = self.conn.lock().unwrap();
+            let mut dst = Connection::open(target)?;
+            rusqlite::backup::Backup::new(&src, &mut dst)?.run_to_completion(
+                500,
+                Duration::from_millis(100),
+                None,
+            )?;
+            drop(dst);
+            integrity = Connection::open(target)?
+                .query_row("PRAGMA integrity_check", [], |r| r.get::<_, String>(0))?;
+            bytes = std::fs::read(target)?;
+        }
+        if integrity != "ok" {
+            return Err(AppError::internal(format!(
+                "backup integrity check failed: {integrity}"
+            )));
+        }
+        Ok(BackupInfo {
+            path: target.display().to_string(),
+            size_bytes: bytes.len() as u64,
+            sha256: hex::encode(Sha256::digest(&bytes)),
+            created_at: now_iso(),
+            integrity_check: integrity,
+        })
+    }
+
+    /// 自动启动备份：保留最近 10 份，为升级/回滚提供本地恢复点。
+    pub fn auto_backup(&self, reason: &str) -> AppResult<Option<BackupInfo>> {
+        let dir = self.data_dir.join("backups");
+        let name = format!(
+            "knoshop-{}-{}.db",
+            reason,
+            chrono::Utc::now().format("%Y%m%dT%H%M%SZ")
+        );
+        let info = self.backup_to(&dir.join(name))?;
+        let mut files: Vec<PathBuf> = std::fs::read_dir(&dir)?
+            .filter_map(|entry| entry.ok().map(|e| e.path()))
+            .filter(|p| p.extension().and_then(|e| e.to_str()) == Some("db"))
+            .collect();
+        files.sort();
+        while files.len() > 10 {
+            let old = files.remove(0);
+            let _ = std::fs::remove_file(old);
+        }
+        Ok(Some(info))
+    }
+
+    /// 从备份恢复：校验 SQLite 文件头与完整性 → 自动留存恢复前快照 → 暂存目标文件 → 关闭旧连接并原子替换。
+    /// 直接向 WAL 模式的在线连接回放备份会被 WAL 中较新的帧遮蔽，因此采用文件级替换并清理旧 WAL。
+    pub fn restore_from(&self, source: &Path) -> AppResult<BackupInfo> {
+        let bytes = std::fs::read(source)?;
+        if !bytes.starts_with(b"SQLite format 3\0") {
+            return Err(AppError::validation("backup file is not a SQLite database"));
+        }
+        let src = Connection::open_with_flags(source, rusqlite::OpenFlags::SQLITE_OPEN_READ_ONLY)?;
+        let integrity: String = src.query_row("PRAGMA integrity_check", [], |r| r.get(0))?;
+        if integrity != "ok" {
+            return Err(AppError::validation(format!(
+                "backup integrity check failed: {integrity}"
+            )));
+        }
+        let stamp = chrono::Utc::now().format("%Y%m%dT%H%M%SZ").to_string();
+        let safety = self
+            .data_dir
+            .join(format!("knoshop.db.pre-restore-{stamp}.bak"));
+        self.backup_to(&safety)?;
+
+        let staged = self
+            .data_dir
+            .join(format!("knoshop.db.restore-{stamp}.tmp"));
+        {
+            let mut staged_conn = Connection::open(&staged)?;
+            rusqlite::backup::Backup::new(&src, &mut staged_conn)?.run_to_completion(
+                500,
+                Duration::from_millis(100),
+                None,
+            )?;
+            let check: String =
+                staged_conn.query_row("PRAGMA integrity_check", [], |r| r.get(0))?;
+            if check != "ok" {
+                return Err(AppError::internal(format!(
+                    "staged backup integrity check failed: {check}"
+                )));
+            }
+        }
+
+        let live = self.data_dir.join("knoshop.db");
+        let wal = self.data_dir.join("knoshop.db-wal");
+        let shm = self.data_dir.join("knoshop.db-shm");
+        {
+            let mut guard = self.conn.lock().unwrap();
+            let _ = guard.pragma_update(None, "wal_checkpoint", "TRUNCATE");
+            let old = std::mem::replace(&mut *guard, Connection::open_in_memory()?);
+            drop(old);
+            let swap = (|| -> AppResult<()> {
+                let _ = std::fs::remove_file(&wal);
+                let _ = std::fs::remove_file(&shm);
+                if live.exists() {
+                    std::fs::remove_file(&live)?;
+                }
+                std::fs::rename(&staged, &live)?;
+                Ok(())
+            })();
+            match swap {
+                Ok(()) => {
+                    let conn = Connection::open(&live)?;
+                    conn.pragma_update(None, "journal_mode", "WAL")?;
+                    conn.pragma_update(None, "foreign_keys", "ON")?;
+                    conn.pragma_update(None, "busy_timeout", 5000)?;
+                    let after: String =
+                        conn.query_row("PRAGMA integrity_check", [], |r| r.get(0))?;
+                    if after != "ok" {
+                        return Err(AppError::internal(format!(
+                            "post-restore integrity check failed: {after}"
+                        )));
+                    }
+                    *guard = conn;
+                }
+                Err(error) => {
+                    // 替换失败时用恢复前快照兜底，避免留下不可用的数据库文件。
+                    let mut recovery = Connection::open(&live)?;
+                    let safety_conn = Connection::open_with_flags(
+                        &safety,
+                        rusqlite::OpenFlags::SQLITE_OPEN_READ_ONLY,
+                    )?;
+                    rusqlite::backup::Backup::new(&safety_conn, &mut recovery)?.run_to_completion(
+                        500,
+                        Duration::from_millis(100),
+                        None,
+                    )?;
+                    *guard = recovery;
+                    return Err(error);
+                }
+            }
+        }
+        Ok(BackupInfo {
+            path: source.display().to_string(),
+            size_bytes: bytes.len() as u64,
+            sha256: hex::encode(Sha256::digest(&bytes)),
+            created_at: now_iso(),
+            integrity_check: "ok".to_string(),
+        })
     }
 
     pub fn set_job_status(
@@ -1315,6 +1621,38 @@ impl Store {
     }
 
     // ---------- 管理组件：配置 / 探测状态 / 概况缓存 ----------
+
+    /// 将脚本执行期间产生的回滚记录追加到 job.rollback_json 数组。
+    pub fn append_rollback_record(&self, id: &str, record: &str) -> AppResult<()> {
+        let conn = self.conn.lock().unwrap();
+        let raw: Option<String> = conn
+            .query_row(
+                "SELECT rollback_json FROM job WHERE id = ?1",
+                params![id],
+                |r| r.get::<_, Option<String>>(0),
+            )
+            .optional()?
+            .unwrap_or_default();
+        let mut records: Vec<serde_json::Value> = raw
+            .as_deref()
+            .and_then(|value| serde_json::from_str(value).ok())
+            .unwrap_or_default();
+        let parts: Vec<&str> = record.split('|').collect();
+        if parts.len() < 3 {
+            return Ok(());
+        }
+        records.push(serde_json::json!({
+            "kind": parts[0],
+            "target": parts[1],
+            "backup": parts[2],
+            "at": now_iso(),
+        }));
+        conn.execute(
+            "UPDATE job SET rollback_json = ?2 WHERE id = ?1",
+            params![id, serde_json::to_string(&records)?],
+        )?;
+        Ok(())
+    }
 
     pub fn set_job_result(&self, id: &str, result_json: &str) -> AppResult<()> {
         let conn = self.conn.lock().unwrap();
@@ -2157,5 +2495,165 @@ mod tests {
             1
         );
         std::fs::remove_dir_all(&dir).ok();
+    }
+
+    fn test_dir(tag: &str) -> std::path::PathBuf {
+        std::env::temp_dir().join(format!("knoshop-phase2-{tag}-{}", uuid::Uuid::now_v7()))
+    }
+
+    #[test]
+    fn enforces_single_active_job_and_idempotency_key() {
+        let dir = test_dir("lock");
+        let store = Store::open(&dir).unwrap();
+        store
+            .insert_job(
+                "job-1",
+                "local",
+                "standard",
+                "{}",
+                "admin",
+                &now_iso(),
+                Some("idem-1"),
+            )
+            .unwrap();
+        let conflict = store
+            .insert_job(
+                "job-2",
+                "local",
+                "standard",
+                "{}",
+                "admin",
+                &now_iso(),
+                None,
+            )
+            .unwrap_err();
+        assert_eq!(conflict.code, CODE_JOB_LOCKED);
+
+        let replay = store
+            .find_job_by_idempotency_key("idem-1")
+            .unwrap()
+            .unwrap();
+        assert_eq!(replay.id, "job-1");
+        let dup = store
+            .insert_job(
+                "job-3",
+                "local",
+                "standard",
+                "{}",
+                "admin",
+                &now_iso(),
+                Some("idem-1"),
+            )
+            .unwrap_err();
+        assert_eq!(dup.code, crate::error::CODE_CONFLICT);
+        std::fs::remove_dir_all(&dir).ok();
+    }
+
+    #[test]
+    fn recovers_interrupted_jobs_on_reopen() {
+        let dir = test_dir("recovery");
+        {
+            let store = Store::open(&dir).unwrap();
+            store
+                .insert_job(
+                    "job-crash",
+                    "local",
+                    "standard",
+                    "{}",
+                    "admin",
+                    &now_iso(),
+                    None,
+                )
+                .unwrap();
+            store
+                .set_job_status("job-crash", "running", Some(&now_iso()), None, None, None)
+                .unwrap();
+            store
+                .insert_step("job-crash", 1, "nginx", "install nginx", &now_iso())
+                .unwrap();
+        }
+        let store = Store::open(&dir).unwrap();
+        let job = store.get_job("job-crash").unwrap().unwrap();
+        assert_eq!(job.status, JobStatus::Failed);
+        assert!(job
+            .error
+            .unwrap_or_default()
+            .contains("verify target system state"));
+        let steps = store.get_job("job-crash").unwrap().unwrap().steps;
+        assert_eq!(steps[0].status, "failed");
+        std::fs::remove_dir_all(&dir).ok();
+    }
+
+    fn set_marker(store: &Store, value: &str) {
+        store
+            .conn
+            .lock()
+            .unwrap()
+            .execute(
+                "INSERT INTO setting (key, value) VALUES ('marker', ?1)
+                 ON CONFLICT(key) DO UPDATE SET value = ?1",
+                params![value],
+            )
+            .unwrap();
+    }
+
+    #[test]
+    fn backup_and_restore_preserves_data_with_integrity_check() {
+        let dir = test_dir("backup");
+        let store = Store::open(&dir).unwrap();
+        set_marker(&store, "before-backup");
+        let backup_path = dir.join("backups/snapshot.db");
+        let info = store.backup_to(&backup_path).unwrap();
+        assert_eq!(info.integrity_check, "ok");
+        assert!(info.size_bytes > 0);
+        assert_eq!(info.sha256.len(), 64);
+        {
+            let snapshot = Connection::open(&backup_path).unwrap();
+            let value: String = snapshot
+                .query_row("SELECT value FROM setting WHERE key='marker'", [], |r| {
+                    r.get(0)
+                })
+                .unwrap();
+            assert_eq!(value, "before-backup");
+        }
+
+        set_marker(&store, "after-backup");
+        store
+            .insert_job(
+                "job-x",
+                "local",
+                "standard",
+                "{}",
+                "admin",
+                &now_iso(),
+                None,
+            )
+            .unwrap();
+        store
+            .append_rollback_record(
+                "job-x",
+                "file|/usr/local/bin/node|/var/lib/knoshop/packs/standard/backup/node",
+            )
+            .unwrap();
+        set_job_artifacts_for_test(&store, "job-x");
+
+        let restored = store.restore_from(&backup_path).unwrap();
+        assert_eq!(restored.integrity_check, "ok");
+        assert_eq!(
+            store.get_setting("marker").unwrap().as_deref(),
+            Some("before-backup")
+        );
+        assert!(dir.join("backups").exists());
+        std::fs::remove_dir_all(&dir).ok();
+    }
+
+    fn set_job_artifacts_for_test(store: &Store, job_id: &str) {
+        store
+            .set_job_artifacts(job_id, Some("{}"), None, Some("{\"ok\":true}"))
+            .unwrap();
+        let (pre, rollback, verification) = store.get_job_artifacts(job_id).unwrap().unwrap();
+        assert!(rollback.unwrap().contains("/usr/local/bin/node"));
+        assert_eq!(pre.as_deref(), Some("{}"));
+        assert_eq!(verification.as_deref(), Some("{\"ok\":true}"));
     }
 }

@@ -1,0 +1,80 @@
+name: compatibility
+
+on:
+  pull_request:
+  push:
+    branches: [main]
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+jobs:
+  distro:
+    name: ${{ matrix.image }}
+    runs-on: ubuntu-latest
+    container:
+      image: ${{ matrix.image }}
+    strategy:
+      fail-fast: false
+      matrix:
+        include:
+          - image: ubuntu:22.04
+          - image: ubuntu:24.04
+          - image: debian:12
+          - image: debian:13
+          - image: rockylinux:8
+          - image: rockylinux:9
+          - image: almalinux:8
+          - image: almalinux:9
+    steps:
+      # 最小容器尚未包含 git，先按能力补齐 actions/checkout 所需工具。
+      - name: Bootstrap git
+        run: |
+          if command -v apt-get >/dev/null 2>&1; then
+            apt-get update -qq && DEBIAN_FRONTEND=noninteractive apt-get install -y --no-install-recommends git ca-certificates
+          elif command -v dnf >/dev/null 2>&1; then
+            dnf install -y git ca-certificates
+          elif command -v yum >/dev/null 2>&1; then
+            yum install -y git ca-certificates
+          elif command -v zypper >/dev/null 2>&1; then
+            zypper --non-interactive install git ca-certificates
+          else
+            echo "no supported package manager detected" >&2
+            exit 1
+          fi
+
+      - uses: actions/checkout@v4
+
+      - name: Install build prerequisites via capability adapter
+        run: |
+          . scripts/lib/capabilities.sh
+          ksh_cap_detect_pkg
+          ksh_cap_summary
+          ksh_cap_pkg_update
+          for pkg in gcc make curl ca-certificates python3 systemd; do
+            ksh_cap_pkg_install "$pkg"
+          done
+
+      - uses: dtolnay/rust-toolchain@stable
+        with:
+          components: clippy, rustfmt
+      - uses: Swatinem/rust-cache@v2
+
+      - name: Rust checks and unit tests
+        run: |
+          cargo fmt --check
+          cargo clippy
+          cargo test
+
+      - name: Script consistency and syntax
+        run: |
+          sh scripts/lib/sync.sh --check
+          bash -n scripts/bootstrap/install.sh
+          bash -n scripts/packs/standard/install.sh
+          sh -n scripts/components/manage.sh
+          sh -n scripts/lib/capabilities.sh
+          sh -n scripts/lib/sync.sh
+
+      - name: Compatibility smoke suite
+        run: bash scripts/tests/compatibility.sh

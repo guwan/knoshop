@@ -1,3 +1,4 @@
+pub mod capabilities;
 pub mod components;
 pub mod deploy;
 pub mod fetcher;
@@ -12,3 +13,4 @@ pub mod runner;
 pub mod selfcert;
 pub mod ssh;
 pub mod ssl;
+pub mod transaction;

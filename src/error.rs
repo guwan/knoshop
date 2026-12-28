@@ -14,6 +14,7 @@ pub const CODE_RATE_LIMITED: &str = "KSH-4290";
 pub const CODE_HOST_KEY_CHANGED: &str = "KSH-3202";
 pub const CODE_TARGET_UNREACHABLE: &str = "KSH-3201";
 pub const CODE_SCRIPT_CHECKSUM: &str = "KSH-4512";
+pub const CODE_CONFLICT: &str = "KSH-4090";
 pub const CODE_JOB_LOCKED: &str = "KSH-5201";
 pub const CODE_CATALOG_UNAVAILABLE: &str = "KSH-5301";
 pub const CODE_INTERNAL: &str = "KSH-5000";
@@ -69,6 +70,10 @@ impl AppError {
 
     pub fn forbidden(message: impl Into<String>) -> Self {
         Self::new(StatusCode::FORBIDDEN, CODE_FORBIDDEN, message)
+    }
+
+    pub fn conflict(message: impl Into<String>) -> Self {
+        Self::new(StatusCode::CONFLICT, CODE_CONFLICT, message)
     }
 
     pub fn internal(message: impl Into<String>) -> Self {

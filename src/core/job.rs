@@ -3,45 +3,29 @@
 use crate::contracts::{
     CreateJobRequest, JobEvent, JobInfo, JobStatus, LogEvent, OsFingerprint, StateEvent,
 };
+use crate::core::capabilities;
 use crate::core::fetcher;
 use crate::core::runner::{run_local, RunEnv, RunSink};
 use crate::core::ssh;
+use crate::core::transaction;
 use crate::error::{AppError, AppResult, CODE_JOB_LOCKED};
 use crate::state::Ctx;
 use crate::store::{now_iso, ServerRow};
+use std::path::Path;
 use std::sync::Arc;
-use tokio::sync::broadcast;
+use tokio::sync::{broadcast, OwnedSemaphorePermit};
 
 pub fn local_fingerprint() -> OsFingerprint {
-    let arch = if cfg!(target_arch = "aarch64") {
-        "arm64"
-    } else {
-        "x86_64"
+    let arch = match std::env::consts::ARCH {
+        "aarch64" | "arm64" => "arm64",
+        _ => "x86_64",
     };
-    if let Ok(release) = std::fs::read_to_string("/etc/os-release") {
-        let family = find_field(&release, "ID").unwrap_or_else(|| "unknown".into());
-        let version = find_field(&release, "VERSION_ID").unwrap_or_else(|| "unknown".into());
-        return OsFingerprint {
-            family,
-            version,
-            arch: arch.into(),
-        };
+    let release = std::fs::read_to_string("/etc/os-release").unwrap_or_default();
+    let mut os = capabilities::fingerprint_from_os_release(&release, arch);
+    if os.family == "unknown" {
+        os.family = "linux".to_string();
     }
-    OsFingerprint {
-        family: "linux".into(),
-        version: "unknown".into(),
-        arch: arch.into(),
-    }
-}
-
-fn find_field(release: &str, key: &str) -> Option<String> {
-    for line in release.lines() {
-        let line = line.trim();
-        if let Some(rest) = line.strip_prefix(&format!("{key}=")) {
-            return Some(rest.trim_matches('"').to_string());
-        }
-    }
-    None
+    os
 }
 
 impl Ctx {
@@ -105,6 +89,17 @@ impl Ctx {
         let _ = self.store.set_job_result(job_id, json);
     }
 
+    pub fn append_rollback_record(&self, job_id: &str, record: &str) {
+        if let Err(error) = self.store.append_rollback_record(job_id, record) {
+            self.append_log(
+                job_id,
+                "stderr",
+                &format!("failed to record rollback journal: {error}"),
+                Some("warn"),
+            );
+        }
+    }
+
     pub fn step_begin(&self, job_id: &str, key: &str, label: &str) {
         let seq = self.store.next_step_seq(job_id).unwrap_or(1);
         let ts = now_iso();
@@ -139,6 +134,25 @@ impl Ctx {
             .store
             .get_server(&request.server_id)?
             .ok_or_else(|| AppError::not_found("server not found"))?;
+        let idempotency_key = request
+            .idempotency_key
+            .as_deref()
+            .map(str::trim)
+            .filter(|value| !value.is_empty());
+
+        // 重复操作控制：同一 idempotencyKey 重放直接返回原作业，避免重复安装。
+        if let Some(key) = idempotency_key {
+            if let Some(existing) = self.store.find_job_by_idempotency_key(key)? {
+                if existing.server_id == request.server_id
+                    && existing.pack_code == request.pack_code
+                {
+                    return Ok(existing);
+                }
+                return Err(AppError::conflict(
+                    "idempotency key already used for a different job",
+                ));
+            }
+        }
 
         if let Some(active) = self.per_server.lock().unwrap().get(&request.server_id) {
             let active_status = self
@@ -159,24 +173,46 @@ impl Ctx {
                 .with_detail("jobId", active.clone()));
             }
         }
-        if self.global_slots.available_permits() == 0 {
-            return Err(AppError::new(
-                axum::http::StatusCode::TOO_MANY_REQUESTS,
-                "KSH-5202",
-                "global job concurrency limit reached",
-            ));
-        }
+        // 先获取全局并发许可再落库，避免作业已标记 running 却仍在等待信号量。
+        let permit = match self.global_slots.clone().try_acquire_owned() {
+            Ok(permit) => permit,
+            Err(_) => {
+                return Err(AppError::new(
+                    axum::http::StatusCode::TOO_MANY_REQUESTS,
+                    "KSH-5202",
+                    "global job concurrency limit reached",
+                ))
+            }
+        };
 
         let job_id = uuid::Uuid::now_v7().to_string();
-        let params_json = serde_json::json!({ "overrides": request.overrides }).to_string();
-        self.store.insert_job(
+        let params_json = serde_json::json!({
+            "overrides": request.overrides,
+            "idempotencyKey": idempotency_key,
+        })
+        .to_string();
+        // SQLite 局部唯一索引作为并发竞态的最终兜底（同 server 仅 1 个 queued/running）。
+        if let Err(error) = self.store.insert_job(
             &job_id,
             &request.server_id,
             &request.pack_code,
             &params_json,
             actor_user_id,
             &now_iso(),
-        )?;
+            idempotency_key,
+        ) {
+            drop(permit);
+            if let Some(existing) = idempotency_key
+                .and_then(|key| self.store.find_job_by_idempotency_key(key).ok().flatten())
+            {
+                if existing.server_id == request.server_id
+                    && existing.pack_code == request.pack_code
+                {
+                    return Ok(existing);
+                }
+            }
+            return Err(error);
+        }
         self.store
             .audit(actor_user_id, "create-job", &job_id, Some(&params_json))?;
         self.per_server
@@ -195,7 +231,7 @@ impl Ctx {
         let server_clone = server.clone();
         let job_id_clone = job_id.clone();
         tokio::spawn(async move {
-            ctx.execute_job(&job_id_clone, &server_clone, &req_clone, cancel)
+            ctx.execute_job(&job_id_clone, &server_clone, &req_clone, permit, cancel)
                 .await;
         });
 
@@ -237,7 +273,7 @@ impl Ctx {
                 label: None,
             }),
         );
-        self.per_server.lock().unwrap().remove(&job.server_id);
+        self.release_server_lock(&job.server_id, job_id);
         self.cleanup_job(job_id);
         self.store
             .get_job(job_id)?
@@ -247,6 +283,14 @@ impl Ctx {
     pub(crate) fn cleanup_job(&self, job_id: &str) {
         self.cancels.lock().unwrap().remove(job_id);
         self.senders.lock().unwrap().remove(job_id);
+    }
+
+    /// 仅当该 server 当前锁仍指向指定 job 时释放，避免旧作业清理掉新作业的执行锁。
+    pub(crate) fn release_server_lock(&self, server_id: &str, job_id: &str) {
+        let mut map = self.per_server.lock().unwrap();
+        if map.get(server_id).map(String::as_str) == Some(job_id) {
+            map.remove(server_id);
+        }
     }
 
     /// 取消后作业进程可能还在收尾；终态一旦写入 cancelled 就不允许被后台任务覆盖。
@@ -291,9 +335,163 @@ impl Ctx {
                 label: None,
             }),
         );
-        self.per_server.lock().unwrap().remove(server_id);
+        self.release_server_lock(server_id, job_id);
         self.cleanup_job(job_id);
         tracing::error!(job_id, message, "job failed");
+    }
+
+    /// 执行辅助脚本（状态核实 / 回滚），与安装任务共用本地与 SSH 通道。
+    async fn run_aux_script(
+        self: &Arc<Ctx>,
+        server: &ServerRow,
+        dir: &Path,
+        name: &str,
+        content: &str,
+        env: &RunEnv,
+        job_id: &str,
+        cancel: Arc<tokio::sync::Notify>,
+        use_sudo: bool,
+    ) -> (i64, Option<String>) {
+        let path = dir.join(name);
+        if std::fs::write(&path, content).is_err() {
+            return (-1, None);
+        }
+        let sink: Arc<dyn crate::core::runner::RunSink> = Arc::new(CtxSink(Arc::clone(self)));
+        let outcome = if server.kind == "local" {
+            run_local(&path, env, job_id, sink, cancel).await
+        } else {
+            ssh::run_remote_script(
+                server,
+                &self.secret_box,
+                name,
+                content,
+                "{}",
+                env,
+                sink,
+                job_id,
+                cancel,
+                use_sudo,
+            )
+            .await
+        };
+        match outcome {
+            Ok(code) => (code, self.store.get_job_result(job_id).ok().flatten()),
+            Err(error) => {
+                self.append_log(
+                    job_id,
+                    "stderr",
+                    &format!("aux script {name} failed: {error}"),
+                    Some("warn"),
+                );
+                (-1, None)
+            }
+        }
+    }
+
+    /// 验证实际系统状态而非仅依赖安装脚本退出码。
+    async fn verify_state(
+        self: &Arc<Ctx>,
+        server: &ServerRow,
+        dir: &Path,
+        plan: &crate::contracts::ResolveResponse,
+        env: &RunEnv,
+        job_id: &str,
+        cancel: Arc<tokio::sync::Notify>,
+    ) -> Option<transaction::VerificationReport> {
+        let script = transaction::build_verification_script(plan);
+        let (code, result_json) = self
+            .run_aux_script(
+                server,
+                dir,
+                "verify.sh",
+                &script,
+                env,
+                job_id,
+                cancel,
+                false,
+            )
+            .await;
+        let mut report = result_json
+            .as_deref()
+            .and_then(transaction::parse_verification_result)
+            .unwrap_or(transaction::VerificationReport {
+                ok: false,
+                items: Vec::new(),
+                reason: "no verification result returned".to_string(),
+            });
+        if code != 0 {
+            report.ok = false;
+            if report.reason.is_empty() {
+                report.reason = format!("verification script exited with {code}");
+            }
+        }
+        if let Ok(json) = serde_json::to_string(&report) {
+            let _ = self
+                .store
+                .set_job_artifacts(job_id, None, None, Some(&json));
+        }
+        self.append_log(
+            job_id,
+            "stdout",
+            &format!(
+                "post-execution state verification: {} ({})",
+                if report.ok { "ok" } else { "failed" },
+                report.reason
+            ),
+            Some(if report.ok { "info" } else { "warn" }),
+        );
+        Some(report)
+    }
+
+    /// 按已记录的回滚日志回放回滚；无记录时返回 false。
+    async fn run_rollback(
+        self: &Arc<Ctx>,
+        server: &ServerRow,
+        dir: &Path,
+        env: &RunEnv,
+        job_id: &str,
+        cancel: Arc<tokio::sync::Notify>,
+    ) -> bool {
+        let records = self
+            .store
+            .get_job_artifacts(job_id)
+            .ok()
+            .flatten()
+            .and_then(|(_, rollback, _)| rollback)
+            .unwrap_or_default();
+        let records = transaction::parse_rollback_records(Some(&records));
+        if records.is_empty() {
+            return false;
+        }
+        let script = transaction::build_rollback_script(&records);
+        self.append_log(
+            job_id,
+            "stdout",
+            &format!(
+                "executing rollback for {} recorded change(s)",
+                records.len()
+            ),
+            Some("warn"),
+        );
+        let (code, _) = self
+            .run_aux_script(
+                server,
+                dir,
+                "rollback.sh",
+                &script,
+                env,
+                job_id,
+                cancel,
+                true,
+            )
+            .await;
+        self.append_log(
+            job_id,
+            "stdout",
+            &format!("rollback script exit code: {code}"),
+            Some(if code == 0 { "info" } else { "warn" }),
+        );
+        true
     }
 
     async fn execute_job(
@@ -301,6 +499,7 @@ impl Ctx {
         job_id: &str,
         server: &ServerRow,
         request: &CreateJobRequest,
+        _permit: OwnedSemaphorePermit,
         cancel: Arc<tokio::sync::Notify>,
     ) {
         let config = self.config();
@@ -317,21 +516,38 @@ impl Ctx {
             }),
         );
 
-        let _permit = match self.global_slots.clone().acquire_owned().await {
-            Ok(permit) => permit,
-            Err(_) => {
-                self.fail_job(job_id, &request.server_id, "global slots closed")
-                    .await;
-                return;
-            }
-        };
-
         let fingerprint = if server.kind == "local" {
             local_fingerprint()
         } else {
             self.stored_fingerprint(&server.id)
                 .unwrap_or_else(local_fingerprint)
         };
+
+        // 执行前能力预检查（本地作业）：能力缺失时直接失败，避免进入半安装状态。
+        // 未测试系统只记录告警，不因发行版标签直接阻断。
+        let mut extra_env = std::collections::HashMap::new();
+        if server.kind == "local" && cfg!(target_os = "linux") {
+            let caps = capabilities::detect();
+            let missing = caps.missing_required();
+            if !missing.is_empty() {
+                self.fail_job(
+                    job_id,
+                    &request.server_id,
+                    &format!("capability precheck failed: {}", missing.join("; ")),
+                )
+                .await;
+                return;
+            }
+            if caps.support.status != capabilities::SupportStatus::Tested {
+                tracing::warn!(
+                    os = %caps.os.family,
+                    version = %caps.os.version,
+                    note = %caps.support.note,
+                    "untested OS detected; proceeding by capability precheck"
+                );
+            }
+            extra_env.extend(caps.script_env());
+        }
 
         let plan = match self
             .resolver
@@ -368,6 +584,20 @@ impl Ctx {
             }
         };
 
+        // 安装事务开始：记录执行前状态与回滚日志位置，用于失败/断线后的核实与恢复。
+        let pre = transaction::build_pre_state(job_id, &request.server_id, &plan);
+        if let Ok(json) = serde_json::to_string(&pre) {
+            let _ = self
+                .store
+                .set_job_artifacts(job_id, Some(&json), None, None);
+        }
+        if server.kind == "local" {
+            extra_env.insert(
+                "KSHOP_ROLLBACK_FILE".to_string(),
+                dir.join("rollback.journal").to_string_lossy().to_string(),
+            );
+        }
+
         let env = RunEnv {
             job_id: job_id.to_string(),
             pack_code: request.pack_code.clone(),
@@ -377,12 +607,12 @@ impl Ctx {
             force: false,
             // 内置服务包脚本使用 bash 语法，固定解释器保证兼容；组件脚本可用每服务器 Shell。
             shell: "bash".into(),
-            extra_env: Default::default(),
+            extra_env,
         };
         let sink: Arc<dyn RunSink> = Arc::new(CtxSink(self.clone()));
 
         let result = if server.kind == "local" {
-            run_local(&script_path, &env, job_id, sink, cancel).await
+            run_local(&script_path, &env, job_id, sink, cancel.clone()).await
         } else {
             let script_content = match std::fs::read_to_string(&script_path) {
                 Ok(content) => content,
@@ -416,13 +646,13 @@ impl Ctx {
                 &env,
                 sink,
                 job_id,
-                cancel,
+                cancel.clone(),
                 true,
             )
             .await
         };
 
-        self.per_server.lock().unwrap().remove(&request.server_id);
+        self.release_server_lock(&request.server_id, job_id);
         if self.is_cancelled(job_id) {
             tracing::info!(job_id, "job was cancelled; discarding late result");
             let _ = std::fs::remove_dir_all(&dir);
@@ -430,35 +660,94 @@ impl Ctx {
             return;
         }
 
+        let cancel_for_checks = cancel.clone();
         match result {
-            Ok(code) if code == 0 => {
-                let _ = self.store.set_job_status(
-                    job_id,
-                    "succeeded",
-                    None,
-                    Some(&now_iso()),
-                    Some(0),
-                    None,
-                );
-                self.notify_job_finished(job_id, "succeeded", &request.pack_code, None);
-                self.emit(
-                    job_id,
-                    JobEvent::State(StateEvent {
-                        status: JobStatus::Succeeded,
-                        step: None,
-                        label: None,
-                    }),
-                );
-                let _ = std::fs::remove_dir_all(&dir);
-                tracing::info!(job_id, "job succeeded");
+            Ok(0) => {
+                // 成功确认前先核实实际系统状态，而不是只信退出码。
+                let report = self
+                    .verify_state(server, &dir, &plan, &env, job_id, cancel_for_checks.clone())
+                    .await;
+                if report.as_ref().map(|r| r.ok).unwrap_or(false) {
+                    let _ = self.store.set_job_status(
+                        job_id,
+                        "succeeded",
+                        None,
+                        Some(&now_iso()),
+                        Some(0),
+                        None,
+                    );
+                    self.notify_job_finished(job_id, "succeeded", &request.pack_code, None);
+                    self.emit(
+                        job_id,
+                        JobEvent::State(StateEvent {
+                            status: JobStatus::Succeeded,
+                            step: None,
+                            label: None,
+                        }),
+                    );
+                    let _ = std::fs::remove_dir_all(&dir);
+                    tracing::info!(job_id, "job succeeded and state verified");
+                } else {
+                    let rolled_back = self
+                        .run_rollback(server, &dir, &env, job_id, cancel_for_checks.clone())
+                        .await;
+                    let reason = report
+                        .as_ref()
+                        .map(|r| r.reason.as_str())
+                        .filter(|s| !s.is_empty())
+                        .unwrap_or("unknown");
+                    self.fail_job(
+                        job_id,
+                        &request.server_id,
+                        &format!(
+                            "post-install state verification failed: {reason}; rollback={}",
+                            if rolled_back {
+                                "executed"
+                            } else {
+                                "no journal"
+                            }
+                        ),
+                    )
+                    .await;
+                }
             }
             Ok(code) => {
-                let message = format!("install script exited with code {code}");
+                // 脚本已通过 EXIT trap 回放回滚日志；再核实实际状态留档。
+                self.verify_state(server, &dir, &plan, &env, job_id, cancel_for_checks.clone())
+                    .await;
+                let message = format!(
+                    "install script exited with code {code}; rollback attempted by script trap"
+                );
                 self.fail_job(job_id, &request.server_id, &message).await;
             }
             Err(error) => {
-                self.fail_job(job_id, &request.server_id, &error.to_string())
+                // SSH 断线/通道异常：重新连接核实目标系统实际状态，再按日志尝试回滚。
+                self.append_log(
+                    job_id,
+                    "stderr",
+                    &format!("SSH/execution interrupted ({error}); verifying actual target state"),
+                    Some("warn"),
+                );
+                let report = self
+                    .verify_state(server, &dir, &plan, &env, job_id, cancel_for_checks.clone())
                     .await;
+                let state = match &report {
+                    Some(report) if report.ok => "installed",
+                    Some(report) => report.reason.as_str(),
+                    None => "state unknown (target unreachable)",
+                };
+                let rolled_back = self
+                    .run_rollback(server, &dir, &env, job_id, cancel_for_checks)
+                    .await;
+                self.fail_job(
+                    job_id,
+                    &request.server_id,
+                    &format!(
+                        "SSH/execution error: {error}; disconnect state verification: {state}; rollback={}",
+                        if rolled_back { "executed" } else { "not needed or unavailable" }
+                    ),
+                )
+                .await;
             }
         }
         self.cleanup_job(job_id);
@@ -480,6 +769,9 @@ impl RunSink for CtxSink {
     }
     fn result_json(&self, job_id: &str, json: &str) {
         self.0.append_result(job_id, json);
+    }
+    fn rollback_record(&self, job_id: &str, record: &str) {
+        self.0.append_rollback_record(job_id, record);
     }
 }
 

@@ -276,6 +276,7 @@ pub async fn create_ssl_job(
         &params_json,
         actor_user_id,
         &now_iso(),
+        None,
     )?;
     ctx.store
         .update_ssl_cert_state(cert_id, None, None, None, &job_id)?;

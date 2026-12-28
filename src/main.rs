@@ -48,10 +48,16 @@ enum Commands {
         #[arg(long)]
         yes: bool,
     },
-    /// 环境自检：root、systemd、目录权限、中台连通
+    /// 环境自检：OS 能力探测、兼容性矩阵标注、目录权限、中台连通
     Doctor {
         #[arg(long, value_name = "PATH")]
         config: Option<String>,
+        /// 以 JSON 输出探测结果（供兼容性矩阵 CI 使用）
+        #[arg(long)]
+        json: bool,
+        /// 跳过中台 /actuator/health 连通性检查（离线能力自检）
+        #[arg(long)]
+        skip_catalog: bool,
     },
     /// 交互式重置管理员密码
     ResetPassword {
@@ -60,6 +66,24 @@ enum Commands {
         /// 要重置的账号名；缺省时列出全部账号供选择
         #[arg(long, value_name = "NAME")]
         user: Option<String>,
+    },
+    /// 创建 SQLite 一致性备份
+    Backup {
+        #[arg(long, value_name = "PATH")]
+        config: Option<String>,
+        /// 备份文件路径；缺省写入 dataDir/backups
+        #[arg(long, value_name = "PATH")]
+        file: Option<String>,
+    },
+    /// 从备份恢复 SQLite 数据库（自动留存恢复前快照）
+    Restore {
+        #[arg(long, value_name = "PATH")]
+        config: Option<String>,
+        #[arg(long, value_name = "PATH")]
+        file: String,
+        /// 确认执行恢复（防止误操作）
+        #[arg(long)]
+        yes: bool,
     },
     /// 打印版本
     Version,
@@ -100,6 +124,12 @@ async fn serve(
     }
     let config = config::load(config_path.as_deref(), overrides)?;
     let ctx = build_ctx(config)?;
+    // 启动/升级前自动生成 SQLite 恢复点（保留最近 10 份）
+    match ctx.store.auto_backup("pre-start") {
+        Ok(Some(info)) => tracing::info!(path = %info.path, "startup database backup created"),
+        Ok(None) => {}
+        Err(error) => tracing::warn!(error = %error, "startup database backup failed"),
+    }
     let (host, port) = {
         let config = ctx.config();
         (config.server.host.clone(), config.server.port)
@@ -362,6 +392,7 @@ async fn install(pack: String, server: String) -> error::AppResult<()> {
                 server_id: server,
                 pack_code: pack,
                 overrides: Default::default(),
+                idempotency_key: None,
             },
         )
         .await?;
@@ -369,18 +400,30 @@ async fn install(pack: String, server: String) -> error::AppResult<()> {
     Ok(())
 }
 
-async fn doctor(config_path: Option<String>) -> error::AppResult<()> {
+async fn doctor(
+    config_path: Option<String>,
+    json: bool,
+    skip_catalog: bool,
+) -> error::AppResult<()> {
     let config = config::load(config_path.as_deref(), AppConfig::default())?;
-    let mut problems: Vec<String> = Vec::new();
-    if !cfg!(target_os = "linux") {
-        problems.push("Linux is required for service packs".to_string());
+    let caps = core::capabilities::detect();
+    let mut problems = caps.missing_required();
+    let mut warnings: Vec<String> = Vec::new();
+
+    if caps.support.status != core::capabilities::SupportStatus::Tested {
+        warnings.push(format!(
+            "OS {} {} is marked {:?} ({})",
+            caps.os.family, caps.os.version, caps.support.status, caps.support.note
+        ));
     }
-    #[cfg(unix)]
-    if users::current_uid() != 0 {
-        problems.push("root privileges are required for installation".to_string());
+    if caps.systemd && !caps.systemd_running {
+        warnings.push(
+            "systemd is installed but not running (container/chroot); systemctl actions may fail"
+                .to_string(),
+        );
     }
-    if !std::path::Path::new("/etc/systemd/system").exists() {
-        problems.push("systemd is not available".to_string());
+    if !caps.root && caps.sudo {
+        warnings.push("running as non-root; installation requires passwordless sudo".to_string());
     }
     if !config.storage.data_dir.exists() {
         problems.push(format!(
@@ -388,32 +431,86 @@ async fn doctor(config_path: Option<String>) -> error::AppResult<()> {
             config.storage.data_dir.display()
         ));
     }
-    let url = format!(
-        "{}/actuator/health",
-        config.catalog.base_url.trim_end_matches('/')
-    );
-    let client = reqwest::Client::new();
-    match client
-        .get(&url)
-        .timeout(std::time::Duration::from_millis(
-            config.catalog.timeout_ms.max(1),
-        ))
-        .send()
-        .await
-    {
-        Ok(response) if response.status().is_success() => {}
-        Ok(response) => problems.push(format!("catalog health returned {}", response.status())),
-        Err(e) => problems.push(format!("catalog unreachable: {e}")),
+    if !skip_catalog {
+        let url = format!(
+            "{}/actuator/health",
+            config.catalog.base_url.trim_end_matches('/')
+        );
+        let client = reqwest::Client::new();
+        match client
+            .get(&url)
+            .timeout(std::time::Duration::from_millis(
+                config.catalog.timeout_ms.max(1),
+            ))
+            .send()
+            .await
+        {
+            Ok(response) if response.status().is_success() => {}
+            Ok(response) => problems.push(format!("catalog health returned {}", response.status())),
+            Err(e) => problems.push(format!("catalog unreachable: {e}")),
+        }
     }
-    if problems.is_empty() {
-        println!("doctor: all checks passed");
-        return Ok(());
+
+    if json {
+        let report = serde_json::json!({
+            "ok": problems.is_empty(),
+            "capabilities": caps,
+            "warnings": warnings,
+            "problems": problems,
+        });
+        println!("{}", serde_json::to_string_pretty(&report)?);
+    } else {
+        print!("{}", caps.format_report());
+        for warning in &warnings {
+            println!("doctor: warning: {warning}");
+        }
+        if problems.is_empty() {
+            println!("doctor: all checks passed");
+            return Ok(());
+        }
+        println!("doctor: problems found");
+        for problem in &problems {
+            println!("  - {problem}");
+        }
     }
-    println!("doctor: problems found");
-    for problem in problems {
-        println!("  - {problem}");
+    if !problems.is_empty() {
+        std::process::exit(4);
     }
-    std::process::exit(4);
+    Ok(())
+}
+
+async fn backup(config_path: Option<String>, file: Option<String>) -> error::AppResult<()> {
+    let config = config::load(config_path.as_deref(), AppConfig::default())?;
+    let ctx = build_ctx(config.clone())?;
+    let target = match file {
+        Some(path) if !path.trim().is_empty() => std::path::PathBuf::from(path),
+        _ => config.storage.data_dir.join(format!(
+            "backups/knoshop-cli-{}.db",
+            chrono::Utc::now().format("%Y%m%dT%H%M%SZ")
+        )),
+    };
+    let info = ctx.store.backup_to(&target)?;
+    println!("{}", serde_json::to_string_pretty(&info)?);
+    Ok(())
+}
+
+async fn restore(explicit_config: Option<String>, file: String, yes: bool) -> error::AppResult<()> {
+    if !yes {
+        return Err(AppError::validation(
+            "restore requires --yes confirmation; a pre-restore snapshot will be created automatically",
+        ));
+    }
+    let config = config::load(explicit_config.as_deref(), AppConfig::default())?;
+    let ctx = build_ctx(config)?;
+    let source = std::path::PathBuf::from(&file);
+    if !source.is_file() {
+        return Err(AppError::not_found(format!(
+            "backup file not found: {file}"
+        )));
+    }
+    let info = ctx.store.restore_from(&source)?;
+    println!("{}", serde_json::to_string_pretty(&info)?);
+    Ok(())
 }
 
 async fn reset_password(
@@ -566,8 +663,14 @@ async fn main() {
             server,
             yes: _,
         } => install(pack, server).await,
-        Commands::Doctor { config } => doctor(config).await,
+        Commands::Doctor {
+            config,
+            json,
+            skip_catalog,
+        } => doctor(config, json, skip_catalog).await,
         Commands::ResetPassword { config, user } => reset_password(config, user).await,
+        Commands::Backup { config, file } => backup(config, file).await,
+        Commands::Restore { config, file, yes } => restore(config, file, yes).await,
         Commands::Version => {
             println!("{VERSION}");
             Ok(())
