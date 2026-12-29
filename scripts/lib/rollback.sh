@@ -37,7 +37,7 @@ rollback_line() {
       ;;
     npm_global)
       if [ -n "$target" ] && command -v npm >/dev/null 2>&1; then
-        npm uninstall -g "$target" || log_warn "rollback npm uninstall failed: $target"
+        npm uninstall -g --prefix /usr/local "$target" || log_warn "rollback npm uninstall failed: $target"
         log_info "removed newly installed npm package $target"
       fi
       ;;

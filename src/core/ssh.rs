@@ -113,22 +113,44 @@ pub(crate) async fn connect(
     Ok((handle, None))
 }
 
+/// 清理粘贴私钥时常见的 BOM、NUL 填充与 CRLF/转义换行。
+pub(crate) fn sanitize_secret(raw: &str) -> String {
+    raw.replace(['\u{feff}', '\0'], "")
+        .replace("\r\n", "\n")
+        .replace("\\n", "\n")
+        .trim()
+        .to_string()
+}
+
+fn looks_like_private_key(secret: &str) -> bool {
+    secret.contains("-----BEGIN")
+        || secret.starts_with("PuTTY-User-Key-File-")
+        || secret.starts_with('/')
+        || secret.starts_with('~')
+        || secret.contains('\\')
+}
+
 fn parse_private_key(secret: Option<&str>) -> AppResult<russh::keys::PrivateKey> {
-    let secret = secret.ok_or_else(|| AppError::validation("private key is empty"))?;
-    if secret.contains('\n') || secret.contains("\\n") {
-        let normalized = secret.replace("\\n", "\n");
-        russh::keys::PrivateKey::from_openssh(&normalized)
-            .map_err(|e| AppError::validation(format!("invalid private key: {e}")))
-    } else {
-        let path = Path::new(secret);
+    let raw = secret.ok_or_else(|| AppError::validation("private key is empty"))?;
+    let normalized = sanitize_secret(raw);
+    if normalized.is_empty() {
+        return Err(AppError::validation("private key is empty"));
+    }
+    if !normalized.contains('\n') && !normalized.contains("-----BEGIN") {
+        let path = Path::new(&normalized);
         if path.exists() {
-            russh::keys::load_secret_key(path, None)
-                .map_err(|e| AppError::validation(format!("failed to load private key: {e}")))
-        } else {
-            russh::keys::PrivateKey::from_openssh(secret)
-                .map_err(|e| AppError::validation(format!("invalid private key: {e}")))
+            return russh::keys::load_secret_key(path, None)
+                .map_err(|e| AppError::validation(format!("failed to load private key: {e}")));
         }
     }
+    if !looks_like_private_key(&normalized) {
+        return Err(AppError::validation(
+            "认证方式选择了「私钥」，但填写内容不是私钥或私钥路径（可能是密码）；请切换为「密码」认证，或粘贴完整 PEM/OpenSSH 私钥",
+        ));
+    }
+    // decode_secret_key 同时支持 OpenSSH、PKCS#8 PEM、RSA PEM 与 PPK，比 from_openssh 覆盖面更广
+    russh::keys::decode_secret_key(&normalized, None)
+        .map_err(|e| AppError::validation(format!("invalid private key: {e}")))
 }
 
 async fn exec_once(handle: &mut SshHandle, command: &str) -> AppResult<(String, String, i64)> {
@@ -177,7 +199,7 @@ pub async fn test_connection(row: &ServerRow, secret_box: &SecretBox) -> TestSer
         Ok((mut handle, fp)) => {
             let result = exec_once(
                 &mut handle,
-                ". /etc/os-release; printf '%s|%s' \"$ID\" \"$VERSION_ID\"; printf '|'; uname -m; printf '|'; if command -v sudo >/dev/null 2>&1; then echo yes; else echo no; fi",
+                ". /etc/os-release; printf '%s|%s' \"$ID\" \"$VERSION_ID\"; printf '|'; uname -m; printf '|'; if [ \"$(id -u)\" -eq 0 ]; then echo root; elif command -v sudo >/dev/null 2>&1; then echo yes; else echo no; fi",
             )
             .await;
             let _ = handle
@@ -196,7 +218,8 @@ pub async fn test_connection(row: &ServerRow, secret_box: &SecretBox) -> TestSer
                             arch: normalize(arch).to_string(),
                         }),
                         host_key_fp: fp,
-                        sudo_available: parts.get(3).copied() == Some("yes"),
+                        // root 用户无需 sudo 即可执行特权命令，避免误报「sudo 不可用」
+                        sudo_available: matches!(parts.get(3).copied(), Some("yes" | "root")),
                         error: None,
                     }
                 }
@@ -418,11 +441,16 @@ async fn write_remote(
 fn build_run_script(row: &ServerRow, env: &RunEnv, use_sudo: bool, script_name: &str) -> String {
     let (shell, fallback) = normalize_shell(&env.shell);
     let sudo = if use_sudo {
-        if row.sudo_mode == "password" {
-            format!("exec sudo -S {shell} ./{script_name}")
+        // 已是 root 时不依赖 sudo（部分 minimal 镜像无 sudo 命令）；
+        // 非 root 提权时加 -H 重置 HOME，避免 npm/pip 读取服务用户的 ~/.npm 缓存导致 EACCES
+        let escalate = if row.sudo_mode == "password" {
+            "sudo -S -H"
         } else {
-            format!("exec sudo -n {shell} ./{script_name}")
-        }
+            "sudo -n -H"
+        };
+        format!(
+            "if [ \"$(id -u)\" -eq 0 ]; then exec {shell} ./{script_name}; else exec {escalate} {shell} ./{script_name}; fi"
+        )
     } else {
         format!("exec {shell} ./{script_name}")
     };
@@ -491,4 +519,69 @@ pub async fn exec_command(
         .disconnect(russh::Disconnect::ByApplication, "done", "english")
         .await;
     result
+}
+
+#[cfg(test)]
+mod tests {
+    use super::{build_run_script, sanitize_secret};
+    use crate::contracts::OsFingerprint;
+    use crate::core::runner::RunEnv;
+    use crate::store::ServerRow;
+
+    fn test_row(sudo_mode: &str) -> ServerRow {
+        ServerRow {
+            id: "s1".into(),
+            name: "test".into(),
+            kind: "ssh".into(),
+            host: "127.0.0.1".into(),
+            port: 22,
+            username: "root".into(),
+            auth_type: "password".into(),
+            secret_enc: None,
+            sudo_mode: sudo_mode.into(),
+            host_key_fp: None,
+            status: "unknown".into(),
+            last_checked_at: None,
+            tags: "[]".into(),
+            fingerprint: None,
+            created_at: "2026-01-01".into(),
+        }
+    }
+
+    fn test_env() -> RunEnv {
+        RunEnv {
+            job_id: "job1".into(),
+            pack_code: "standard".into(),
+            fingerprint: OsFingerprint {
+                family: "ubuntu".into(),
+                version: "24.04".into(),
+                arch: "x86_64".into(),
+            },
+            plan_path: "plan.json".into(),
+            dry_run: false,
+            force: false,
+            shell: "bash".into(),
+            extra_env: Default::default(),
+        }
+    }
+
+    #[test]
+    fn sanitize_secret_strips_bom_nul_and_crlf() {
+        assert_eq!(sanitize_secret("\u{feff}P@ss\0w0rd\r\n"), "P@ssw0rd");
+        assert_eq!(
+            sanitize_secret(
+                "  -----BEGIN OPENSSH PRIVATE KEY-----\\nAAA\\n-----END OPENSSH PRIVATE KEY-----  "
+            ),
+            "-----BEGIN OPENSSH PRIVATE KEY-----\nAAA\n-----END OPENSSH PRIVATE KEY-----"
+        );
+    }
+
+    #[test]
+    fn run_script_does_not_require_sudo_for_root() {
+        let script = build_run_script(&test_row("nopasswd"), &test_env(), true, "verify.sh");
+        assert!(script.contains(r#"if [ "$(id -u)" -eq 0 ]; then exec bash ./verify.sh"#));
+        assert!(script.contains("else exec sudo -n -H bash ./verify.sh; fi"));
+        let script = build_run_script(&test_row("password"), &test_env(), true, "verify.sh");
+        assert!(script.contains("else exec sudo -S -H bash ./verify.sh; fi"));
+    }
 }

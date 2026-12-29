@@ -43,6 +43,24 @@ pub(crate) fn require_user(user: &Option<CurrentUser>) -> AppResult<CurrentUser>
         .ok_or_else(|| AppError::unauthorized("authentication required"))
 }
 
+/// 校验服务器认证方式与凭据内容是否匹配，避免把密码存成私钥导致连接时 PEM 解析失败。
+fn validate_server_auth(auth_type: &str, secret: &str) -> AppResult<()> {
+    let key_like = secret.contains("-----BEGIN")
+        || secret.starts_with("PuTTY-User-Key-File-")
+        || secret.starts_with('/')
+        || secret.starts_with('~')
+        || secret.contains('\\');
+    match auth_type {
+        "password" if secret.is_empty() => {
+            Err(AppError::validation("密码认证需要填写密码"))
+        }
+        "privateKey" if !secret.is_empty() && !key_like => Err(AppError::validation(
+            "认证方式为「私钥」，但填写内容不是私钥或私钥路径；请切换为「密码」认证，或粘贴完整 PEM/OpenSSH 私钥",
+        )),
+        _ => Ok(()),
+    }
+}
+
 /// 全局镜像默认为空时回退 official（兼容旧 config.yaml 无 mirrors 段）。
 fn mirror_or_official(value: &str) -> &str {
     if value.is_empty() {
@@ -220,7 +238,22 @@ fn plaintext_login_allowed(
 
 #[cfg(test)]
 mod tests {
-    use super::plaintext_login_allowed;
+    use super::{plaintext_login_allowed, validate_server_auth};
+
+    #[test]
+    fn server_auth_type_rejects_mismatched_secret() {
+        // 密码误存为私钥会在连接时报 PEM 解析错误，应在保存前拦截
+        assert!(validate_server_auth("privateKey", "P@ssw0rd").is_err());
+        assert!(validate_server_auth("password", "P@ssw0rd").is_ok());
+        assert!(validate_server_auth("password", "").is_err());
+        assert!(validate_server_auth(
+            "privateKey",
+            "-----BEGIN OPENSSH PRIVATE KEY-----\nabc\n-----END OPENSSH PRIVATE KEY-----"
+        )
+        .is_ok());
+        assert!(validate_server_auth("privateKey", "/root/.ssh/id_ed25519").is_ok());
+        assert!(validate_server_auth("none", "").is_ok());
+    }
 
     #[test]
     fn plaintext_login_gate() {
@@ -388,17 +421,31 @@ pub async fn create_server(
         _ => return Err(AppError::validation("kind must be local or ssh")),
     };
     let id = uuid::Uuid::now_v7().to_string();
-    let secret_enc = match &body.secret {
-        Some(secret) if !secret.is_empty() => Some(state.secret_box.encrypt(secret)?),
-        _ => None,
-    };
+    let secret = body
+        .secret
+        .as_deref()
+        .map(crate::core::ssh::sanitize_secret)
+        .unwrap_or_default();
     let auth_type = body.auth_type.clone().unwrap_or_else(|| {
         if kind == "local" {
             "none".into()
-        } else {
+        } else if secret.is_empty() {
             "privateKey".into()
+        } else {
+            // 未提供认证方式时按凭据形态推断，避免默认把密码当成私钥
+            let key_like = secret.contains("-----BEGIN")
+                || secret.starts_with("PuTTY-User-Key-File-")
+                || secret.starts_with('/')
+                || secret.starts_with('~');
+            if key_like { "privateKey" } else { "password" }.into()
         }
     });
+    validate_server_auth(&auth_type, &secret)?;
+    let secret_enc = if secret.is_empty() {
+        None
+    } else {
+        Some(state.secret_box.encrypt(&secret)?)
+    };
     let tags = serde_json::to_string(&body.tags.clone().unwrap_or_default())?;
     state.store.insert_server(
         &id,
@@ -447,8 +494,13 @@ pub async fn update_server(
             "built-in local server cannot be modified",
         ));
     }
+    let auth_type = body.auth_type.clone().unwrap_or(existing.auth_type.clone());
     let secret_enc = match &body.secret {
-        Some(secret) if !secret.is_empty() => Some(state.secret_box.encrypt(secret)?),
+        Some(raw) if !raw.is_empty() => {
+            let secret = crate::core::ssh::sanitize_secret(raw);
+            validate_server_auth(&auth_type, &secret)?;
+            Some(state.secret_box.encrypt(&secret)?)
+        }
         _ => existing.secret_enc.clone(),
     };
     let tags = match &body.tags {
@@ -464,10 +516,7 @@ pub async fn update_server(
             .clone()
             .unwrap_or(existing.username.clone())
             .as_str(),
-        body.auth_type
-            .clone()
-            .unwrap_or(existing.auth_type.clone())
-            .as_str(),
+        auth_type.as_str(),
         secret_enc.as_deref(),
         body.sudo_mode
             .clone()

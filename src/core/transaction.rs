@@ -168,6 +168,11 @@ pub fn build_verification_script(plan: &ResolveResponse) -> String {
     format!(
         r#"#!/usr/bin/env bash
 set -u
+# 与安装脚本使用一致的可执行文件搜索路径：npm 全局前缀 /usr/local、版本化 Node 的 bin 目录。
+export PATH="/usr/local/bin:/usr/local/sbin:$PATH"
+for _node_bin in /usr/local/node-*/bin; do
+  [ -d "$_node_bin" ] && PATH="$PATH:$_node_bin"
+done
 CHECKS='{checks_json}'
 python3 - "$CHECKS" <<'PY'
 import json, shutil, subprocess, sys
@@ -228,7 +233,7 @@ pub fn build_rollback_script(records: &[RollbackRecord]) -> String {
     script.push_str("      ;;\n");
     script.push_str("    npm_global)\n");
     script.push_str("      if command -v npm >/dev/null 2>&1 && [ -n \"$_r_target\" ]; then\n");
-    script.push_str("        npm uninstall -g \"$_r_target\" || true\n");
+    script.push_str("        npm uninstall -g --prefix /usr/local \"$_r_target\" || true\n");
     script.push_str("      fi\n");
     script.push_str("      ;;\n");
     script.push_str("  esac\n");
@@ -290,6 +295,8 @@ mod tests {
         assert!(script.contains("\"binary\":\"nginx\""));
         assert!(script.contains("::knoshop:result:"));
         assert!(!script.contains("\"binary\": \"npm\""));
+        assert!(script.contains("/usr/local/bin:/usr/local/sbin"));
+        assert!(script.contains("/usr/local/node-*/bin"));
     }
 
     #[test]

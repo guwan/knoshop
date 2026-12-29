@@ -400,16 +400,7 @@ impl Ctx {
     ) -> Option<transaction::VerificationReport> {
         let script = transaction::build_verification_script(plan);
         let (code, result_json) = self
-            .run_aux_script(
-                server,
-                dir,
-                "verify.sh",
-                &script,
-                env,
-                job_id,
-                cancel,
-                false,
-            )
+            .run_aux_script(server, dir, "verify.sh", &script, env, job_id, cancel, true)
             .await;
         let mut report = result_json
             .as_deref()

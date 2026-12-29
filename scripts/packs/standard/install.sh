@@ -40,7 +40,7 @@ rollback_line() {
       ;;
     npm_global)
       if [ -n "$target" ] && command -v npm >/dev/null 2>&1; then
-        npm uninstall -g "$target" || log_warn "rollback npm uninstall failed: $target"
+        npm uninstall -g --prefix /usr/local "$target" || log_warn "rollback npm uninstall failed: $target"
         log_info "removed newly installed npm package $target"
       fi
       ;;
@@ -299,7 +299,7 @@ if [ "$(id -u)" -ne 0 ]; then
   if sudo -n true 2>/dev/null; then
     log_info() { printf '::knoshop:log:info:%s\n' "$1"; }
     log_info "current user is not root, re-executing via sudo..."
-    exec sudo -n --preserve-env=KSHOP_JOB_ID,KSHOP_PACK_CODE,KSHOP_PLAN_FILE,KSHOP_OS_FAMILY,KSHOP_OS_VERSION,KSHOP_ARCH,KSHOP_DRY_RUN,KSHOP_FORCE,KSHOP_PKG_MANAGER,KSHOP_PKG_BIN,KSHOP_SUPPORT_STATUS,KSHOP_SYSTEMD,KSHOP_FIREWALL,DEBIAN_FRONTEND bash "$0"
+    exec sudo -n -H --preserve-env=KSHOP_JOB_ID,KSHOP_PACK_CODE,KSHOP_PLAN_FILE,KSHOP_OS_FAMILY,KSHOP_OS_VERSION,KSHOP_ARCH,KSHOP_DRY_RUN,KSHOP_FORCE,KSHOP_PKG_MANAGER,KSHOP_PKG_BIN,KSHOP_SUPPORT_STATUS,KSHOP_SYSTEMD,KSHOP_FIREWALL,DEBIAN_FRONTEND bash "$0"
   fi
 fi
 
@@ -407,13 +407,25 @@ do_npm_global() {
   if ! command -v "$binary" >/dev/null 2>&1; then
     record_rollback npm_global "$binary" ""
   fi
+  # npm 12 起默认拦截全局包的 install scripts（allowScripts 白名单）。
+  # pnpm@12 等 CLI 依赖 postinstall 生成可执行文件，必须显式放行对应包。
+  local allow_scripts="$binary"
+  if [ "$binary" = "pnpm" ]; then
+    allow_scripts="pnpm,@pnpm/exe"
+  fi
   # npm 拉包可能很慢；先打日志，再限制重试/超时，避免作业静默挂死。
   # 官方源超时后自动回退 npmmirror，兼顾国内网络。
   log_info "installing $binary via npm registry (this may take a while)"
-  if ! run_cmd_timeout 180 npm install -g --fetch-retries=1 --fetch-timeout=30000 "$binary"; then
+  if ! run_cmd_timeout 180 npm install -g --prefix /usr/local --allow-scripts="$allow_scripts" \
+      --fetch-retries=1 --fetch-timeout=30000 "$binary"; then
     log_warn "npm 官方源安装 $binary 失败或超时，尝试 npmmirror 镜像"
-    run_cmd_timeout 180 npm install -g --registry=https://registry.npmmirror.com --fetch-retries=1 --fetch-timeout=30000 "$binary" \
+    run_cmd_timeout 180 npm install -g --prefix /usr/local --allow-scripts="$allow_scripts" \
+      --registry=https://registry.npmmirror.com --fetch-retries=1 --fetch-timeout=30000 "$binary" \
       || die_step "$key" "npm install -g $binary failed or timed out (official + npmmirror)" 14
+  fi
+  # 安装成功但命令不可见时立即失败并给出原因，避免延迟到事务核实阶段误报。
+  if ! command -v "$binary" >/dev/null 2>&1; then
+    die_step "$key" "$binary installed but executable not found in PATH (check npm allowScripts / global prefix)" 14
   fi
   step_end "$key" ok
 }
@@ -470,6 +482,13 @@ do_tarball_install() {
     if [ "$key" = "node" ]; then
       ln -sfn "/usr/local/${key}-${version}/bin/npm" /usr/local/bin/npm
       ln -sfn "/usr/local/${key}-${version}/bin/npx" /usr/local/bin/npx
+      # npm 按自身真实路径推导全局 prefix，会把 -g 装到 /usr/local/node-<ver> 下（不在默认 PATH）；
+      # 固定到 /usr/local 后全局命令统一落在 /usr/local/bin，所有用户与核实脚本均可见。
+      # 保留 /etc/npmrc 中已有配置，仅覆盖 prefix
+      if [ -f /etc/npmrc ]; then
+        sed -i '/^prefix=/d' /etc/npmrc
+      fi
+      printf 'prefix=/usr/local\n' >> /etc/npmrc
     fi
   fi
   step_end "$key" ok
