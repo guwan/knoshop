@@ -982,7 +982,7 @@ fn infer(meta: &ApiMeta) -> ProbeInference {
         for (source, label) in [
             (content(".nvmrc"), ".nvmrc"),
             (content(".node-version"), ".node-version"),
-            (&dockerfile, "Dockerfile"),
+            (dockerfile, "Dockerfile"),
         ] {
             let version = if label == "Dockerfile" {
                 ["FROM node:", "ARG NODE_VERSION="]
@@ -1269,6 +1269,7 @@ fn dir_is_stale(dir: &Path, now: SystemTime, max_age: Duration) -> bool {
 /// 清理过时临时缓存：
 /// - `repo-probe-*`：一键自动配置的 Git 浅克隆工作目录（含伴生 `.created` 时间戳）
 /// - `jobs/*`：作业脚本与计划临时目录
+///
 /// 返回删除的目录数。
 pub fn cleanup_stale_cache(data_dir: &Path, now: SystemTime, max_age: Duration) -> usize {
     let Ok(entries) = std::fs::read_dir(data_dir) else {
@@ -1295,11 +1296,9 @@ pub fn cleanup_stale_cache(data_dir: &Path, now: SystemTime, max_age: Duration) 
             } else {
                 dir_is_stale(&path, now, max_age)
             };
-            if stale {
-                if std::fs::remove_dir_all(&path).is_ok() {
-                    removed += 1;
-                    let _ = std::fs::remove_file(&stamp);
-                }
+            if stale && std::fs::remove_dir_all(&path).is_ok() {
+                removed += 1;
+                let _ = std::fs::remove_file(&stamp);
             }
         } else if name == "jobs" {
             let Ok(job_entries) = std::fs::read_dir(&path) else {
