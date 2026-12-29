@@ -24,7 +24,7 @@ ok "shell syntax"
 PROBE="$(bash -c '. scripts/lib/capabilities.sh; ksh_cap_detect_pkg; ksh_cap_summary')"
 printf '[compat] probe: %s\n' "$PROBE"
 case "$PROBE" in
-  pkg_manager=apt|pkg_manager=dnf|pkg_manager=yum|pkg_manager=zypper|pkg_manager=apk) ;;
+  *pkg_manager=apt*|*pkg_manager=dnf*|*pkg_manager=yum*|*pkg_manager=zypper*|*pkg_manager=apk*) ;;
   *) fail "no supported package manager detected" ;;
 esac
 ok "package manager capability detected"

@@ -22,6 +22,7 @@ sh -n scripts/components/manage.sh
 sh -n scripts/lib/capabilities.sh
 sh -n scripts/lib/sync.sh
 sh -n scripts/lib/rollback.sh
+sh -n scripts/tests/compatibility.sh
 sh -n scripts/check.sh
 
 if [ "$MODE" = "full" ]; then

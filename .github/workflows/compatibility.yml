@@ -13,6 +13,9 @@ jobs:
   distro:
     name: ${{ matrix.image }}
     runs-on: ubuntu-latest
+    # 容器内以 root 运行，但 GitHub Actions 默认 HOME=/github/home，rustup 会因 HOME 与 passwd 不一致拒绝安装
+    env:
+      HOME: /root
     container:
       image: ${{ matrix.image }}
     strategy:
@@ -32,7 +35,7 @@ jobs:
       - name: Bootstrap git
         run: |
           if command -v apt-get >/dev/null 2>&1; then
-            apt-get update -qq && DEBIAN_FRONTEND=noninteractive apt-get install -y --no-install-recommends git ca-certificates
+            apt-get update -qq && DEBIAN_FRONTEND=noninteractive apt-get install -y --no-install-recommends git ca-certificates libc6-dev
           elif command -v dnf >/dev/null 2>&1; then
             dnf install -y git ca-certificates
           elif command -v yum >/dev/null 2>&1; then
@@ -52,6 +55,10 @@ jobs:
           ksh_cap_detect_pkg
           ksh_cap_summary
           ksh_cap_pkg_update
+          # Debian/Ubuntu 最小镜像的 gcc 不自带 libc 开发头文件，链接器需要 libc6-dev
+          if [ "${KSHOP_PKG_MANAGER:-}" = apt ]; then
+            ksh_cap_pkg_install libc6-dev
+          fi
           for pkg in gcc make curl ca-certificates python3 systemd; do
             ksh_cap_pkg_install "$pkg"
           done
