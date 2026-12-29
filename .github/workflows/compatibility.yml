@@ -66,6 +66,18 @@ jobs:
             ksh_cap_pkg_install "$pkg"
           done
 
+      # 容器默认 HOME=/github/home 与 root 的 passwd home 不一致，rustup 引导会拒绝安装；
+      # 仅在这条容器命令内临时对齐 HOME，避免污染 runner 的 job 级环境变量。
+      - name: Bootstrap rustup with aligned HOME
+        run: |
+          if ! command -v rustup >/dev/null 2>&1; then
+            (
+              export HOME=/root
+              curl --proto '=https' --tlsv1.2 --retry 10 --retry-connrefused -fsSL https://sh.rustup.rs \
+                | sh -s -- --default-toolchain none -y --no-modify-path
+            )
+          fi
+
       - uses: dtolnay/rust-toolchain@stable
         with:
           components: clippy, rustfmt
