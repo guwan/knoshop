@@ -7,7 +7,8 @@ use crate::contracts::{
     CreateServerRequest, CreateSslCertRequest, CurrentUser, CustomPackInfo, DeployActionRequest,
     DeployAppInfo, DeployAppStatus, GitCredentialView, InstalledComponentVersion, JobInfo,
     LogEvent, ManagedComponent, OsFingerprint, PackDetail, PackSummary, ProxyCheckRequest,
-    ProxyStatus, ProxyToggleRequest, RepoProbeRequest, RepoProbeResult, SaveComponentConfigRequest,
+    ProxyStatus, ProxyToggleRequest, RepoProbeProgress, RepoProbeRequest, RepoProbeResult,
+    SaveComponentConfigRequest,
     SaveComponentConfigV2Request, SaveCustomPackRequest, SaveGitCredentialRequest, ServerInfo,
     ServerOverview, SetupStatus, SslCertInfo, SslCertPatchRequest, SystemInfo, TestServerResult,
 };
@@ -27,11 +28,15 @@ use crate::state::AppState;
 use crate::store::DeployAppRow;
 use axum::extract::{ConnectInfo, Path, Query, State};
 use axum::http::{HeaderMap, StatusCode};
+use axum::response::sse::{Event, KeepAlive, Sse};
 use axum::response::{IntoResponse, Response};
 use axum::{Extension, Json};
+use futures::stream::Stream;
 use serde::Deserialize;
+use std::convert::Infallible;
 use std::collections::HashMap;
 use std::net::SocketAddr;
+use tokio_stream::StreamExt;
 
 pub(crate) fn require_user(user: &Option<CurrentUser>) -> AppResult<CurrentUser> {
     user.clone()
@@ -1168,6 +1173,63 @@ pub async fn probe_repo(
         ),
     )?;
     Ok(Json(result))
+}
+
+/// 一键自动配置：SSE 实时进度 + 最终结果/错误。
+pub async fn probe_repo_stream(
+    State(state): State<AppState>,
+    Extension(user): Extension<Option<CurrentUser>>,
+    Json(body): Json<RepoProbeRequest>,
+) -> AppResult<Sse<impl Stream<Item = Result<Event, Infallible>>>> {
+    let actor = require_user(&user)?;
+    let (tx, rx) = tokio::sync::mpsc::channel::<Event>(32);
+    let report_tx = tx.clone();
+    tokio::spawn(async move {
+        let on_progress = |stage: &str, label: &str, percent: u8| {
+            let payload = serde_json::to_string(&RepoProbeProgress {
+                stage: stage.to_string(),
+                label: label.to_string(),
+                percent,
+            })
+            .unwrap_or_default();
+            let _ = report_tx.try_send(Event::default().event("progress").data(payload));
+        };
+        match crate::core::repo_probe::probe_repository_with_progress(
+            &state, &body, &on_progress,
+        )
+        .await
+        {
+            Ok(result) => {
+                if let Err(error) = state.store.audit(
+                    &actor.username,
+                    "probe-repo",
+                    &result.git_repo,
+                    Some(
+                        &serde_json::json!({
+                            "projectType": result.project_type,
+                            "source": result.source,
+                        })
+                        .to_string(),
+                    ),
+                ) {
+                    tracing::warn!(error = %error, "probe-repo audit failed");
+                }
+                let payload = serde_json::to_string(&result).unwrap_or_default();
+                let _ = report_tx
+                    .send(Event::default().event("result").data(payload))
+                    .await;
+            }
+            Err(error) => {
+                let message = crate::core::repo_probe::redact(&error.to_string());
+                let payload = serde_json::json!({ "message": message }).to_string();
+                let _ = report_tx
+                    .send(Event::default().event("error").data(payload))
+                    .await;
+            }
+        }
+    });
+    let stream = tokio_stream::wrappers::ReceiverStream::new(rx).map(Ok);
+    Ok(Sse::new(stream).keep_alive(KeepAlive::default()))
 }
 
 // ---------- git credentials ----------

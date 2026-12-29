@@ -140,6 +140,10 @@ async fn serve(
     tokio::spawn(core::ssl::auto_renew_loop(ctx.clone()));
     // 服务器在线 / SSL 到期 / 资源阈值监控与通知
     tokio::spawn(core::monitor::monitor_loop(ctx.clone()));
+    // 定期清理超过 30 天的 Git 探测浅克隆与作业临时缓存
+    tokio::spawn(core::repo_probe::cache_cleanup_loop(
+        ctx.config().storage.data_dir.clone(),
+    ));
     let listener = tokio::net::TcpListener::bind((host.as_str(), port))
         .await
         .map_err(|e| AppError::internal(format!("bind {host}:{port} failed: {e}")))?;

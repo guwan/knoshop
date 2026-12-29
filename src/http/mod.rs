@@ -228,6 +228,7 @@ pub fn build_router(state: AppState) -> Router {
         )
         .route("/api/deploy/apps/{id}/logs", get(routes::deploy_app_logs))
         .route("/api/repo/probe", post(routes::probe_repo))
+        .route("/api/repo/probe/stream", post(routes::probe_repo_stream))
         // git credentials (private repo access)
         .route(
             "/api/git/credentials",

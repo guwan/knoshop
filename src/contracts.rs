@@ -905,6 +905,18 @@ pub struct RepoProbeRequest {
     pub branch: String,
 }
 
+/// 一键自动配置进度事件（SSE `progress` 事件负载）。
+#[derive(Debug, Clone, Serialize)]
+#[serde(rename_all = "camelCase")]
+pub struct RepoProbeProgress {
+    /// parse / api / clone / diagnose / infer / done
+    pub stage: String,
+    /// 面向用户的中文阶段说明
+    pub label: String,
+    /// 0..=100
+    pub percent: u8,
+}
+
 /// 代理模块配置状态（由 proxy.sh json 子命令采集）。
 #[derive(Debug, Clone, Serialize, Deserialize)]
 pub struct ProxyModuleStatus {

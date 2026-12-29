@@ -4,8 +4,14 @@
 use crate::contracts::{RepoProbeRequest, RepoProbeResult};
 use crate::error::{AppError, AppResult};
 use crate::state::AppState;
-use std::path::PathBuf;
-use std::time::Duration;
+use std::path::{Path, PathBuf};
+use std::time::{Duration, SystemTime};
+
+/// 探测浅克隆与作业临时目录保留期：30 天。
+pub const CACHE_TTL: Duration = Duration::from_secs(30 * 24 * 3600);
+
+/// 进度上报回调：(stage, label, percent)。同步调用，供 SSE 与同步入口共用。
+type ProgressFn<'a> = &'a (dyn Fn(&str, &str, u8) + Sync);
 
 #[derive(Debug, Clone)]
 struct RepoUrl {
@@ -103,7 +109,7 @@ fn auth_for(state: &AppState, host: &str) -> AppResult<Option<GitAuth>> {
 }
 
 /// 脱敏错误信息：抹掉 URL 查询串中的 access_token 值与 scheme://user:pass@ 凭据段。
-fn redact(message: &str) -> String {
+pub(crate) fn redact(message: &str) -> String {
     redact_userinfo(&redact_query_token(message))
 }
 
@@ -516,7 +522,12 @@ async fn api_get_json(
 }
 
 /// 尝试通过平台 API 获取仓库信息。返回 None 表示不可用（需回退浅克隆）。
-async fn fetch_via_api(state: &AppState, url: &RepoUrl) -> AppResult<Option<ApiMeta>> {
+async fn fetch_via_api(
+    state: &AppState,
+    url: &RepoUrl,
+    on_progress: ProgressFn<'_>,
+) -> AppResult<Option<ApiMeta>> {
+    on_progress("api", "正在请求平台 API 获取仓库信息…", 25);
     let client = reqwest::Client::new();
     let auth = auth_for(state, &url.host)?;
     let token_ref = auth.as_ref().map(|a| a.token.as_str());
@@ -587,10 +598,17 @@ async fn fetch_via_api(state: &AppState, url: &RepoUrl) -> AppResult<Option<ApiM
         "application.properties",
         ".env.example",
     ];
-    for name in wanted {
-        if !meta.files.iter().any(|f| f.eq_ignore_ascii_case(name)) {
-            continue;
-        }
+    let candidates: Vec<&str> = wanted
+        .iter()
+        .copied()
+        .filter(|name| meta.files.iter().any(|f| f.eq_ignore_ascii_case(name)))
+        .collect();
+    for (index, name) in candidates.iter().enumerate() {
+        on_progress(
+            "api",
+            &format!("正在读取关键配置文件 ({}/{})…", index + 1, candidates.len()),
+            30 + (20 * (index + 1) / candidates.len().max(1)) as u8,
+        );
         let file_url = if url.provider == "gitee" {
             format!("{}/{}?ref={}", contents_api, name, meta.default_branch)
         } else {
@@ -614,12 +632,22 @@ async fn fetch_via_api(state: &AppState, url: &RepoUrl) -> AppResult<Option<ApiM
 }
 
 /// 浅克隆回退：把仓库克隆到临时目录并读取少量文本文件（异步执行，90s 超时，禁止交互提示）。
-async fn fetch_via_clone(state: &AppState, url: &RepoUrl, branch: &str) -> AppResult<ApiMeta> {
+async fn fetch_via_clone(
+    state: &AppState,
+    url: &RepoUrl,
+    branch: &str,
+    on_progress: ProgressFn<'_>,
+) -> AppResult<ApiMeta> {
+    on_progress("clone", &format!("平台 API 不可用，正在浅克隆 {} 分支…", branch), 55);
     let auth = auth_for(state, &url.host)?;
 
     let data_dir = &state.config().storage.data_dir;
-    let dir = data_dir.join(format!("repo-probe-{}", uuid::Uuid::now_v7()));
+    let id = uuid::Uuid::now_v7();
+    let dir = data_dir.join(format!("repo-probe-{id}"));
+    // 伴生时间戳文件：即使克隆中途被杀/超时留下残目录，也能准确按创建时间清理。
+    let stamp = data_dir.join(format!("repo-probe-{id}.created"));
     std::fs::create_dir_all(&dir)?;
+    let _ = std::fs::write(&stamp, "");
 
     // 用凭据构造带鉴权的克隆地址（仅内存使用，不写入日志/落库）
     let clone_target = match &auth {
@@ -654,6 +682,7 @@ async fn fetch_via_clone(state: &AppState, url: &RepoUrl, branch: &str) -> AppRe
         }
         Ok(Ok(out)) => {
             let _ = std::fs::remove_dir_all(&dir);
+            let _ = std::fs::remove_file(&stamp);
             let stderr = redact(&String::from_utf8_lossy(&out.stderr));
             return Err(AppError::internal(format!(
                 "浅克隆失败：{}",
@@ -662,18 +691,21 @@ async fn fetch_via_clone(state: &AppState, url: &RepoUrl, branch: &str) -> AppRe
         }
         Ok(Err(e)) => {
             let _ = std::fs::remove_dir_all(&dir);
+            let _ = std::fs::remove_file(&stamp);
             return Err(AppError::internal(format!(
                 "无法执行 git（浅克隆回退需要执行机安装 git）: {e}"
             )));
         }
         Err(_) => {
             let _ = std::fs::remove_dir_all(&dir);
+            let _ = std::fs::remove_file(&stamp);
             return Err(AppError::internal(
                 "浅克隆超时（90s），请检查执行机到 Git 托管平台的网络连通性",
             ));
         }
     }
     let _ = std::fs::remove_dir_all(&dir);
+    let _ = std::fs::remove_file(&stamp);
     Ok(meta)
 }
 
@@ -896,11 +928,21 @@ fn infer(meta: &ApiMeta) -> (String, String, String, i64, Vec<String>) {
     )
 }
 
-/// 探测入口：API 优先，失败回退浅克隆。
+/// 探测入口（同步 HTTP）：API 优先，失败回退浅克隆。
 pub async fn probe_repository(
     state: &AppState,
     body: &RepoProbeRequest,
 ) -> AppResult<RepoProbeResult> {
+    probe_repository_with_progress(state, body, &|_, _, _| {}).await
+}
+
+/// 带进度上报的探测入口（SSE 流式端点使用）。
+pub async fn probe_repository_with_progress(
+    state: &AppState,
+    body: &RepoProbeRequest,
+    on_progress: ProgressFn<'_>,
+) -> AppResult<RepoProbeResult> {
+    on_progress("parse", "正在解析 Git 仓库地址…", 10);
     let url = parse_repo_url(&body.git_repo)?;
     let branch = if body.branch.trim().is_empty() {
         "main".to_string()
@@ -909,12 +951,12 @@ pub async fn probe_repository(
     };
 
     let credential_required = auth_for(state, &url.host)?.is_some();
-    let (meta, source, note) = match fetch_via_api(state, &url).await {
+    let (meta, source, note) = match fetch_via_api(state, &url, on_progress).await {
         Ok(Some(meta)) => (meta, "platform-api".to_string(), String::new()),
         // Ok(None) = API 明确不可用；Err(_) = API 请求本身失败。两者都回退浅克隆，
         // 避免平台 API 网络故障（DNS/代理/超时）导致探测直接失败。
         api_result => {
-            let clone_result = fetch_via_clone(state, &url, &branch).await;
+            let clone_result = fetch_via_clone(state, &url, &branch, on_progress).await;
             match clone_result {
                 Ok(meta) => {
                     let note = if api_result.is_err() {
@@ -934,6 +976,7 @@ pub async fn probe_repository(
                         String::new()
                     };
                     // 失败自诊断：DNS / 代理 / 直连分级探测，给出具体结论
+                    on_progress("diagnose", "拉取失败，正在诊断网络连通性…", 75);
                     let diagnosis = diagnose_network(&url.host).await;
                     let detail = match api_result {
                         Ok(_) => format!(
@@ -956,7 +999,9 @@ pub async fn probe_repository(
         }
     };
 
+    on_progress("infer", "正在分析项目结构与版本…", 88);
     let (project_type, jdk_version, node_version, app_port, evidence) = infer(&meta);
+    on_progress("done", "识别完成", 100);
 
     Ok(RepoProbeResult {
         git_repo: url.clone_url,
@@ -974,6 +1019,87 @@ pub async fn probe_repository(
         note,
         credential_required,
     })
+}
+
+fn dir_is_stale(dir: &Path, now: SystemTime, max_age: Duration) -> bool {
+    let modified = dir
+        .metadata()
+        .and_then(|meta| meta.modified())
+        .unwrap_or(now);
+    now.duration_since(modified)
+        .map(|age| age > max_age)
+        .unwrap_or(false)
+}
+
+/// 清理过时临时缓存：
+/// - `repo-probe-*`：一键自动配置的 Git 浅克隆工作目录（含伴生 `.created` 时间戳）
+/// - `jobs/*`：作业脚本与计划临时目录
+/// 返回删除的目录数。
+pub fn cleanup_stale_cache(data_dir: &Path, now: SystemTime, max_age: Duration) -> usize {
+    let Ok(entries) = std::fs::read_dir(data_dir) else {
+        return 0;
+    };
+    let mut removed = 0;
+    for entry in entries.flatten() {
+        let path = entry.path();
+        let name = entry.file_name().to_string_lossy().into_owned();
+        let Ok(file_type) = entry.file_type() else {
+            continue;
+        };
+        if !file_type.is_dir() {
+            continue;
+        }
+        if name.starts_with("repo-probe-") {
+            let stamp = data_dir.join(format!("{name}.created"));
+            let stale = if let Ok(meta) = std::fs::metadata(&stamp) {
+                meta.modified()
+                    .ok()
+                    .and_then(|t| now.duration_since(t).ok())
+                    .map(|age| age > max_age)
+                    .unwrap_or(false)
+            } else {
+                dir_is_stale(&path, now, max_age)
+            };
+            if stale {
+                if std::fs::remove_dir_all(&path).is_ok() {
+                    removed += 1;
+                    let _ = std::fs::remove_file(&stamp);
+                }
+            }
+        } else if name == "jobs" {
+            let Ok(job_entries) = std::fs::read_dir(&path) else {
+                continue;
+            };
+            for job in job_entries.flatten() {
+                let job_path = job.path();
+                if !job.file_type().map(|t| t.is_dir()).unwrap_or(false) {
+                    continue;
+                }
+                if dir_is_stale(&job_path, now, max_age)
+                    && std::fs::remove_dir_all(&job_path).is_ok()
+                {
+                    removed += 1;
+                }
+            }
+        }
+    }
+    removed
+}
+
+/// 启动时以及每 6 小时清理一次超过 30 天的临时缓存。
+pub async fn cache_cleanup_loop(data_dir: PathBuf) {
+    loop {
+        let dir = data_dir.clone();
+        let removed = tokio::task::spawn_blocking(move || {
+            cleanup_stale_cache(&dir, SystemTime::now(), CACHE_TTL)
+        })
+        .await
+        .unwrap_or(0);
+        if removed > 0 {
+            tracing::info!(removed, "stale repo-probe / job cache cleaned");
+        }
+        tokio::time::sleep(Duration::from_secs(6 * 3600)).await;
+    }
 }
 
 #[cfg(test)]
@@ -1213,5 +1339,44 @@ mod tests {
         };
         let (pt, _jdk, _node, _port, _) = infer(&meta);
         assert_eq!(pt, "node-service");
+    }
+
+    #[test]
+    fn cleanup_removes_only_expired_cache_dirs() {
+        let base = std::env::temp_dir().join(format!("knoshop-cache-test-{}", uuid::Uuid::now_v7()));
+        std::fs::create_dir_all(base.join("repo-probe-old")).unwrap();
+        std::fs::create_dir_all(base.join("repo-probe-fresh")).unwrap();
+        std::fs::create_dir_all(base.join("jobs/old-job")).unwrap();
+        std::fs::create_dir_all(base.join("jobs/fresh-job")).unwrap();
+        std::fs::write(base.join("knoshop.db"), b"data").unwrap();
+        let now = SystemTime::now();
+
+        // 过期探测缓存：伴生时间戳超过 30 天
+        let old_stamp = base.join("repo-probe-old.created");
+        std::fs::write(&old_stamp, "").unwrap();
+        std::fs::File::options()
+            .write(true)
+            .open(&old_stamp)
+            .unwrap()
+            .set_modified(now - CACHE_TTL - Duration::from_secs(3600))
+            .unwrap();
+        // 新鲜探测缓存：时间戳刚写入
+        std::fs::write(base.join("repo-probe-fresh.created"), "").unwrap();
+        // 过期作业目录：直接按目录 mtime 判断（测试中用未来 now 模拟过期）
+        let removed = cleanup_stale_cache(&base, now + CACHE_TTL + Duration::from_secs(3600), CACHE_TTL);
+        assert_eq!(removed, 4);
+        assert!(!base.join("repo-probe-old").exists());
+        assert!(!old_stamp.exists());
+        assert!(!base.join("repo-probe-fresh").exists());
+        assert!(!base.join("jobs/old-job").exists());
+        assert!(base.join("knoshop.db").exists());
+
+        // 按当前时间再跑一次：新建的目录全部保留
+        std::fs::create_dir_all(base.join("repo-probe-keep")).unwrap();
+        std::fs::create_dir_all(base.join("jobs/keep-job")).unwrap();
+        assert_eq!(cleanup_stale_cache(&base, SystemTime::now(), CACHE_TTL), 0);
+        assert!(base.join("repo-probe-keep").exists());
+        assert!(base.join("jobs/keep-job").exists());
+        let _ = std::fs::remove_dir_all(&base);
     }
 }
