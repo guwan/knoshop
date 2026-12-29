@@ -8,9 +8,9 @@ use crate::contracts::{
     DeployAppInfo, DeployAppStatus, GitCredentialView, InstalledComponentVersion, JobInfo,
     LogEvent, ManagedComponent, OsFingerprint, PackDetail, PackSummary, ProxyCheckRequest,
     ProxyStatus, ProxyToggleRequest, RepoProbeProgress, RepoProbeRequest, RepoProbeResult,
-    SaveComponentConfigRequest,
-    SaveComponentConfigV2Request, SaveCustomPackRequest, SaveGitCredentialRequest, ServerInfo,
-    ServerOverview, SetupStatus, SslCertInfo, SslCertPatchRequest, SystemInfo, TestServerResult,
+    SaveComponentConfigRequest, SaveComponentConfigV2Request, SaveCustomPackRequest,
+    SaveGitCredentialRequest, ServerInfo, ServerOverview, SetupStatus, SslCertInfo,
+    SslCertPatchRequest, SystemInfo, TestServerResult,
 };
 use crate::core::components;
 use crate::core::deploy;
@@ -33,8 +33,8 @@ use axum::response::{IntoResponse, Response};
 use axum::{Extension, Json};
 use futures::stream::Stream;
 use serde::Deserialize;
-use std::convert::Infallible;
 use std::collections::HashMap;
+use std::convert::Infallible;
 use std::net::SocketAddr;
 use tokio_stream::StreamExt;
 
@@ -1194,10 +1194,8 @@ pub async fn probe_repo_stream(
             .unwrap_or_default();
             let _ = report_tx.try_send(Event::default().event("progress").data(payload));
         };
-        match crate::core::repo_probe::probe_repository_with_progress(
-            &state, &body, &on_progress,
-        )
-        .await
+        match crate::core::repo_probe::probe_repository_with_progress(&state, &body, &on_progress)
+            .await
         {
             Ok(result) => {
                 if let Err(error) = state.store.audit(

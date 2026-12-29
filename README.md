@@ -94,6 +94,8 @@ KSHOP_DATA_DIR=./.data cargo run -- serve --dev --port 8899
 
 ## CI / 发布
 
+首次 clone 后执行 `bash scripts/install-hooks.sh` 启用本地校验钩子：`pre-commit` 跑 `scripts/check.sh fast`（格式、内嵌脚本同步、shell 语法），`pre-push` 跑 `scripts/check.sh full`（追加 `cargo clippy` 与 `cargo test`），与 CI 门禁对齐，避免推送后才在远端暴露可本地拦截的问题。
+
 - `.github/workflows/ci.yml`：PR 与 push 到 main 时执行 `cargo fmt --check`、`cargo clippy`、`cargo build --release`、`cargo test`
 - `.github/workflows/release.yml`：推送 `knoshop-v*` tag 时，原生 runner 构建 `linux-x64` / `linux-arm64` 包，生成 `sha256sums.txt` 并发布到 GitHub Release（一键安装脚本消费的产物）
 

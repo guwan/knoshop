@@ -1,0 +1,589 @@
+﻿2026-12-29T06:28:55.5998552Z Current runner version: '2.338.2'
+2026-12-29T06:28:55.6022900Z ##[group]Runner Image Provisioner
+2026-12-29T06:28:55.6023777Z Hosted Compute Agent
+2026-12-29T06:28:55.6024321Z Version: 20261207.648
+2026-12-29T06:28:55.6024979Z Commit: 28fb6ac5947595b6550f32bd231881ac121b6eb5
+2026-12-29T06:28:55.6025695Z Build Date: 2026-12-07T12:11:09Z
+2026-12-29T06:28:55.6026299Z Worker ID: {64502640-72a9-45db-bdf3-0e9fb3a1ff46}
+2026-12-29T06:28:55.6027295Z Region: eastus
+2026-12-29T06:28:55.6027841Z Cloud: Azure
+2026-12-29T06:28:55.6028450Z ##[endgroup]
+2026-12-29T06:28:55.6029751Z ##[group]Operating System
+2026-12-29T06:28:55.6030320Z Ubuntu
+2026-12-29T06:28:55.6030865Z 26.04.1
+2026-12-29T06:28:55.6031345Z LTS
+2026-12-29T06:28:55.6031835Z ##[endgroup]
+2026-12-29T06:28:55.6032476Z ##[group]Runner Image
+2026-12-29T06:28:55.6033035Z Image: ubuntu-26.04
+2026-12-29T06:28:55.6033601Z Version: 20261214.36.1
+2026-12-29T06:28:55.6034783Z Included Software: https://github.com/actions/runner-images/blob/ubuntu26/20261214.36/images/ubuntu/Ubuntu2604-Readme.md
+2026-12-29T06:28:55.6036164Z Image Release: https://github.com/actions/runner-images/releases/tag/ubuntu26%2F20261214.36
+2026-12-29T06:28:55.6037241Z ##[endgroup]
+2026-12-29T06:28:55.6038649Z ##[group]GITHUB_TOKEN Permissions
+2026-12-29T06:28:55.6040789Z Contents: read
+2026-12-29T06:28:55.6041420Z Metadata: read
+2026-12-29T06:28:55.6041973Z ##[endgroup]
+2026-12-29T06:28:55.6044481Z Secret source: Actions
+2026-12-29T06:28:55.6045434Z Cache mode: write
+2026-12-29T06:28:55.6046309Z Prepare workflow directory
+2026-12-29T06:28:55.6345732Z Prepare all required actions
+2026-12-29T06:28:55.6411288Z Getting action download info
+2026-12-29T06:28:55.8603136Z Download action repository 'actions/checkout@v4' (SHA:11d5960a326750d5838078e36cf38b85af677262)
+2026-12-29T06:28:55.9438182Z Download action repository 'dtolnay/rust-toolchain@stable' (SHA:e3de266d830a87de7ef0d2a8fd0427848d6e58f1)
+2026-12-29T06:28:56.0400292Z Download action repository 'Swatinem/rust-cache@v2' (SHA:d1527c8f67ef9af357290475d4af4b0fab8f12e0)
+2026-12-29T06:28:56.3370393Z Complete job name: Build and test
+2026-12-29T06:28:56.4210192Z ##[group]Run actions/checkout@v4
+2026-12-29T06:28:56.4210876Z with:
+2026-12-29T06:28:56.4211234Z   repository: guwan/knoshop
+2026-12-29T06:28:56.4214494Z   token: ***
+2026-12-29T06:28:56.4214860Z   ssh-strict: true
+2026-12-29T06:28:56.4215230Z   ssh-user: git
+2026-12-29T06:28:56.4215607Z   persist-credentials: true
+2026-12-29T06:28:56.4216007Z   clean: true
+2026-12-29T06:28:56.4216371Z   sparse-checkout-cone-mode: true
+2026-12-29T06:28:56.4216797Z   fetch-depth: 1
+2026-12-29T06:28:56.4217368Z   fetch-tags: false
+2026-12-29T06:28:56.4217743Z   show-progress: true
+2026-12-29T06:28:56.4218119Z   lfs: false
+2026-12-29T06:28:56.4218463Z   submodules: false
+2026-12-29T06:28:56.4218920Z   set-safe-directory: true
+2026-12-29T06:28:56.4219342Z   allow-unsafe-pr-checkout: false
+2026-12-29T06:28:56.4220105Z ##[endgroup]
+2026-12-29T06:28:56.5085755Z Syncing repository: guwan/knoshop
+2026-12-29T06:28:56.5088541Z ##[group]Getting Git version info
+2026-12-29T06:28:56.5089620Z Working directory is '/home/runner/work/knoshop/knoshop'
+2026-12-29T06:28:56.5090987Z [command]/usr/bin/git version
+2026-12-29T06:28:56.5091648Z git version 2.56.1
+2026-12-29T06:28:56.5093651Z ##[endgroup]
+2026-12-29T06:28:56.5103136Z Temporarily overriding HOME='/home/runner/work/_temp/d3f57457-1a32-4a26-ae19-48cafb263cdc' before making global git config changes
+2026-12-29T06:28:56.5104957Z Adding repository directory to the temporary git global config as a safe directory
+2026-12-29T06:28:56.5106713Z [command]/usr/bin/git config --global --add safe.directory /home/runner/work/knoshop/knoshop
+2026-12-29T06:28:56.5160558Z Deleting the contents of '/home/runner/work/knoshop/knoshop'
+2026-12-29T06:28:56.5163555Z ##[group]Initializing the repository
+2026-12-29T06:28:56.5167635Z [command]/usr/bin/git init /home/runner/work/knoshop/knoshop
+2026-12-29T06:28:56.5247852Z hint: Using 'master' as the name for the initial branch. This default branch name
+2026-12-29T06:28:56.5249526Z hint: will change to "main" in Git 3.0. To configure the initial branch name
+2026-12-29T06:28:56.5250622Z hint: to use in all of your new repositories, which will suppress this warning,
+2026-12-29T06:28:56.5251827Z hint: call:
+2026-12-29T06:28:56.5252301Z hint:
+2026-12-29T06:28:56.5252920Z hint: 	git config --global init.defaultBranch <name>
+2026-12-29T06:28:56.5253643Z hint:
+2026-12-29T06:28:56.5254320Z hint: Names commonly chosen instead of 'master' are 'main', 'trunk' and
+2026-12-29T06:28:56.5255416Z hint: 'development'. The just-created branch can be renamed via this command:
+2026-12-29T06:28:56.5256296Z hint:
+2026-12-29T06:28:56.5256785Z hint: 	git branch -m <name>
+2026-12-29T06:28:56.5257499Z hint:
+2026-12-29T06:28:56.5258238Z hint: Disable this message with "git config set advice.defaultBranchName false"
+2026-12-29T06:28:56.5259423Z Initialized empty Git repository in /home/runner/work/knoshop/knoshop/.git/
+2026-12-29T06:28:56.5267386Z [command]/usr/bin/git remote add origin https://github.com/guwan/knoshop
+2026-12-29T06:28:56.5314546Z ##[endgroup]
+2026-12-29T06:28:56.5317616Z ##[group]Disabling automatic garbage collection
+2026-12-29T06:28:56.5318425Z [command]/usr/bin/git config --local gc.auto 0
+2026-12-29T06:28:56.5348188Z ##[endgroup]
+2026-12-29T06:28:56.5349079Z ##[group]Setting up auth
+2026-12-29T06:28:56.5353571Z [command]/usr/bin/git config --local --name-only --get-regexp core\.sshCommand
+2026-12-29T06:28:56.5389564Z [command]/usr/bin/git submodule foreach --recursive sh -c "git config --local --name-only --get-regexp 'core\.sshCommand' && git config --local --unset-all 'core.sshCommand' || :"
+2026-12-29T06:28:56.5803087Z [command]/usr/bin/git config --local --name-only --get-regexp http\.https\:\/\/github\.com\/\.extraheader
+2026-12-29T06:28:56.5839922Z [command]/usr/bin/git submodule foreach --recursive sh -c "git config --local --name-only --get-regexp 'http\.https\:\/\/github\.com\/\.extraheader' && git config --local --unset-all 'http.https://github.com/.extraheader' || :"
+2026-12-29T06:28:56.6097503Z [command]/usr/bin/git config --local --name-only --get-regexp ^includeIf\.gitdir:
+2026-12-29T06:28:56.6138460Z [command]/usr/bin/git submodule foreach --recursive git config --local --show-origin --name-only --get-regexp remote.origin.url
+2026-12-29T06:28:56.6404921Z [command]/usr/bin/git config --local http.https://github.com/.extraheader AUTHORIZATION: basic ***
+2026-12-29T06:28:56.6444987Z ##[endgroup]
+2026-12-29T06:28:56.6446034Z ##[group]Fetching the repository
+2026-12-29T06:28:56.6454208Z [command]/usr/bin/git -c protocol.version=2 fetch --no-tags --prune --no-recurse-submodules --depth=1 origin +bdad02aaeef8a509910adb27118139a8bd8edf3f:refs/remotes/origin/main
+2026-12-29T06:28:56.8830858Z From https://github.com/guwan/knoshop
+2026-12-29T06:28:56.8831724Z  * [new ref]         bdad02aaeef8a509910adb27118139a8bd8edf3f -> origin/main
+2026-12-29T06:28:56.8835400Z ##[endgroup]
+2026-12-29T06:28:56.8836262Z ##[group]Determining the checkout info
+2026-12-29T06:28:56.8837984Z ##[endgroup]
+2026-12-29T06:28:56.8843424Z [command]/usr/bin/git sparse-checkout disable
+2026-12-29T06:28:56.8895010Z [command]/usr/bin/git config --local --unset-all extensions.worktreeConfig
+2026-12-29T06:28:56.8924564Z ##[group]Checking out the ref
+2026-12-29T06:28:56.8928122Z [command]/usr/bin/git checkout --progress --force -B main refs/remotes/origin/main
+2026-12-29T06:28:56.9054387Z Switched to a new branch 'main'
+2026-12-29T06:28:56.9058281Z branch 'main' set up to track 'origin/main'.
+2026-12-29T06:28:56.9065015Z ##[endgroup]
+2026-12-29T06:28:56.9207423Z [command]/usr/bin/git log -1 --format=%H
+2026-12-29T06:28:56.9208195Z bdad02aaeef8a509910adb27118139a8bd8edf3f
+2026-12-29T06:28:56.9676472Z ##[group]Run dtolnay/rust-toolchain@stable
+2026-12-29T06:28:56.9677343Z with:
+2026-12-29T06:28:56.9677778Z   components: clippy, rustfmt
+2026-12-29T06:28:56.9678286Z   toolchain: stable
+2026-12-29T06:28:56.9678726Z ##[endgroup]
+2026-12-29T06:28:56.9749412Z ##[start-action display=Parse toolchain version;id=__dtolnay_rust-toolchain.parse]
+2026-12-29T06:28:56.9812691Z ##[group]Run if [[ -z $toolchain ]]; then
+2026-12-29T06:28:56.9813426Z [36;1mif [[ -z $toolchain ]]; then[0m
+2026-12-29T06:28:56.9814436Z [36;1m  # GitHub does not enforce `required: true` inputs itself. https://github.com/actions/runner/issues/1070[0m
+2026-12-29T06:28:56.9815473Z [36;1m  echo "'toolchain' is a required input" >&2[0m
+2026-12-29T06:28:56.9816087Z [36;1m  exit 1[0m
+2026-12-29T06:28:56.9816738Z [36;1melif [[ $toolchain =~ ^stable' '[0-9]+' '(year|month|week|day)s?' 'ago$ ]]; then[0m
+2026-12-29T06:28:56.9817896Z [36;1m  if [[ Linux == macOS ]]; then[0m
+2026-12-29T06:28:56.9818967Z [36;1m    echo "toolchain=1.$((($(date -v-$(sed 's/stable \([0-9]*\) \(.\).*/\1\2/' <<< $toolchain) +%s)/60/60/24-16569)/7/6))" >> $GITHUB_OUTPUT[0m
+2026-12-29T06:28:56.9819900Z [36;1m  else[0m
+2026-12-29T06:28:56.9820655Z [36;1m    echo "toolchain=1.$((($(date --date "${toolchain#stable }" +%s)/60/60/24-16569)/7/6))" >> $GITHUB_OUTPUT[0m
+2026-12-29T06:28:56.9821518Z [36;1m  fi[0m
+2026-12-29T06:28:56.9822107Z [36;1melif [[ $toolchain =~ ^stable' 'minus' '[0-9]+' 'releases?$ ]]; then[0m
+2026-12-29T06:28:56.9823068Z [36;1m  echo "toolchain=1.$((($(date +%s)/60/60/24-16569)/7/6-${toolchain//[^0-9]/}))" >> $GITHUB_OUTPUT[0m
+2026-12-29T06:28:56.9823929Z [36;1melif [[ $toolchain =~ ^1\.[0-9]+$ ]]; then[0m
+2026-12-29T06:28:56.9824877Z [36;1m  echo "toolchain=1.$((i=${toolchain#1.}, c=($(date +%s)/60/60/24-16569)/7/6, i+9*i*(10*i<=c)+90*i*(100*i<=c)))" >> $GITHUB_OUTPUT[0m
+2026-12-29T06:28:56.9825770Z [36;1melse[0m
+2026-12-29T06:28:56.9826189Z [36;1m  delimiter=EOF[0m
+2026-12-29T06:28:56.9826791Z [36;1m  while [[ $toolchain == *$delimiter* ]]; do delimiter+=_; done[0m
+2026-12-29T06:28:56.9827843Z [36;1m  printf 'toolchain<<%s\n%s\n%s\n' "$delimiter" "$toolchain" "$delimiter" >> $GITHUB_OUTPUT[0m
+2026-12-29T06:28:56.9828633Z [36;1mfi[0m
+2026-12-29T06:28:56.9871281Z shell: /usr/bin/bash --noprofile --norc -e -o pipefail {0}
+2026-12-29T06:28:56.9871996Z env:
+2026-12-29T06:28:56.9872436Z   toolchain: stable
+2026-12-29T06:28:56.9872882Z ##[endgroup]
+2026-12-29T06:28:56.9994997Z ##[end-action id=__dtolnay_rust-toolchain.parse;outcome=success;conclusion=success;duration_ms=24]
+2026-12-29T06:28:57.0001515Z ##[start-action display=Set $CARGO_HOME;id=__dtolnay_rust-toolchain.__run]
+2026-12-29T06:28:57.0041261Z ##[group]Run echo CARGO_HOME=${CARGO_HOME:-"$HOME/.cargo"} >> $GITHUB_ENV
+2026-12-29T06:28:57.0042209Z [36;1mecho CARGO_HOME=${CARGO_HOME:-"$HOME/.cargo"} >> $GITHUB_ENV[0m
+2026-12-29T06:28:57.0080374Z shell: /usr/bin/bash --noprofile --norc -e -o pipefail {0}
+2026-12-29T06:28:57.0081053Z ##[endgroup]
+2026-12-29T06:28:57.0154850Z ##[end-action id=__dtolnay_rust-toolchain.__run;outcome=success;conclusion=success;duration_ms=15]
+2026-12-29T06:28:57.0158766Z ##[start-action display=Install rustup if needed;id=__dtolnay_rust-toolchain.__run_2]
+2026-12-29T06:28:57.0194403Z ##[group]Run if ! command -v rustup &>/dev/null; then
+2026-12-29T06:28:57.0195121Z [36;1mif ! command -v rustup &>/dev/null; then[0m
+2026-12-29T06:28:57.0196507Z [36;1m  curl --proto '=https' --tlsv1.2 --retry 10 --retry-connrefused --location --silent --show-error --fail https://sh.rustup.rs | sh -s -- --default-toolchain none -y[0m
+2026-12-29T06:28:57.0198141Z [36;1m  echo "$CARGO_HOME/bin" >> $GITHUB_PATH[0m
+2026-12-29T06:28:57.0198708Z [36;1mfi[0m
+2026-12-29T06:28:57.0235451Z shell: /usr/bin/bash --noprofile --norc -e -o pipefail {0}
+2026-12-29T06:28:57.0236093Z env:
+2026-12-29T06:28:57.0236505Z   CARGO_HOME: /home/runner/.cargo
+2026-12-29T06:28:57.0237208Z ##[endgroup]
+2026-12-29T06:28:57.0307121Z ##[end-action id=__dtolnay_rust-toolchain.__run_2;outcome=success;conclusion=success;duration_ms=14]
+2026-12-29T06:28:57.0310925Z ##[start-action display=Install rustup if needed on windows;id=__dtolnay_rust-toolchain.__run_3]
+2026-12-29T06:28:57.0321003Z ##[end-action id=__dtolnay_rust-toolchain.__run_3;outcome=skipped;conclusion=skipped;duration_ms=0]
+2026-12-29T06:28:57.0335632Z ##[start-action display=rustup toolchain install stable;id=__dtolnay_rust-toolchain.__run_4]
+2026-12-29T06:28:57.0362173Z ##[group]Run set -f  # split targets and components on commas and whitespace, without glob expansion
+2026-12-29T06:28:57.0363356Z [36;1mset -f  # split targets and components on commas and whitespace, without glob expansion[0m
+2026-12-29T06:28:57.0364234Z [36;1mflags=()[0m
+2026-12-29T06:28:57.0364800Z [36;1mfor t in ${targets//,/ }; do flags+=(--target "$t"); done[0m
+2026-12-29T06:28:57.0365567Z [36;1mfor c in ${components//,/ }; do flags+=(--component "$c"); done[0m
+2026-12-29T06:28:57.0366508Z [36;1mif [[ $toolchain == nightly && -n $components ]]; then flags+=(--allow-downgrade); fi[0m
+2026-12-29T06:28:57.0367429Z [36;1mlog=$(mktemp)[0m
+2026-12-29T06:28:57.0367894Z [36;1mtrap 'rm -f "$log"' EXIT[0m
+2026-12-29T06:28:57.0368424Z [36;1mfor attempt in 1 2 3 4 5; do[0m
+2026-12-29T06:28:57.0369449Z [36;1m  if rustup toolchain install "$toolchain" "${flags[@]}" --profile minimal --no-self-update --force-non-host 2>&1 | tee "$log"; then[0m
+2026-12-29T06:28:57.0370485Z [36;1m    break[0m
+2026-12-29T06:28:57.0370906Z [36;1m  else[0m
+2026-12-29T06:28:57.0371321Z [36;1m    status=$?[0m
+2026-12-29T06:28:57.0371765Z [36;1m  fi[0m
+2026-12-29T06:28:57.0372319Z [36;1m  if [[ $attempt == 5 ]] || ! grep -Fq 'checksum failed for ' "$log" \[0m
+2026-12-29T06:28:57.0373626Z [36;1m      || ! grep -Fq 'this is likely due to an ongoing update of the official release server' "$log"; then[0m
+2026-12-29T06:28:57.0374481Z [36;1m    exit "$status"[0m
+2026-12-29T06:28:57.0374948Z [36;1m  fi[0m
+2026-12-29T06:28:57.0375630Z [36;1m  echo "Retrying rustup toolchain install in 30 seconds (retry $attempt of 4)" >&2[0m
+2026-12-29T06:28:57.0376421Z [36;1m  sleep 30[0m
+2026-12-29T06:28:57.0377030Z [36;1mdone[0m
+2026-12-29T06:28:57.0413499Z shell: /usr/bin/bash --noprofile --norc -e -o pipefail {0}
+2026-12-29T06:28:57.0414157Z env:
+2026-12-29T06:28:57.0414572Z   CARGO_HOME: /home/runner/.cargo
+2026-12-29T06:28:57.0415093Z   toolchain: stable
+2026-12-29T06:28:57.0415510Z   targets: 
+2026-12-29T06:28:57.0415923Z   components: clippy, rustfmt
+2026-12-29T06:28:57.0416442Z   RUSTUP_PERMIT_COPY_RENAME: 1
+2026-12-29T06:28:57.0417073Z ##[endgroup]
+2026-12-29T06:28:57.2484995Z info: syncing channel updates for stable-x86_64-unknown-linux-gnu
+2026-12-29T06:28:57.3361446Z info: latest update on 2026-12-24 for version 1.101.0 (4fe83d837 2026-12-22)
+2026-12-29T06:28:57.3483164Z info: removing previous version of component rustfmt
+2026-12-29T06:28:57.3495609Z info: removing previous version of component clippy
+2026-12-29T06:28:57.3505092Z info: removing previous version of component cargo
+2026-12-29T06:28:57.3537336Z info: removing previous version of component rust-std
+2026-12-29T06:28:57.3577443Z info: removing previous version of component rustc
+2026-12-29T06:28:57.3619592Z info: downloading 5 components
+2026-12-29T06:29:05.4885247Z 
+2026-12-29T06:29:05.4950807Z   stable-x86_64-unknown-linux-gnu updated - rustc 1.101.0 (4fe83d837 2026-12-22) (from rustc 1.100.1 (20ddd0171 2026-11-25))
+2026-12-29T06:29:05.4951647Z 
+2026-12-29T06:29:05.5221197Z ##[end-action id=__dtolnay_rust-toolchain.__run_4;outcome=success;conclusion=success;duration_ms=8488]
+2026-12-29T06:29:05.5230507Z ##[start-action display=rustup default stable;id=__dtolnay_rust-toolchain.__run_5]
+2026-12-29T06:29:05.5251552Z ##[group]Run rustup default "$toolchain" --force-non-host
+2026-12-29T06:29:05.5251950Z [36;1mrustup default "$toolchain" --force-non-host[0m
+2026-12-29T06:29:05.5288361Z shell: /usr/bin/bash --noprofile --norc -e -o pipefail {0}
+2026-12-29T06:29:05.5288690Z env:
+2026-12-29T06:29:05.5289127Z   CARGO_HOME: /home/runner/.cargo
+2026-12-29T06:29:05.5289387Z   toolchain: stable
+2026-12-29T06:29:05.5289606Z ##[endgroup]
+2026-12-29T06:29:05.5381290Z info: using existing install for stable-x86_64-unknown-linux-gnu
+2026-12-29T06:29:05.5388165Z info: default toolchain set to stable-x86_64-unknown-linux-gnu
+2026-12-29T06:29:05.5388435Z 
+2026-12-29T06:29:05.5445979Z   stable-x86_64-unknown-linux-gnu unchanged - rustc 1.101.0 (4fe83d837 2026-12-22)
+2026-12-29T06:29:05.5446295Z 
+2026-12-29T06:29:05.5447926Z info: note that the toolchain 'stable-x86_64-unknown-linux-gnu' is currently in use (overridden by '/home/runner/work/knoshop/knoshop/rust-toolchain.toml')
+2026-12-29T06:29:05.5462567Z ##[end-action id=__dtolnay_rust-toolchain.__run_5;outcome=success;conclusion=success;duration_ms=23]
+2026-12-29T06:29:05.5466305Z ##[start-action display=Create cachekey;id=__dtolnay_rust-toolchain.rustc-version]
+2026-12-29T06:29:05.5485689Z ##[group]Run DATE=$(rustc +"$toolchain" --version --verbose | sed -ne 's/^commit-date: \(20[0-9][0-9]\)-\([01][0-9]\)-\([0-3][0-9]\)$/\1\2\3/p')
+2026-12-29T06:29:05.5486408Z [36;1mDATE=$(rustc +"$toolchain" --version --verbose | sed -ne 's/^commit-date: \(20[0-9][0-9]\)-\([01][0-9]\)-\([0-3][0-9]\)$/\1\2\3/p')[0m
+2026-12-29T06:29:05.5487157Z [36;1mHASH=$(rustc +"$toolchain" --version --verbose | sed -ne 's/^commit-hash: //p')[0m
+2026-12-29T06:29:05.5487622Z [36;1mecho "cachekey=$(echo $DATE$HASH | head -c12)" >> $GITHUB_OUTPUT[0m
+2026-12-29T06:29:05.5522395Z shell: /usr/bin/bash --noprofile --norc -e -o pipefail {0}
+2026-12-29T06:29:05.5522735Z env:
+2026-12-29T06:29:05.5522951Z   CARGO_HOME: /home/runner/.cargo
+2026-12-29T06:29:05.5523212Z   toolchain: stable
+2026-12-29T06:29:05.5523428Z ##[endgroup]
+2026-12-29T06:29:05.5828075Z ##[end-action id=__dtolnay_rust-toolchain.rustc-version;outcome=success;conclusion=success;duration_ms=36]
+2026-12-29T06:29:05.5830888Z ##[start-action display=Disable incremental compilation;id=__dtolnay_rust-toolchain.__run_6]
+2026-12-29T06:29:05.5852412Z ##[group]Run if [ -z "${CARGO_INCREMENTAL+set}" ]; then
+2026-12-29T06:29:05.5852793Z [36;1mif [ -z "${CARGO_INCREMENTAL+set}" ]; then[0m
+2026-12-29T06:29:05.5853130Z [36;1m  echo CARGO_INCREMENTAL=0 >> $GITHUB_ENV[0m
+2026-12-29T06:29:05.5853466Z [36;1mfi[0m
+2026-12-29T06:29:05.5890865Z shell: /usr/bin/bash --noprofile --norc -e -o pipefail {0}
+2026-12-29T06:29:05.5891224Z env:
+2026-12-29T06:29:05.5891466Z   CARGO_HOME: /home/runner/.cargo
+2026-12-29T06:29:05.5891726Z ##[endgroup]
+2026-12-29T06:29:05.5972651Z ##[end-action id=__dtolnay_rust-toolchain.__run_6;outcome=success;conclusion=success;duration_ms=14]
+2026-12-29T06:29:05.5974769Z ##[start-action display=Enable colors in Cargo output;id=__dtolnay_rust-toolchain.__run_7]
+2026-12-29T06:29:05.5993507Z ##[group]Run if [ -z "${CARGO_TERM_COLOR+set}" ]; then
+2026-12-29T06:29:05.5993874Z [36;1mif [ -z "${CARGO_TERM_COLOR+set}" ]; then[0m
+2026-12-29T06:29:05.5994205Z [36;1m  echo CARGO_TERM_COLOR=always >> $GITHUB_ENV[0m
+2026-12-29T06:29:05.5994490Z [36;1mfi[0m
+2026-12-29T06:29:05.6027364Z shell: /usr/bin/bash --noprofile --norc -e -o pipefail {0}
+2026-12-29T06:29:05.6027681Z env:
+2026-12-29T06:29:05.6027897Z   CARGO_HOME: /home/runner/.cargo
+2026-12-29T06:29:05.6028146Z   CARGO_INCREMENTAL: 0
+2026-12-29T06:29:05.6028370Z ##[endgroup]
+2026-12-29T06:29:05.6083466Z ##[end-action id=__dtolnay_rust-toolchain.__run_7;outcome=success;conclusion=success;duration_ms=10]
+2026-12-29T06:29:05.6087082Z ##[start-action display=Enable Cargo sparse registry;id=__dtolnay_rust-toolchain.__run_8]
+2026-12-29T06:29:05.6106434Z ##[group]Run # implemented in 1.66, stabilized in 1.68, made default in 1.70
+2026-12-29T06:29:05.6107103Z [36;1m# implemented in 1.66, stabilized in 1.68, made default in 1.70[0m
+2026-12-29T06:29:05.6107708Z [36;1mif [ -z "${CARGO_REGISTRIES_CRATES_IO_PROTOCOL+set}" -o -f "/home/runner/work/_temp"/.implicit_cargo_registries_crates_io_protocol ]; then[0m
+2026-12-29T06:29:05.6108569Z [36;1m  if rustc +"$toolchain" --version --verbose | grep -q '^release: 1\.6[89]\.'; then[0m
+2026-12-29T06:29:05.6109094Z [36;1m    touch "/home/runner/work/_temp"/.implicit_cargo_registries_crates_io_protocol || true[0m
+2026-12-29T06:29:05.6109556Z [36;1m    echo CARGO_REGISTRIES_CRATES_IO_PROTOCOL=sparse >> $GITHUB_ENV[0m
+2026-12-29T06:29:05.6110002Z [36;1m  elif rustc +"$toolchain" --version --verbose | grep -q '^release: 1\.6[67]\.'; then[0m
+2026-12-29T06:29:05.6110619Z [36;1m    touch "/home/runner/work/_temp"/.implicit_cargo_registries_crates_io_protocol || true[0m
+2026-12-29T06:29:05.6111059Z [36;1m    echo CARGO_REGISTRIES_CRATES_IO_PROTOCOL=git >> $GITHUB_ENV[0m
+2026-12-29T06:29:05.6111372Z [36;1m  fi[0m
+2026-12-29T06:29:05.6111574Z [36;1mfi[0m
+2026-12-29T06:29:05.6144085Z shell: /usr/bin/bash --noprofile --norc -e -o pipefail {0}
+2026-12-29T06:29:05.6144395Z env:
+2026-12-29T06:29:05.6144607Z   CARGO_HOME: /home/runner/.cargo
+2026-12-29T06:29:05.6144856Z   CARGO_INCREMENTAL: 0
+2026-12-29T06:29:05.6145078Z   CARGO_TERM_COLOR: always
+2026-12-29T06:29:05.6145304Z   toolchain: stable
+2026-12-29T06:29:05.6145521Z ##[endgroup]
+2026-12-29T06:29:05.6398803Z ##[end-action id=__dtolnay_rust-toolchain.__run_8;outcome=success;conclusion=success;duration_ms=31]
+2026-12-29T06:29:05.6402967Z ##[start-action display=Work around spurious network errors in curl 8.0;id=__dtolnay_rust-toolchain.__run_9]
+2026-12-29T06:29:05.6422803Z ##[group]Run # https://rust-lang.zulipchat.com/#narrow/stream/246057-t-cargo/topic/timeout.20investigation
+2026-12-29T06:29:05.6423464Z [36;1m# https://rust-lang.zulipchat.com/#narrow/stream/246057-t-cargo/topic/timeout.20investigation[0m
+2026-12-29T06:29:05.6424007Z [36;1mif rustc +"$toolchain" --version --verbose | grep -q '^release: 1\.7[01]\.'; then[0m
+2026-12-29T06:29:05.6424431Z [36;1m  echo CARGO_HTTP_MULTIPLEXING=false >> $GITHUB_ENV[0m
+2026-12-29T06:29:05.6424728Z [36;1mfi[0m
+2026-12-29T06:29:05.6461468Z shell: /usr/bin/bash --noprofile --norc -e -o pipefail {0}
+2026-12-29T06:29:05.6461796Z env:
+2026-12-29T06:29:05.6462025Z   CARGO_HOME: /home/runner/.cargo
+2026-12-29T06:29:05.6462283Z   CARGO_INCREMENTAL: 0
+2026-12-29T06:29:05.6462511Z   CARGO_TERM_COLOR: always
+2026-12-29T06:29:05.6462740Z   toolchain: stable
+2026-12-29T06:29:05.6462948Z ##[endgroup]
+2026-12-29T06:29:05.6616236Z ##[end-action id=__dtolnay_rust-toolchain.__run_9;outcome=success;conclusion=success;duration_ms=21]
+2026-12-29T06:29:05.6620876Z ##[start-action display=rustc +stable --version --verbose;id=__dtolnay_rust-toolchain.__run_10]
+2026-12-29T06:29:05.6639556Z ##[group]Run rustc +"$toolchain" --version --verbose
+2026-12-29T06:29:05.6639906Z [36;1mrustc +"$toolchain" --version --verbose[0m
+2026-12-29T06:29:05.6673448Z shell: /usr/bin/bash --noprofile --norc -e -o pipefail {0}
+2026-12-29T06:29:05.6673770Z env:
+2026-12-29T06:29:05.6673981Z   CARGO_HOME: /home/runner/.cargo
+2026-12-29T06:29:05.6674231Z   CARGO_INCREMENTAL: 0
+2026-12-29T06:29:05.6674468Z   CARGO_TERM_COLOR: always
+2026-12-29T06:29:05.6674691Z   toolchain: stable
+2026-12-29T06:29:05.6674896Z ##[endgroup]
+2026-12-29T06:29:05.6810113Z rustc 1.101.0 (4fe83d837 2026-12-22)
+2026-12-29T06:29:05.6810665Z binary: rustc
+2026-12-29T06:29:05.6811076Z commit-hash: 4fe83d837d4fb63f0c49e9bf5c74ea07cb8ced25
+2026-12-29T06:29:05.6811511Z commit-date: 2026-12-22
+2026-12-29T06:29:05.6811845Z host: x86_64-unknown-linux-gnu
+2026-12-29T06:29:05.6812097Z release: 1.101.0
+2026-12-29T06:29:05.6812319Z LLVM version: 23.1.8
+2026-12-29T06:29:05.6823468Z ##[end-action id=__dtolnay_rust-toolchain.__run_10;outcome=success;conclusion=success;duration_ms=20]
+2026-12-29T06:29:05.6927830Z ##[group]Run Swatinem/rust-cache@v2
+2026-12-29T06:29:05.6928110Z with:
+2026-12-29T06:29:05.6928320Z   prefix-key: v0-rust
+2026-12-29T06:29:05.6928550Z   add-job-id-key: true
+2026-12-29T06:29:05.6928794Z   add-rust-environment-hash-key: true
+2026-12-29T06:29:05.6929060Z   cache-targets: true
+2026-12-29T06:29:05.6929277Z   cache-all-crates: false
+2026-12-29T06:29:05.6929513Z   cache-workspace-crates: false
+2026-12-29T06:29:05.6929756Z   save-if: true
+2026-12-29T06:29:05.6929968Z   cache-provider: github
+2026-12-29T06:29:05.6930187Z   cache-bin: true
+2026-12-29T06:29:05.6930396Z   lookup-only: false
+2026-12-29T06:29:05.6930606Z   cmd-format: {0}
+2026-12-29T06:29:05.6930798Z env:
+2026-12-29T06:29:05.6931001Z   CARGO_HOME: /home/runner/.cargo
+2026-12-29T06:29:05.6931242Z   CARGO_INCREMENTAL: 0
+2026-12-29T06:29:05.6931664Z   CARGO_TERM_COLOR: always
+2026-12-29T06:29:05.6931884Z ##[endgroup]
+2026-12-29T06:29:05.9328903Z ##[group]Cache Configuration
+2026-12-29T06:29:05.9329844Z Cache Provider:
+2026-12-29T06:29:05.9330471Z     github
+2026-12-29T06:29:05.9330784Z Workspaces:
+2026-12-29T06:29:05.9331143Z     /home/runner/work/knoshop/knoshop
+2026-12-29T06:29:05.9331523Z Cache Paths:
+2026-12-29T06:29:05.9331812Z     /home/runner/.cargo/bin
+2026-12-29T06:29:05.9332172Z     /home/runner/.cargo/.crates.toml
+2026-12-29T06:29:05.9332553Z     /home/runner/.cargo/.crates2.json
+2026-12-29T06:29:05.9332920Z     /home/runner/.cargo/registry
+2026-12-29T06:29:05.9333283Z     /home/runner/.cargo/git
+2026-12-29T06:29:05.9333643Z     /home/runner/work/knoshop/knoshop/target
+2026-12-29T06:29:05.9334029Z Restore Key:
+2026-12-29T06:29:05.9334327Z     v0-rust-build-Linux-x64-15d7adf4
+2026-12-29T06:29:05.9334682Z Cache Key:
+2026-12-29T06:29:05.9334998Z     v0-rust-build-Linux-x64-15d7adf4-4a9e8f87
+2026-12-29T06:29:05.9335404Z .. Prefix:
+2026-12-29T06:29:05.9335711Z   - v0-rust-build-Linux-x64
+2026-12-29T06:29:05.9336072Z .. Environment considered:
+2026-12-29T06:29:05.9336404Z   - Rust Versions:
+2026-12-29T06:29:05.9337073Z     - 1.101.0 x86_64-unknown-linux-gnu 4fe83d837d4fb63f0c49e9bf5c74ea07cb8ced25
+2026-12-29T06:29:05.9337597Z   - CARGO_HOME
+2026-12-29T06:29:05.9337866Z   - CARGO_INCREMENTAL
+2026-12-29T06:29:05.9338159Z   - CARGO_TERM_COLOR
+2026-12-29T06:29:05.9338455Z .. Lockfiles considered:
+2026-12-29T06:29:05.9338828Z   - /home/runner/work/knoshop/knoshop/Cargo.lock
+2026-12-29T06:29:05.9339282Z   - /home/runner/work/knoshop/knoshop/Cargo.toml
+2026-12-29T06:29:05.9339791Z   - /home/runner/work/knoshop/knoshop/rust-toolchain.toml
+2026-12-29T06:29:05.9340508Z ##[endgroup]
+2026-12-29T06:29:05.9340675Z 
+2026-12-29T06:29:05.9340797Z ... Restoring cache ...
+2026-12-29T06:29:05.9965773Z Cache hit for: v0-rust-build-Linux-x64-15d7adf4-4a9e8f87
+2026-12-29T06:29:07.0460536Z Received 184549376 of 575086635 (32.1%), 176.0 MBs/sec
+2026-12-29T06:29:08.0488785Z Received 427819008 of 575086635 (74.4%), 203.9 MBs/sec
+2026-12-29T06:29:08.7388378Z Received 575086635 of 575086635 (100.0%), 204.0 MBs/sec
+2026-12-29T06:29:08.7388899Z Cache Size: ~548 MB (575086635 B)
+2026-12-29T06:29:08.7449985Z [command]/usr/bin/tar -xf /home/runner/work/_temp/ddfb725d-61dd-4c43-8801-ee95a9ea3095/cache.tzst -P -C /home/runner/work/knoshop/knoshop --use-compress-program unzstd
+2026-12-29T06:29:16.9097815Z Cache restored successfully
+2026-12-29T06:29:16.9316341Z Restored from cache key "v0-rust-build-Linux-x64-15d7adf4-4a9e8f87" full match: true.
+2026-12-29T06:29:16.9822119Z ##[group]Run cargo fmt --check
+2026-12-29T06:29:16.9822543Z [36;1mcargo fmt --check[0m
+2026-12-29T06:29:16.9869871Z shell: /usr/bin/bash -e {0}
+2026-12-29T06:29:16.9870115Z env:
+2026-12-29T06:29:16.9870300Z   CARGO_HOME: /home/runner/.cargo
+2026-12-29T06:29:16.9870542Z   CARGO_INCREMENTAL: 0
+2026-12-29T06:29:16.9870748Z   CARGO_TERM_COLOR: always
+2026-12-29T06:29:16.9870962Z   CACHE_ON_FAILURE: false
+2026-12-29T06:29:16.9871251Z ##[endgroup]
+2026-12-29T06:29:17.2105549Z Diff in /home/runner/work/knoshop/knoshop/src/core/repo_probe.rs:652:
+2026-12-29T06:29:17.2106032Z      branch: &str,
+2026-12-29T06:29:17.2106312Z      on_progress: ProgressFn<'_>,
+2026-12-29T06:29:17.2106653Z  ) -> AppResult<ApiMeta> {
+2026-12-29T06:29:17.2107644Z -    on_progress("clone", &format!("平台 API 不可用，正在浅克隆 {} 分支…", branch), 55);
+2026-12-29T06:29:17.2108126Z +    on_progress(
+2026-12-29T06:29:17.2108392Z +        "clone",
+2026-12-29T06:29:17.2108856Z +        &format!("平台 API 不可用，正在浅克隆 {} 分支…", branch),
+2026-12-29T06:29:17.2109217Z +        55,
+2026-12-29T06:29:17.2109465Z +    );
+2026-12-29T06:29:17.2109903Z      let auth = auth_for(state, &url.host)?;
+2026-12-29T06:29:17.2110246Z  
+2026-12-29T06:29:17.2110526Z      let data_dir = &state.config().storage.data_dir;
+2026-12-29T06:29:17.2111034Z Diff in /home/runner/work/knoshop/knoshop/src/core/repo_probe.rs:820:
+2026-12-29T06:29:17.2111624Z  fn version_after_marker(text: &str, marker: &str) -> Option<String> {
+2026-12-29T06:29:17.2112377Z      if marker.is_empty() {
+2026-12-29T06:29:17.2112699Z          let version = first_version(text);
+2026-12-29T06:29:17.2113158Z -        return if version.is_empty() { None } else { Some(version) };
+2026-12-29T06:29:17.2113654Z +        return if version.is_empty() {
+2026-12-29T06:29:17.2113949Z +            None
+2026-12-29T06:29:17.2114127Z +        } else {
+2026-12-29T06:29:17.2114325Z +            Some(version)
+2026-12-29T06:29:17.2114536Z +        };
+2026-12-29T06:29:17.2114695Z      }
+2026-12-29T06:29:17.2114863Z      let mut from = 0;
+2026-12-29T06:29:17.2115081Z      while let Some(rel) = text[from..].find(marker) {
+2026-12-29T06:29:17.2115428Z Diff in /home/runner/work/knoshop/knoshop/src/core/repo_probe.rs:891:
+2026-12-29T06:29:17.2115734Z                  || pkg.contains("fastify")
+2026-12-29T06:29:17.2115979Z                  || pkg.contains("playwright")
+2026-12-29T06:29:17.2116245Z                  || pkg.contains("puppeteer"));
+2026-12-29T06:29:17.2116620Z -        out.project_type = if server_hint { "node-service" } else { "frontend" }.to_string();
+2026-12-29T06:29:17.2117250Z +        out.project_type = if server_hint {
+2026-12-29T06:29:17.2117502Z +            "node-service"
+2026-12-29T06:29:17.2117701Z +        } else {
+2026-12-29T06:29:17.2117899Z +            "frontend"
+2026-12-29T06:29:17.2118186Z +        }
+2026-12-29T06:29:17.2118445Z +        .to_string();
+2026-12-29T06:29:17.2118851Z          evidence.push(format!(
+2026-12-29T06:29:17.2119498Z              "发现 package.json，判定为{}",
+2026-12-29T06:29:17.2120025Z -            if server_hint { "Node 服务" } else { "Node 前端" }
+2026-12-29T06:29:17.2120400Z +            if server_hint {
+2026-12-29T06:29:17.2120721Z +                "Node 服务"
+2026-12-29T06:29:17.2121037Z +            } else {
+2026-12-29T06:29:17.2121365Z +                "Node 前端"
+2026-12-29T06:29:17.2121700Z +            }
+2026-12-29T06:29:17.2171902Z          ));
+2026-12-29T06:29:17.2172102Z      } else {
+2026-12-29T06:29:17.2172330Z          out.project_type = "backend".to_string();
+2026-12-29T06:29:17.2172679Z Diff in /home/runner/work/knoshop/knoshop/src/core/repo_probe.rs:901:
+2026-12-29T06:29:17.2172968Z      }
+2026-12-29T06:29:17.2173133Z  
+2026-12-29T06:29:17.2173546Z      // JDK 版本：构建文件优先，其次 Dockerfile / .java-version / .sdkmanrc
+2026-12-29T06:29:17.2174017Z -    for (source, label) in [(&pom, "pom.xml"), (&gradle, "构建脚本"), (&dockerfile, "Dockerfile")] {
+2026-12-29T06:29:17.2174373Z +    for (source, label) in [
+2026-12-29T06:29:17.2174586Z +        (&pom, "pom.xml"),
+2026-12-29T06:29:17.2175125Z +        (&gradle, "构建脚本"),
+2026-12-29T06:29:17.2175329Z +        (&dockerfile, "Dockerfile"),
+2026-12-29T06:29:17.2175535Z +    ] {
+2026-12-29T06:29:17.2175687Z          for marker in [
+2026-12-29T06:29:17.2175883Z              "<java.version>",
+2026-12-29T06:29:17.2176091Z              "<maven.compiler.release>",
+2026-12-29T06:29:17.2176395Z Diff in /home/runner/work/knoshop/knoshop/src/core/repo_probe.rs:948:
+2026-12-29T06:29:17.2176718Z                      .and_then(first_version_opt)
+2026-12-29T06:29:17.2177048Z                  {
+2026-12-29T06:29:17.2177230Z                      out.node_version = version;
+2026-12-29T06:29:17.2177683Z -                    evidence.push(format!("从 package.json {} 推断 Node {}", key, out.node_version));
+2026-12-29T06:29:17.2178057Z +                    evidence.push(format!(
+2026-12-29T06:29:17.2178351Z +                        "从 package.json {} 推断 Node {}",
+2026-12-29T06:29:17.2178597Z +                        key, out.node_version
+2026-12-29T06:29:17.2178825Z +                    ));
+2026-12-29T06:29:17.2179005Z                      break;
+2026-12-29T06:29:17.2179187Z                  }
+2026-12-29T06:29:17.2179348Z              }
+2026-12-29T06:29:17.2179591Z Diff in /home/runner/work/knoshop/knoshop/src/core/repo_probe.rs:1003:
+2026-12-29T06:29:17.2179877Z      }
+2026-12-29T06:29:17.2180050Z      out.pkg_version = pkg_version;
+2026-12-29T06:29:17.2180269Z      if !out.pkg_version.is_empty() {
+2026-12-29T06:29:17.2180828Z -        evidence.push(format!("从 packageManager 推断 {} {}", out.pkg_manager, out.pkg_version));
+2026-12-29T06:29:17.2181179Z +        evidence.push(format!(
+2026-12-29T06:29:17.2181427Z +            "从 packageManager 推断 {} {}",
+2026-12-29T06:29:17.2181660Z +            out.pkg_manager, out.pkg_version
+2026-12-29T06:29:17.2181872Z +        ));
+2026-12-29T06:29:17.2182022Z      }
+2026-12-29T06:29:17.2182164Z  
+2026-12-29T06:29:17.2182453Z      // 前端构建输出目录：vite.config.* 的 outDir，或 package.json 的构建参数
+2026-12-29T06:29:17.2182810Z Diff in /home/runner/work/knoshop/knoshop/src/core/repo_probe.rs:1065:
+2026-12-29T06:29:17.2183103Z              break;
+2026-12-29T06:29:17.2183267Z          }
+2026-12-29T06:29:17.2183422Z      }
+2026-12-29T06:29:17.2183691Z -    for name in ["application.yml", "application.yaml", "application.properties"] {
+2026-12-29T06:29:17.2184010Z +    for name in [
+2026-12-29T06:29:17.2184185Z +        "application.yml",
+2026-12-29T06:29:17.2184390Z +        "application.yaml",
+2026-12-29T06:29:17.2184606Z +        "application.properties",
+2026-12-29T06:29:17.2184806Z +    ] {
+2026-12-29T06:29:17.2185006Z          let profile = spring_profile_from(content(name));
+2026-12-29T06:29:17.2185265Z          if !profile.is_empty() {
+2026-12-29T06:29:17.2185502Z              out.spring_profile = profile;
+2026-12-29T06:29:17.2185796Z Diff in /home/runner/work/knoshop/knoshop/src/core/repo_probe.rs:1072:
+2026-12-29T06:29:17.2186250Z -            evidence.push(format!("从 {name} 推断 Spring profile {}", out.spring_profile));
+2026-12-29T06:29:17.2186584Z +            evidence.push(format!(
+2026-12-29T06:29:17.2186943Z +                "从 {name} 推断 Spring profile {}",
+2026-12-29T06:29:17.2187292Z +                out.spring_profile
+2026-12-29T06:29:17.2187488Z +            ));
+2026-12-29T06:29:17.2187653Z              break;
+2026-12-29T06:29:17.2187819Z          }
+2026-12-29T06:29:17.2187970Z      }
+2026-12-29T06:29:17.2188206Z Diff in /home/runner/work/knoshop/knoshop/src/core/repo_probe.rs:1118:
+2026-12-29T06:29:17.2188506Z  
+2026-12-29T06:29:17.2188700Z  fn first_version_opt(text: &str) -> Option<String> {
+2026-12-29T06:29:17.2188969Z      let version = first_version(text);
+2026-12-29T06:29:17.2189239Z -    if version.is_empty() { None } else { Some(version) }
+2026-12-29T06:29:17.2189493Z +    if version.is_empty() {
+2026-12-29T06:29:17.2189687Z +        None
+2026-12-29T06:29:17.2189838Z +    } else {
+2026-12-29T06:29:17.2189994Z +        Some(version)
+2026-12-29T06:29:17.2190160Z +    }
+2026-12-29T06:29:17.2190307Z  }
+2026-12-29T06:29:17.2190450Z  
+2026-12-29T06:29:17.2190819Z  /// 探测入口（同步 HTTP）：API 优先，失败回退浅克隆。
+2026-12-29T06:29:17.2191106Z Diff in /home/runner/work/knoshop/knoshop/src/core/repo_probe.rs:1540:
+2026-12-29T06:29:17.2191384Z  
+2026-12-29T06:29:17.2191525Z      #[test]
+2026-12-29T06:29:17.2191722Z      fn cleanup_removes_only_expired_cache_dirs() {
+2026-12-29T06:29:17.2196182Z -        let base = std::env::temp_dir().join(format!("knoshop-cache-test-{}", uuid::Uuid::now_v7()));
+2026-12-29T06:29:17.2196575Z +        let base =
+2026-12-29T06:29:17.2197130Z +            std::env::temp_dir().join(format!("knoshop-cache-test-{}", uuid::Uuid::now_v7()));
+2026-12-29T06:29:17.2197561Z          std::fs::create_dir_all(base.join("repo-probe-old")).unwrap();
+2026-12-29T06:29:17.2197910Z          std::fs::create_dir_all(base.join("repo-probe-fresh")).unwrap();
+2026-12-29T06:29:17.2198337Z          std::fs::create_dir_all(base.join("jobs/old-job")).unwrap();
+2026-12-29T06:29:17.2198737Z Diff in /home/runner/work/knoshop/knoshop/src/core/repo_probe.rs:1560:
+2026-12-29T06:29:17.2199134Z          // 新鲜探测缓存：时间戳刚写入
+2026-12-29T06:29:17.2199417Z          std::fs::write(base.join("repo-probe-fresh.created"), "").unwrap();
+2026-12-29T06:29:17.2199800Z          // 过期作业目录：直接按目录 mtime 判断（测试中用未来 now 模拟过期）
+2026-12-29T06:29:17.2200188Z -        let removed = cleanup_stale_cache(&base, now + CACHE_TTL + Duration::from_secs(3600), CACHE_TTL);
+2026-12-29T06:29:17.2200560Z +        let removed = cleanup_stale_cache(
+2026-12-29T06:29:17.2201000Z +            &base,
+2026-12-29T06:29:17.2201214Z +            now + CACHE_TTL + Duration::from_secs(3600),
+2026-12-29T06:29:17.2201458Z +            CACHE_TTL,
+2026-12-29T06:29:17.2201645Z +        );
+2026-12-29T06:29:17.2201817Z          assert_eq!(removed, 4);
+2026-12-29T06:29:17.2202059Z          assert!(!base.join("repo-probe-old").exists());
+2026-12-29T06:29:17.2202324Z          assert!(!old_stamp.exists());
+2026-12-29T06:29:17.2202618Z Diff in /home/runner/work/knoshop/knoshop/src/core/repo_probe.rs:1604:
+2026-12-29T06:29:17.2202956Z          let meta = ApiMeta {
+2026-12-29T06:29:17.2203214Z              files: vec!["package.json".into(), ".nvmrc".into()],
+2026-12-29T06:29:17.2203513Z              contents: std::collections::HashMap::from([
+2026-12-29T06:29:17.2203870Z -                ("package.json".into(), r#"{"name":"web","scripts":{"build":"vite build"}}"#.into()),
+2026-12-29T06:29:17.2204195Z +                (
+2026-12-29T06:29:17.2204380Z +                    "package.json".into(),
+2026-12-29T06:29:17.2204669Z +                    r#"{"name":"web","scripts":{"build":"vite build"}}"#.into(),
+2026-12-29T06:29:17.2204933Z +                ),
+2026-12-29T06:29:17.2205130Z                  (".nvmrc".into(), "v22.14.0\n".into()),
+2026-12-29T06:29:17.2205358Z              ]),
+2026-12-29T06:29:17.2205545Z              ..Default::default()
+2026-12-29T06:29:17.2205833Z Diff in /home/runner/work/knoshop/knoshop/src/core/repo_probe.rs:1619:
+2026-12-29T06:29:17.2206139Z          let meta = ApiMeta {
+2026-12-29T06:29:17.2206423Z              files: vec!["build.gradle.kts".into(), "application.yml".into()],
+2026-12-29T06:29:17.2206758Z              contents: std::collections::HashMap::from([
+2026-12-29T06:29:17.2207313Z -                ("build.gradle.kts".into(), "kotlin { jvmToolchain(21) }".into()),
+2026-12-29T06:29:17.2207775Z -                ("application.yml".into(), "spring:\n  profiles:\n    active: prod\nserver:\n  port: 8081\n".into()),
+2026-12-29T06:29:17.2208150Z +                (
+2026-12-29T06:29:17.2208349Z +                    "build.gradle.kts".into(),
+2026-12-29T06:29:17.2208602Z +                    "kotlin { jvmToolchain(21) }".into(),
+2026-12-29T06:29:17.2208835Z +                ),
+2026-12-29T06:29:17.2209005Z +                (
+2026-12-29T06:29:17.2209183Z +                    "application.yml".into(),
+2026-12-29T06:29:17.2209502Z +                    "spring:\n  profiles:\n    active: prod\nserver:\n  port: 8081\n".into(),
+2026-12-29T06:29:17.2209802Z +                ),
+2026-12-29T06:29:17.2209971Z              ]),
+2026-12-29T06:29:17.2210270Z              ..Default::default()
+2026-12-29T06:29:17.2210475Z          };
+2026-12-29T06:29:17.2427685Z Diff in /home/runner/work/knoshop/knoshop/src/http/routes.rs:8:
+2026-12-29T06:29:17.2428401Z      DeployAppInfo, DeployAppStatus, GitCredentialView, InstalledComponentVersion, JobInfo,
+2026-12-29T06:29:17.2428966Z      LogEvent, ManagedComponent, OsFingerprint, PackDetail, PackSummary, ProxyCheckRequest,
+2026-12-29T06:29:17.2429521Z      ProxyStatus, ProxyToggleRequest, RepoProbeProgress, RepoProbeRequest, RepoProbeResult,
+2026-12-29T06:29:17.2429934Z -    SaveComponentConfigRequest,
+2026-12-29T06:29:17.2430375Z -    SaveComponentConfigV2Request, SaveCustomPackRequest, SaveGitCredentialRequest, ServerInfo,
+2026-12-29T06:29:17.2430969Z -    ServerOverview, SetupStatus, SslCertInfo, SslCertPatchRequest, SystemInfo, TestServerResult,
+2026-12-29T06:29:17.2431482Z +    SaveComponentConfigRequest, SaveComponentConfigV2Request, SaveCustomPackRequest,
+2026-12-29T06:29:17.2431956Z +    SaveGitCredentialRequest, ServerInfo, ServerOverview, SetupStatus, SslCertInfo,
+2026-12-29T06:29:17.2432342Z +    SslCertPatchRequest, SystemInfo, TestServerResult,
+2026-12-29T06:29:17.2432589Z  };
+2026-12-29T06:29:17.2432793Z  use crate::core::components;
+2026-12-29T06:29:17.2433010Z  use crate::core::deploy;
+2026-12-29T06:29:17.2433280Z Diff in /home/runner/work/knoshop/knoshop/src/http/routes.rs:33:
+2026-12-29T06:29:17.2433563Z  use axum::{Extension, Json};
+2026-12-29T06:29:17.2434049Z  use futures::stream::Stream;
+2026-12-29T06:29:17.2434246Z  use serde::Deserialize;
+2026-12-29T06:29:17.2434444Z -use std::convert::Infallible;
+2026-12-29T06:29:17.2434700Z  use std::collections::HashMap;
+2026-12-29T06:29:17.2434910Z +use std::convert::Infallible;
+2026-12-29T06:29:17.2435109Z  use std::net::SocketAddr;
+2026-12-29T06:29:17.2435304Z  use tokio_stream::StreamExt;
+2026-12-29T06:29:17.2435497Z  
+2026-12-29T06:29:17.2435723Z Diff in /home/runner/work/knoshop/knoshop/src/http/routes.rs:1194:
+2026-12-29T06:29:17.2436023Z              .unwrap_or_default();
+2026-12-29T06:29:17.2436330Z              let _ = report_tx.try_send(Event::default().event("progress").data(payload));
+2026-12-29T06:29:17.2436643Z          };
+2026-12-29T06:29:17.2437060Z -        match crate::core::repo_probe::probe_repository_with_progress(
+2026-12-29T06:29:17.2437373Z -            &state, &body, &on_progress,
+2026-12-29T06:29:17.2437589Z -        )
+2026-12-29T06:29:17.2437761Z -        .await
+2026-12-29T06:29:17.2438071Z +        match crate::core::repo_probe::probe_repository_with_progress(&state, &body, &on_progress)
+2026-12-29T06:29:17.2438411Z +            .await
+2026-12-29T06:29:17.2438576Z          {
+2026-12-29T06:29:17.2438750Z              Ok(result) => {
+2026-12-29T06:29:17.2438968Z                  if let Err(error) = state.store.audit(
+2026-12-29T06:29:17.2679333Z ##[error]Process completed with exit code 1.
+2026-12-29T06:29:17.2811673Z Post job cleanup.
+2026-12-29T06:29:17.3590836Z [command]/usr/bin/git version
+2026-12-29T06:29:17.3632457Z git version 2.56.1
+2026-12-29T06:29:17.3668516Z Temporarily overriding HOME='/home/runner/work/_temp/b308987e-11fb-485c-bd91-e609404e6fcf' before making global git config changes
+2026-12-29T06:29:17.3669746Z Adding repository directory to the temporary git global config as a safe directory
+2026-12-29T06:29:17.3692220Z [command]/usr/bin/git config --global --add safe.directory /home/runner/work/knoshop/knoshop
+2026-12-29T06:29:17.3877540Z [command]/usr/bin/git config --local --name-only --get-regexp core\.sshCommand
+2026-12-29T06:29:17.3921923Z [command]/usr/bin/git submodule foreach --recursive sh -c "git config --local --name-only --get-regexp 'core\.sshCommand' && git config --local --unset-all 'core.sshCommand' || :"
+2026-12-29T06:29:17.4472092Z [command]/usr/bin/git config --local --name-only --get-regexp http\.https\:\/\/github\.com\/\.extraheader
+2026-12-29T06:29:17.4490753Z http.https://github.com/.extraheader
+2026-12-29T06:29:17.4501866Z [command]/usr/bin/git config --local --unset-all http.https://github.com/.extraheader
+2026-12-29T06:29:17.5693743Z [command]/usr/bin/git submodule foreach --recursive sh -c "git config --local --name-only --get-regexp 'http\.https\:\/\/github\.com\/\.extraheader' && git config --local --unset-all 'http.https://github.com/.extraheader' || :"
+2026-12-29T06:29:17.5977171Z [command]/usr/bin/git config --local --name-only --get-regexp ^includeIf\.gitdir:
+2026-12-29T06:29:17.6013474Z [command]/usr/bin/git submodule foreach --recursive git config --local --show-origin --name-only --get-regexp remote.origin.url
+2026-12-29T06:29:17.6433066Z Cleaning up orphan processes
+2026-12-29T06:29:17.6829216Z ##[warning]Node.js 20 is deprecated. The following actions target Node.js 20 but are being forced to run on Node.js 24: actions/checkout@v4. For more information see: https://github.blog/changelog/2025-09-19-deprecation-of-node-20-on-github-actions-runners/

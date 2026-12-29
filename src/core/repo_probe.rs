@@ -652,7 +652,11 @@ async fn fetch_via_clone(
     branch: &str,
     on_progress: ProgressFn<'_>,
 ) -> AppResult<ApiMeta> {
-    on_progress("clone", &format!("平台 API 不可用，正在浅克隆 {} 分支…", branch), 55);
+    on_progress(
+        "clone",
+        &format!("平台 API 不可用，正在浅克隆 {} 分支…", branch),
+        55,
+    );
     let auth = auth_for(state, &url.host)?;
 
     let data_dir = &state.config().storage.data_dir;
@@ -820,7 +824,11 @@ fn first_version(text: &str) -> String {
 fn version_after_marker(text: &str, marker: &str) -> Option<String> {
     if marker.is_empty() {
         let version = first_version(text);
-        return if version.is_empty() { None } else { Some(version) };
+        return if version.is_empty() {
+            None
+        } else {
+            Some(version)
+        };
     }
     let mut from = 0;
     while let Some(rel) = text[from..].find(marker) {
@@ -891,17 +899,30 @@ fn infer(meta: &ApiMeta) -> ProbeInference {
                 || pkg.contains("fastify")
                 || pkg.contains("playwright")
                 || pkg.contains("puppeteer"));
-        out.project_type = if server_hint { "node-service" } else { "frontend" }.to_string();
+        out.project_type = if server_hint {
+            "node-service"
+        } else {
+            "frontend"
+        }
+        .to_string();
         evidence.push(format!(
             "发现 package.json，判定为{}",
-            if server_hint { "Node 服务" } else { "Node 前端" }
+            if server_hint {
+                "Node 服务"
+            } else {
+                "Node 前端"
+            }
         ));
     } else {
         out.project_type = "backend".to_string();
     }
 
     // JDK 版本：构建文件优先，其次 Dockerfile / .java-version / .sdkmanrc
-    for (source, label) in [(&pom, "pom.xml"), (&gradle, "构建脚本"), (&dockerfile, "Dockerfile")] {
+    for (source, label) in [
+        (&pom, "pom.xml"),
+        (&gradle, "构建脚本"),
+        (&dockerfile, "Dockerfile"),
+    ] {
         for marker in [
             "<java.version>",
             "<maven.compiler.release>",
@@ -948,7 +969,10 @@ fn infer(meta: &ApiMeta) -> ProbeInference {
                     .and_then(first_version_opt)
                 {
                     out.node_version = version;
-                    evidence.push(format!("从 package.json {} 推断 Node {}", key, out.node_version));
+                    evidence.push(format!(
+                        "从 package.json {} 推断 Node {}",
+                        key, out.node_version
+                    ));
                     break;
                 }
             }
@@ -1003,7 +1027,10 @@ fn infer(meta: &ApiMeta) -> ProbeInference {
     }
     out.pkg_version = pkg_version;
     if !out.pkg_version.is_empty() {
-        evidence.push(format!("从 packageManager 推断 {} {}", out.pkg_manager, out.pkg_version));
+        evidence.push(format!(
+            "从 packageManager 推断 {} {}",
+            out.pkg_manager, out.pkg_version
+        ));
     }
 
     // 前端构建输出目录：vite.config.* 的 outDir，或 package.json 的构建参数
@@ -1065,11 +1092,18 @@ fn infer(meta: &ApiMeta) -> ProbeInference {
             break;
         }
     }
-    for name in ["application.yml", "application.yaml", "application.properties"] {
+    for name in [
+        "application.yml",
+        "application.yaml",
+        "application.properties",
+    ] {
         let profile = spring_profile_from(content(name));
         if !profile.is_empty() {
             out.spring_profile = profile;
-            evidence.push(format!("从 {name} 推断 Spring profile {}", out.spring_profile));
+            evidence.push(format!(
+                "从 {name} 推断 Spring profile {}",
+                out.spring_profile
+            ));
             break;
         }
     }
@@ -1118,7 +1152,11 @@ fn spring_profile_from(text: &str) -> String {
 
 fn first_version_opt(text: &str) -> Option<String> {
     let version = first_version(text);
-    if version.is_empty() { None } else { Some(version) }
+    if version.is_empty() {
+        None
+    } else {
+        Some(version)
+    }
 }
 
 /// 探测入口（同步 HTTP）：API 优先，失败回退浅克隆。
@@ -1540,7 +1578,8 @@ mod tests {
 
     #[test]
     fn cleanup_removes_only_expired_cache_dirs() {
-        let base = std::env::temp_dir().join(format!("knoshop-cache-test-{}", uuid::Uuid::now_v7()));
+        let base =
+            std::env::temp_dir().join(format!("knoshop-cache-test-{}", uuid::Uuid::now_v7()));
         std::fs::create_dir_all(base.join("repo-probe-old")).unwrap();
         std::fs::create_dir_all(base.join("repo-probe-fresh")).unwrap();
         std::fs::create_dir_all(base.join("jobs/old-job")).unwrap();
@@ -1560,7 +1599,11 @@ mod tests {
         // 新鲜探测缓存：时间戳刚写入
         std::fs::write(base.join("repo-probe-fresh.created"), "").unwrap();
         // 过期作业目录：直接按目录 mtime 判断（测试中用未来 now 模拟过期）
-        let removed = cleanup_stale_cache(&base, now + CACHE_TTL + Duration::from_secs(3600), CACHE_TTL);
+        let removed = cleanup_stale_cache(
+            &base,
+            now + CACHE_TTL + Duration::from_secs(3600),
+            CACHE_TTL,
+        );
         assert_eq!(removed, 4);
         assert!(!base.join("repo-probe-old").exists());
         assert!(!old_stamp.exists());
@@ -1604,7 +1647,10 @@ mod tests {
         let meta = ApiMeta {
             files: vec!["package.json".into(), ".nvmrc".into()],
             contents: std::collections::HashMap::from([
-                ("package.json".into(), r#"{"name":"web","scripts":{"build":"vite build"}}"#.into()),
+                (
+                    "package.json".into(),
+                    r#"{"name":"web","scripts":{"build":"vite build"}}"#.into(),
+                ),
                 (".nvmrc".into(), "v22.14.0\n".into()),
             ]),
             ..Default::default()
@@ -1619,8 +1665,14 @@ mod tests {
         let meta = ApiMeta {
             files: vec!["build.gradle.kts".into(), "application.yml".into()],
             contents: std::collections::HashMap::from([
-                ("build.gradle.kts".into(), "kotlin { jvmToolchain(21) }".into()),
-                ("application.yml".into(), "spring:\n  profiles:\n    active: prod\nserver:\n  port: 8081\n".into()),
+                (
+                    "build.gradle.kts".into(),
+                    "kotlin { jvmToolchain(21) }".into(),
+                ),
+                (
+                    "application.yml".into(),
+                    "spring:\n  profiles:\n    active: prod\nserver:\n  port: 8081\n".into(),
+                ),
             ]),
             ..Default::default()
         };
