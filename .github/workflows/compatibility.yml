@@ -13,9 +13,12 @@ jobs:
   distro:
     name: ${{ matrix.image }}
     runs-on: ubuntu-latest
-    # 容器内以 root 运行，但 GitHub Actions 默认 HOME=/github/home，rustup 会因 HOME 与 passwd 不一致拒绝安装
+    # 容器内 HOME=/github/home 与 root 的 passwd home 不一致会触发 rustup 拒绝安装；
+    # 显式指定 CARGO_HOME/RUSTUP_HOME 可绕过该检查（且不影响容器内命令的 HOME/PATH）
     env:
-      HOME: /root
+      CARGO_HOME: /usr/local/cargo
+      RUSTUP_HOME: /usr/local/rustup
+      PATH: /usr/local/cargo/bin:/usr/local/sbin:/usr/local/bin:/usr/sbin:/usr/bin:/sbin:/bin
     container:
       image: ${{ matrix.image }}
     strategy:
@@ -72,6 +75,7 @@ jobs:
         run: |
           cargo fmt --check
           cargo clippy
+          cargo build
           cargo test
 
       - name: Script consistency and syntax
