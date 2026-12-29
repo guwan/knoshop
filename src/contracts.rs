@@ -886,6 +886,14 @@ pub struct RepoProbeResult {
     pub jdk_version: String,
     #[serde(rename = "nodeVersion")]
     pub node_version: String,
+    #[serde(rename = "pkgManager")]
+    pub pkg_manager: String,
+    #[serde(rename = "pkgVersion")]
+    pub pkg_version: String,
+    #[serde(rename = "distDir")]
+    pub dist_dir: String,
+    #[serde(rename = "springProfile")]
+    pub spring_profile: String,
     #[serde(rename = "appPort")]
     pub app_port: i64,
     pub evidence: Vec<String>,

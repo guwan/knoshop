@@ -13,6 +13,33 @@ pub const CACHE_TTL: Duration = Duration::from_secs(30 * 24 * 3600);
 /// 进度上报回调：(stage, label, percent)。同步调用，供 SSE 与同步入口共用。
 type ProgressFn<'a> = &'a (dyn Fn(&str, &str, u8) + Sync);
 
+/// 探测所需读取的根目录小文件（API 与浅克隆共用）。
+const PROBE_FILES: &[&str] = &[
+    "pom.xml",
+    "build.gradle",
+    "build.gradle.kts",
+    "package.json",
+    "go.mod",
+    "requirements.txt",
+    "pyproject.toml",
+    "application.yml",
+    "application.yaml",
+    "application.properties",
+    ".env.example",
+    ".nvmrc",
+    ".node-version",
+    ".java-version",
+    ".sdkmanrc",
+    "Dockerfile",
+    "pnpm-lock.yaml",
+    "yarn.lock",
+    "package-lock.json",
+    "vite.config.ts",
+    "vite.config.js",
+    "vite.config.mts",
+    "vite.config.mjs",
+];
+
 #[derive(Debug, Clone)]
 struct RepoUrl {
     host: String,
@@ -585,20 +612,7 @@ async fn fetch_via_api(
     }
 
     // 读取推断所需的小文件（仅当存在）
-    let wanted = [
-        "pom.xml",
-        "build.gradle",
-        "build.gradle.kts",
-        "package.json",
-        "go.mod",
-        "requirements.txt",
-        "pyproject.toml",
-        "application.yml",
-        "application.yaml",
-        "application.properties",
-        ".env.example",
-    ];
-    let candidates: Vec<&str> = wanted
+    let candidates: Vec<&str> = PROBE_FILES
         .iter()
         .copied()
         .filter(|name| meta.files.iter().any(|f| f.eq_ignore_ascii_case(name)))
@@ -761,24 +775,11 @@ fn clone_error_summary(stderr: &str) -> String {
 }
 
 fn collect_files_from_dir(dir: &PathBuf, meta: &mut ApiMeta) {
-    let wanted = [
-        "pom.xml",
-        "build.gradle",
-        "build.gradle.kts",
-        "package.json",
-        "go.mod",
-        "requirements.txt",
-        "pyproject.toml",
-        "application.yml",
-        "application.yaml",
-        "application.properties",
-        ".env.example",
-    ];
     if let Ok(entries) = std::fs::read_dir(dir) {
         for entry in entries.flatten() {
             let name = entry.file_name().to_string_lossy().to_string();
             meta.files.push(name.clone());
-            if wanted.iter().any(|w| w.eq_ignore_ascii_case(&name)) {
+            if PROBE_FILES.iter().any(|w| w.eq_ignore_ascii_case(&name)) {
                 if let Ok(content) = std::fs::read_to_string(entry.path()) {
                     meta.contents.insert(name, content);
                 }
@@ -787,9 +788,64 @@ fn collect_files_from_dir(dir: &PathBuf, meta: &mut ApiMeta) {
     }
 }
 
-/// 根据文件证据推断项目类型与版本、端口。
-fn infer(meta: &ApiMeta) -> (String, String, String, i64, Vec<String>) {
-    let mut evidence = Vec::new();
+#[derive(Debug, Default)]
+struct ProbeInference {
+    project_type: String,
+    jdk_version: String,
+    node_version: String,
+    pkg_manager: String,
+    pkg_version: String,
+    dist_dir: String,
+    spring_profile: String,
+    app_port: i64,
+    evidence: Vec<String>,
+}
+
+/// 从 semver / 版本范围里取第一个版本号（如 `>=20.19.0`, `^22`, `v18.20.4`, `21-alpine`）。
+fn first_version(text: &str) -> String {
+    let digits: String = text
+        .chars()
+        .skip_while(|c| !c.is_ascii_digit())
+        .take_while(|c| c.is_ascii_digit() || *c == '.')
+        .collect();
+    let cleaned = digits.trim_end_matches('.');
+    if cleaned.is_empty() || cleaned == "0" {
+        String::new()
+    } else {
+        cleaned.to_string()
+    }
+}
+
+/// 按标记在当前位置之后查找第一个可用版本号（跳过 `${...}` 之类的占位符）。
+fn version_after_marker(text: &str, marker: &str) -> Option<String> {
+    if marker.is_empty() {
+        let version = first_version(text);
+        return if version.is_empty() { None } else { Some(version) };
+    }
+    let mut from = 0;
+    while let Some(rel) = text[from..].find(marker) {
+        let start = from + rel + marker.len();
+        let tail = &text[start..];
+        // 占位符（如 <java.version>${java.version}</java.version>）继续向后找
+        if let Some(end) = tail.find('<') {
+            if tail[..end].contains("${") {
+                from = start;
+                continue;
+            }
+        }
+        let version = first_version(tail);
+        if !version.is_empty() {
+            return Some(version);
+        }
+        from = start.max(from + 1);
+    }
+    None
+}
+
+/// 根据文件证据推断项目类型、运行时版本、包管理器、构建目录与端口。
+fn infer(meta: &ApiMeta) -> ProbeInference {
+    let mut out = ProbeInference::default();
+    let evidence = &mut out.evidence;
     let has = |name: &str| meta.files.iter().any(|f| f.eq_ignore_ascii_case(name));
     let content = |name: &str| -> &str {
         meta.contents
@@ -798,23 +854,35 @@ fn infer(meta: &ApiMeta) -> (String, String, String, i64, Vec<String>) {
             .map(|(_, v)| v.as_str())
             .unwrap_or("")
     };
+    let content_of = |names: &[&str]| -> &str {
+        names
+            .iter()
+            .map(|n| content(n))
+            .find(|s| !s.is_empty())
+            .unwrap_or("")
+    };
 
-    let mut project_type = "backend";
+    let pkg = content("package.json");
+    let pom = content("pom.xml");
+    let gradle = content_of(&["build.gradle.kts", "build.gradle"]);
+    let dockerfile = content("Dockerfile");
+
+    // 项目类型
     if has("pom.xml") || has("build.gradle") || has("build.gradle.kts") {
-        project_type = if has("build.gradle.kts") {
+        out.project_type = if has("build.gradle.kts") {
             "kotlin"
         } else {
             "backend"
-        };
+        }
+        .to_string();
         evidence.push("发现 Java/Kotlin 构建文件".to_string());
     } else if has("go.mod") {
-        project_type = "go";
+        out.project_type = "go".to_string();
         evidence.push("发现 go.mod".to_string());
     } else if has("requirements.txt") || has("pyproject.toml") {
-        project_type = "python";
+        out.project_type = "python".to_string();
         evidence.push("发现 Python 依赖文件".to_string());
     } else if has("package.json") {
-        let pkg = content("package.json");
         // Node 常驻服务判定：含 start 脚本且含服务端框架依赖，或明确是 Playwright/Puppeteer 渲染服务
         let server_hint = pkg.contains("\"start\"")
             && (pkg.contains("express")
@@ -823,73 +891,153 @@ fn infer(meta: &ApiMeta) -> (String, String, String, i64, Vec<String>) {
                 || pkg.contains("fastify")
                 || pkg.contains("playwright")
                 || pkg.contains("puppeteer"));
-        project_type = if server_hint {
-            "node-service"
-        } else {
-            "frontend"
-        };
+        out.project_type = if server_hint { "node-service" } else { "frontend" }.to_string();
         evidence.push(format!(
             "发现 package.json，判定为{}",
-            if server_hint {
-                "Node 服务"
-            } else {
-                "Node 前端"
-            }
+            if server_hint { "Node 服务" } else { "Node 前端" }
         ));
+    } else {
+        out.project_type = "backend".to_string();
     }
 
-    // JDK 版本推断
-    let mut jdk_version = String::new();
-    let pom = content("pom.xml");
-    let gradle = if has("build.gradle.kts") {
-        content("build.gradle.kts")
-    } else {
-        content("build.gradle")
-    };
-    for source in [&pom, &gradle] {
+    // JDK 版本：构建文件优先，其次 Dockerfile / .java-version / .sdkmanrc
+    for (source, label) in [(&pom, "pom.xml"), (&gradle, "构建脚本"), (&dockerfile, "Dockerfile")] {
         for marker in [
             "<java.version>",
+            "<maven.compiler.release>",
             "<maven.compiler.source>",
+            "<maven.compiler.target>",
+            "<jdk.version>",
             "jvmToolchain(",
+            "JavaVersion.VERSION_",
             "sourceCompatibility",
+            "targetCompatibility",
+            "JavaLanguageVersion.of(",
+            "FROM eclipse-temurin:",
+            "FROM openjdk:",
+            "FROM amazoncorretto:",
         ] {
-            if let Some(pos) = source.find(marker) {
-                let tail = &source[pos + marker.len()..];
-                let digits: String = tail
-                    .chars()
-                    .skip_while(|c| !c.is_ascii_digit())
-                    .take_while(|c| c.is_ascii_digit() || *c == '.')
-                    .collect();
-                if !digits.is_empty() {
-                    jdk_version = digits.trim_end_matches('.').to_string();
-                    evidence.push(format!("从构建文件推断 JDK {jdk_version}"));
+            if let Some(version) = version_after_marker(source, marker) {
+                out.jdk_version = version;
+                break;
+            }
+        }
+        if !out.jdk_version.is_empty() {
+            evidence.push(format!("从 {label} 推断 JDK {}", out.jdk_version));
+            break;
+        }
+    }
+    if out.jdk_version.is_empty() {
+        for (name, marker) in [(".java-version", ""), (".sdkmanrc", "java=")] {
+            if let Some(version) = version_after_marker(content(name), marker) {
+                evidence.push(format!("从 {name} 推断 JDK {version}"));
+                out.jdk_version = version;
+                break;
+            }
+        }
+    }
+
+    // Node 版本：优先解析 package.json 的 JSON 字段，再回退到版本文件 / Dockerfile
+    if !pkg.is_empty() {
+        if let Ok(value) = serde_json::from_str::<serde_json::Value>(pkg) {
+            for key in ["engines", "volta"] {
+                if let Some(version) = value
+                    .get(key)
+                    .and_then(|v| v.get("node"))
+                    .and_then(|v| v.as_str())
+                    .and_then(first_version_opt)
+                {
+                    out.node_version = version;
+                    evidence.push(format!("从 package.json {} 推断 Node {}", key, out.node_version));
                     break;
                 }
             }
         }
-        if !jdk_version.is_empty() {
-            break;
+    }
+    if out.node_version.is_empty() {
+        for (source, label) in [
+            (content(".nvmrc"), ".nvmrc"),
+            (content(".node-version"), ".node-version"),
+            (&dockerfile, "Dockerfile"),
+        ] {
+            let version = if label == "Dockerfile" {
+                ["FROM node:", "ARG NODE_VERSION="]
+                    .iter()
+                    .find_map(|m| version_after_marker(source, m))
+                    .unwrap_or_default()
+            } else {
+                first_version(source)
+            };
+            if !version.is_empty() {
+                evidence.push(format!("从 {label} 推断 Node {version}"));
+                out.node_version = version;
+                break;
+            }
         }
     }
 
-    // Node 版本推断
-    let mut node_version = String::new();
-    let pkg = content("package.json");
-    if let Some(pos) = pkg.find("\"node\"") {
-        let tail = &pkg[pos..];
-        let digits: String = tail
-            .chars()
-            .skip_while(|c| !c.is_ascii_digit())
-            .take_while(|c| c.is_ascii_digit() || *c == '.')
-            .collect();
-        if !digits.is_empty() {
-            node_version = digits.trim_end_matches('.').to_string();
-            evidence.push(format!("从 engines 推断 Node {node_version}"));
+    // 包管理器与版本：packageManager 字段优先，其次锁文件
+    let mut pkg_version = String::new();
+    if let Ok(value) = serde_json::from_str::<serde_json::Value>(pkg) {
+        if let Some(manager) = value.get("packageManager").and_then(|v| v.as_str()) {
+            if let Some((name, ver)) = manager.split_once('@') {
+                if matches!(name, "pnpm" | "yarn" | "npm") {
+                    out.pkg_manager = name.to_string();
+                    pkg_version = first_version(ver);
+                }
+            }
         }
     }
+    if out.pkg_manager.is_empty() {
+        for (file, manager) in [
+            ("pnpm-lock.yaml", "pnpm"),
+            ("yarn.lock", "yarn"),
+            ("package-lock.json", "npm"),
+        ] {
+            if has(file) {
+                out.pkg_manager = manager.to_string();
+                evidence.push(format!("从 {} 推断包管理器 {manager}", file));
+                break;
+            }
+        }
+    }
+    out.pkg_version = pkg_version;
+    if !out.pkg_version.is_empty() {
+        evidence.push(format!("从 packageManager 推断 {} {}", out.pkg_manager, out.pkg_version));
+    }
 
-    // 端口推断
-    let mut app_port = 0i64;
+    // 前端构建输出目录：vite.config.* 的 outDir，或 package.json 的构建参数
+    for name in [
+        "vite.config.ts",
+        "vite.config.mts",
+        "vite.config.js",
+        "vite.config.mjs",
+    ] {
+        let config = content(name);
+        if let Some(rel) = config.find("outDir") {
+            let tail = &config[rel + 6..];
+            if let Some(quote) = tail.find(['\'', '"']) {
+                let rest = &tail[quote + 1..];
+                if let Some(end) = rest.find(['\'', '"']) {
+                    let dir = rest[..end].trim().to_string();
+                    if !dir.is_empty() && !dir.contains('$') {
+                        out.dist_dir = dir;
+                        evidence.push(format!("从 {name} 推断构建目录 {}", out.dist_dir));
+                        break;
+                    }
+                }
+            }
+        }
+    }
+    if out.dist_dir.is_empty() && pkg.contains("\"next\"") {
+        out.dist_dir = ".next".to_string();
+        evidence.push("从 Next.js 推断构建目录 .next".to_string());
+    } else if out.dist_dir.is_empty() && pkg.contains("\"nuxt\"") {
+        out.dist_dir = ".output/public".to_string();
+        evidence.push("从 Nuxt 推断构建目录 .output/public".to_string());
+    }
+
+    // 端口与 Spring profile
     for name in [
         "application.yml",
         "application.yaml",
@@ -899,33 +1047,78 @@ fn infer(meta: &ApiMeta) -> (String, String, String, i64, Vec<String>) {
         let text = content(name);
         for marker in ["port:", "port=", "PORT=", "server.port="] {
             if let Some(pos) = text.find(marker) {
-                let tail = &text[pos + marker.len()..];
-                let digits: String = tail
+                let digits: String = text[pos + marker.len()..]
                     .chars()
                     .skip_while(|c| !c.is_ascii_digit())
                     .take_while(|c| c.is_ascii_digit())
                     .collect();
                 if let Ok(port) = digits.parse::<i64>() {
                     if (1..=65535).contains(&port) {
-                        app_port = port;
+                        out.app_port = port;
                         evidence.push(format!("从 {name} 推断端口 {port}"));
                         break;
                     }
                 }
             }
         }
-        if app_port > 0 {
+        if out.app_port > 0 {
+            break;
+        }
+    }
+    for name in ["application.yml", "application.yaml", "application.properties"] {
+        let profile = spring_profile_from(content(name));
+        if !profile.is_empty() {
+            out.spring_profile = profile;
+            evidence.push(format!("从 {name} 推断 Spring profile {}", out.spring_profile));
             break;
         }
     }
 
-    (
-        project_type.to_string(),
-        jdk_version,
-        node_version,
-        app_port,
-        evidence,
-    )
+    out
+}
+
+fn spring_profile_from(text: &str) -> String {
+    let mut in_spring = false;
+    let mut in_profiles = false;
+    for line in text.lines() {
+        let indent = line.len() - line.trim_start().len();
+        let trimmed = line.trim();
+        if trimmed.is_empty() || trimmed.starts_with('#') {
+            continue;
+        }
+        for marker in ["spring.profiles.active:", "spring.profiles.active="] {
+            if let Some(rest) = trimmed.strip_prefix(marker) {
+                let val = rest
+                    .split(',')
+                    .next()
+                    .unwrap_or("")
+                    .trim()
+                    .trim_matches(['\'', '"']);
+                if !val.is_empty() && !val.contains('$') {
+                    return val.to_string();
+                }
+            }
+        }
+        if indent == 0 {
+            in_spring = trimmed.starts_with("spring:");
+            in_profiles = false;
+        } else if in_spring && trimmed.starts_with("profiles:") {
+            in_profiles = true;
+        } else if in_profiles {
+            if let Some(rest) = trimmed.strip_prefix("active:") {
+                let val = rest.trim().trim_matches(['\'', '"']);
+                if !val.is_empty() && !val.contains('$') {
+                    return val.to_string();
+                }
+            }
+        }
+    }
+    String::new()
+}
+
+fn first_version_opt(text: &str) -> Option<String> {
+    let version = first_version(text);
+    if version.is_empty() { None } else { Some(version) }
 }
 
 /// 探测入口（同步 HTTP）：API 优先，失败回退浅克隆。
@@ -1000,7 +1193,7 @@ pub async fn probe_repository_with_progress(
     };
 
     on_progress("infer", "正在分析项目结构与版本…", 88);
-    let (project_type, jdk_version, node_version, app_port, evidence) = infer(&meta);
+    let inferred = infer(&meta);
     on_progress("done", "识别完成", 100);
 
     Ok(RepoProbeResult {
@@ -1010,11 +1203,15 @@ pub async fn probe_repository_with_progress(
         name: meta.name,
         description: meta.description,
         default_branch: meta.default_branch,
-        project_type,
-        jdk_version,
-        node_version,
-        app_port,
-        evidence,
+        project_type: inferred.project_type,
+        jdk_version: inferred.jdk_version,
+        node_version: inferred.node_version,
+        pkg_manager: inferred.pkg_manager,
+        pkg_version: inferred.pkg_version,
+        dist_dir: inferred.dist_dir,
+        spring_profile: inferred.spring_profile,
+        app_port: inferred.app_port,
+        evidence: inferred.evidence,
         source,
         note,
         credential_required,
@@ -1320,10 +1517,10 @@ mod tests {
             ]),
             ..Default::default()
         };
-        let (pt, jdk, _node, port, _) = infer(&meta);
-        assert_eq!(pt, "backend");
-        assert_eq!(jdk, "27");
-        assert_eq!(port, 8080);
+        let inferred = infer(&meta);
+        assert_eq!(inferred.project_type, "backend");
+        assert_eq!(inferred.jdk_version, "27");
+        assert_eq!(inferred.app_port, 8080);
     }
 
     #[test]
@@ -1337,8 +1534,8 @@ mod tests {
             )]),
             ..Default::default()
         };
-        let (pt, _jdk, _node, _port, _) = infer(&meta);
-        assert_eq!(pt, "node-service");
+        let inferred = infer(&meta);
+        assert_eq!(inferred.project_type, "node-service");
     }
 
     #[test]
@@ -1378,5 +1575,59 @@ mod tests {
         assert!(base.join("repo-probe-keep").exists());
         assert!(base.join("jobs/keep-job").exists());
         let _ = std::fs::remove_dir_all(&base);
+    }
+
+    #[test]
+    fn infers_frontend_node_version_and_package_manager() {
+        let meta = ApiMeta {
+            files: vec!["package.json".into(), "pnpm-lock.yaml".into(), "vite.config.ts".into()],
+            contents: std::collections::HashMap::from([
+                (
+                    "package.json".into(),
+                    r#"{"name":"poffer-backend-web","packageManager":"pnpm@9.15.0","engines":{"node":">=20.19.0"},"scripts":{"dev":"vite"}}"#
+                        .into(),
+                ),
+                ("vite.config.ts".into(), "export default defineConfig({ build: { outDir: 'web-dist' } })".into()),
+            ]),
+            ..Default::default()
+        };
+        let inferred = infer(&meta);
+        assert_eq!(inferred.project_type, "frontend");
+        assert_eq!(inferred.node_version, "20.19.0");
+        assert_eq!(inferred.pkg_manager, "pnpm");
+        assert_eq!(inferred.pkg_version, "9.15.0");
+        assert_eq!(inferred.dist_dir, "web-dist");
+    }
+
+    #[test]
+    fn infers_node_version_from_nvmrc_when_engines_missing() {
+        let meta = ApiMeta {
+            files: vec!["package.json".into(), ".nvmrc".into()],
+            contents: std::collections::HashMap::from([
+                ("package.json".into(), r#"{"name":"web","scripts":{"build":"vite build"}}"#.into()),
+                (".nvmrc".into(), "v22.14.0\n".into()),
+            ]),
+            ..Default::default()
+        };
+        let inferred = infer(&meta);
+        assert_eq!(inferred.project_type, "frontend");
+        assert_eq!(inferred.node_version, "22.14.0");
+    }
+
+    #[test]
+    fn infers_jdk_from_gradle_toolchain_and_spring_profile() {
+        let meta = ApiMeta {
+            files: vec!["build.gradle.kts".into(), "application.yml".into()],
+            contents: std::collections::HashMap::from([
+                ("build.gradle.kts".into(), "kotlin { jvmToolchain(21) }".into()),
+                ("application.yml".into(), "spring:\n  profiles:\n    active: prod\nserver:\n  port: 8081\n".into()),
+            ]),
+            ..Default::default()
+        };
+        let inferred = infer(&meta);
+        assert_eq!(inferred.project_type, "kotlin");
+        assert_eq!(inferred.jdk_version, "21");
+        assert_eq!(inferred.app_port, 8081);
+        assert_eq!(inferred.spring_profile, "prod");
     }
 }
