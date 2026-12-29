@@ -81,7 +81,8 @@ jobs:
       - uses: dtolnay/rust-toolchain@stable
         with:
           components: clippy, rustfmt
-      - uses: Swatinem/rust-cache@v2
+      # 不同发行版的 glibc/rustc 不兼容，8 个容器共享 target/ 缓存会造成随机 E0463；
+      # 兼容性矩阵按各容器独立编译，不使用 Swatinem/rust-cache。
 
       - name: Rust checks and unit tests
         run: |
