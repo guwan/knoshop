@@ -263,6 +263,9 @@ pub async fn probe_overview(
     let remote_dir = format!("/tmp/knoshop-probe-{}", uuid::Uuid::now_v7());
     let upload = async {
         let channel = handle.channel_open_session().await?;
+        // 必须先显式请求 sftp 子系统：SftpSession 不会自动发送 subsystem 请求，
+        // 缺失时服务端不会启动 sftp-server，版本握手将一直等到 russh-sftp 默认超时（10s）。
+        channel.request_subsystem(true, "sftp").await?;
         let sftp = russh_sftp::client::SftpSession::new(channel.into_stream()).await?;
         sftp.create_dir(&remote_dir).await.ok();
         write_remote(
@@ -346,6 +349,9 @@ pub async fn run_remote_script(
 
     let upload = async {
         let channel = handle.channel_open_session().await?;
+        // 必须先显式请求 sftp 子系统：SftpSession 不会自动发送 subsystem 请求，
+        // 缺失时服务端不会启动 sftp-server，版本握手将一直等到 russh-sftp 默认超时（10s）。
+        channel.request_subsystem(true, "sftp").await?;
         let sftp = russh_sftp::client::SftpSession::new(channel.into_stream()).await?;
         sftp.create_dir(&remote_dir).await.ok();
         write_remote(

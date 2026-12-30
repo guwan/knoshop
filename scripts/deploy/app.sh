@@ -264,7 +264,7 @@ build_node_service() {
     fi
     cd "$CODE_DIR"
     step_begin "deps" "安装依赖 (${pm} install)"
-    "$pm" install
+    pm_install_deps
     step_ok "deps"
     if grep -q '"build"' package.json 2>/dev/null; then
         step_begin "build" "构建项目 (${pm} build)"
@@ -545,6 +545,21 @@ npm_registry_url() {
     esac
 }
 
+# 安装项目依赖（pnpm/npm 通用）：
+#   - 镜像必须走 CLI --registry：npm_config_registry 环境变量在 pnpm 部分版本下
+#     对 tarball 下载不生效（实测仍从 registry.npmjs.org 拉取，速度极慢）。
+#   - pnpm ≥10 默认拦截依赖的构建脚本，pnpm 12 更是直接报 ERR_PNPM_IGNORED_BUILDS
+#     非零退出；应用部署无法预知构建脚本白名单，统一 --dangerously-allow-all-builds 放行。
+pm_install_deps() {
+    local pm="${KSHOP_DEPLOY_PKG_MANAGER:-pnpm}"
+    local reg
+    reg="$(npm_registry_url)"
+    local args=()
+    [ -n "$reg" ] && args+=(--registry="$reg")
+    [ "$pm" = "pnpm" ] && args+=(--dangerously-allow-all-builds)
+    "$pm" install "${args[@]}"
+}
+
 # Node 解析顺序：显式 nodeHome > 指定版本（缺失自动装，PATH 前置引用）> 目标机 PATH
 ensure_node() {
     local node_home="${KSHOP_DEPLOY_NODE_HOME:-}"
@@ -589,6 +604,7 @@ ensure_pkg_manager() {
     reg="$(npm_registry_url)"
     if [ -n "$reg" ]; then
         export npm_config_registry="$reg"
+        export NPM_CONFIG_REGISTRY="$reg"
         log "npm registry → ${reg}"
     fi
     if command -v "$pm" >/dev/null 2>&1; then
@@ -608,7 +624,14 @@ ensure_pkg_manager() {
         return 1
     fi
     step_begin "pkgmgr" "安装 ${pm}${want:+@${want}}"
-    if [ -n "$reg" ]; then
+    if [ "$pm" = "pnpm" ]; then
+        # npm ≥11 默认拦截全局包安装脚本，pnpm 的 postinstall 必须放行
+        if [ -n "$reg" ]; then
+            npm install -g "${pm}${want:+@${want}}" --registry="$reg" --allow-scripts=pnpm,@pnpm/exe
+        else
+            npm install -g "${pm}${want:+@${want}}" --allow-scripts=pnpm,@pnpm/exe
+        fi
+    elif [ -n "$reg" ]; then
         npm install -g "${pm}${want:+@${want}}" --registry="$reg"
     else
         npm install -g "${pm}${want:+@${want}}"
@@ -627,7 +650,7 @@ build_frontend_dist() {
 
     cd "$CODE_DIR"
     step_begin "deps" "安装依赖 (${pm} install)"
-    "$pm" install
+    pm_install_deps
     step_ok "deps"
 
     step_begin "build" "构建项目 (${pm} build)"
@@ -676,7 +699,18 @@ do_nginx() {
     fi
 
     local server_name="${KSHOP_DEPLOY_DOMAIN:-_}"
-    local conf="/etc/nginx/conf.d/knoshop-${APP}.conf"
+    # 与组件配置页（scripts/components/manage.sh）统一布局：
+    #   Debian 系 → sites-available/knoshop-app-<APP> + sites-enabled 软链；
+    #   仅 conf.d 布局 → conf.d/knoshop-app-<APP>.conf。
+    # knoshop- 前缀保证 nginx 组件配置页的站点扫描能发现该站点。
+    local site_name="knoshop-app-${APP}"
+    local conf link=""
+    if [ -d /etc/nginx/sites-available ]; then
+        conf="/etc/nginx/sites-available/${site_name}"
+        link="/etc/nginx/sites-enabled/${site_name}"
+    else
+        conf="/etc/nginx/conf.d/${site_name}.conf"
+    fi
     KSHOP_NGINX_TMP="$(mktemp)"
     local tmp="$KSHOP_NGINX_TMP"
     trap 'rm -f -- "$KSHOP_NGINX_TMP"' RETURN
@@ -724,9 +758,17 @@ server {
 EOF
     fi
 
-    run_root mkdir -p /etc/nginx/conf.d || { step_fail "nginx"; err "无法创建 nginx 配置目录（需要 root/sudo）"; return 1; }
+    run_root mkdir -p "$(dirname "$conf")" || { step_fail "nginx"; err "无法创建 nginx 配置目录（需要 root/sudo）"; return 1; }
     run_root cp "$tmp" "$conf" || { step_fail "nginx"; err "无法写入 ${conf}（需要 root/sudo）"; return 1; }
+    if [ -n "$link" ]; then
+        run_root ln -sfn "$conf" "$link"
+    fi
     log "站点配置已写入: ${conf}"
+    # 清理旧版布局遗留（conf.d/knoshop-<APP>.conf），避免同一 server_name 重复定义
+    if [ -f "/etc/nginx/conf.d/knoshop-${APP}.conf" ] && [ "/etc/nginx/conf.d/knoshop-${APP}.conf" != "$conf" ]; then
+        run_root rm -f "/etc/nginx/conf.d/knoshop-${APP}.conf"
+        log "已移除旧布局配置 /etc/nginx/conf.d/knoshop-${APP}.conf"
+    fi
 
     if ! run_root nginx -t; then
         step_fail "nginx"

@@ -50,11 +50,13 @@ impl Ctx {
     }
 
     pub fn stored_fingerprint(&self, server_id: &str) -> Option<OsFingerprint> {
-        let raw = self
-            .store
-            .get_setting(&format!("fingerprint:{server_id}"))
-            .ok()??;
-        serde_json::from_str(&raw).ok()
+        // 与 routes::fingerprint_for 同源：读 server 表的 fingerprint 列（测试连接/探测时写入）。
+        // 此前误读 settings 表的 "fingerprint:<id>" 键——该键无任何写入方，导致远程作业
+        // 永远回退到控制机本地指纹，把目标机按错误的 OS 版本做安装计划。
+        let row = self.store.get_server(server_id).ok()??;
+        row.fingerprint
+            .as_deref()
+            .and_then(|raw| serde_json::from_str(raw).ok())
     }
 
     // ---------- RunSink ----------
@@ -510,8 +512,19 @@ impl Ctx {
         let fingerprint = if server.kind == "local" {
             local_fingerprint()
         } else {
-            self.stored_fingerprint(&server.id)
-                .unwrap_or_else(local_fingerprint)
+            // 远程目标机指纹未知时必须失败，绝不能静默用控制机自己的 OS 做安装计划。
+            match self.stored_fingerprint(&server.id) {
+                Some(fp) => fp,
+                None => {
+                    self.fail_job(
+                        job_id,
+                        &request.server_id,
+                        "target OS fingerprint unknown; run a connection test on the server first, then retry",
+                    )
+                    .await;
+                    return;
+                }
+            }
         };
 
         // 执行前能力预检查（本地作业）：能力缺失时直接失败，避免进入半安装状态。

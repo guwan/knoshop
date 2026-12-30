@@ -485,6 +485,7 @@ pub enum ComponentAction {
     EnableSite,
     DisableSite,
     DeleteSite,
+    ImportSite,
 }
 
 impl std::fmt::Display for ComponentAction {
@@ -515,6 +516,7 @@ impl std::fmt::Display for ComponentAction {
             ComponentAction::EnableSite => "enable-site",
             ComponentAction::DisableSite => "disable-site",
             ComponentAction::DeleteSite => "delete-site",
+            ComponentAction::ImportSite => "import-site",
         };
         f.write_str(value)
     }

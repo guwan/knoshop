@@ -478,6 +478,25 @@ do_tarball_install() {
     backup_file "/usr/local/${key}-${version}"
     mkdir -p "/usr/local/${key}-${version}"
     tar -xf "$tmp/package.tar" -C "/usr/local/${key}-${version}" --strip-components=1
+    # node 官方二进制动态链接 libatomic.so.1，部分系统未预装该库，直接使用会报
+    # "error while loading shared libraries: libatomic.so.1"。解压后先试运行，
+    # 失败时按包管理器安装 libatomic（libatomic1/libatomic）后重试。
+    if [ "$key" = "node" ]; then
+      if ! "/usr/local/${key}-${version}/bin/node" -e '' >/dev/null 2>&1; then
+        log_warn "downloaded node failed to start; installing libatomic runtime"
+        if pkg="$(ksh_cap_pkg_for libatomic libatomic1 libatomic)"; then
+          ksh_cap_pkg_update || true
+          ksh_cap_pkg_install "$pkg" \
+            || die_step "$key" "install $pkg failed (required by the node binary)" 14
+        else
+          "/usr/local/${key}-${version}/bin/node" --version || true
+          die_step "$key" "node binary failed to start and no libatomic package found" 14
+        fi
+        "/usr/local/${key}-${version}/bin/node" --version \
+          || die_step "$key" "node still fails to start after installing libatomic" 14
+      fi
+      log_info "node runtime check: $(/usr/local/${key}-${version}/bin/node --version)"
+    fi
     ln -sfn "/usr/local/${key}-${version}/bin/${binary}" "/usr/local/bin/${binary}"
     if [ "$key" = "node" ]; then
       ln -sfn "/usr/local/${key}-${version}/bin/npm" /usr/local/bin/npm

@@ -252,7 +252,7 @@ pub fn is_valid_action(key: &str, action: ComponentAction) -> bool {
     if matches!(action, Versions | Use | DefaultVersion | RemoveVersion) {
         return matches!(key, "node" | "jdk");
     }
-    if matches!(action, EnableSite | DisableSite | DeleteSite) {
+    if matches!(action, EnableSite | DisableSite | DeleteSite | ImportSite) {
         return key == "nginx";
     }
     find_def(key)
@@ -383,6 +383,21 @@ pub fn validate_params(
                 return Err(AppError::validation("site 格式不合法"));
             }
             put(&mut out, "site", site.to_string());
+        }
+        ImportSite => {
+            // 仅允许导入文件名（nginx 配置目录内的 basename），禁止路径穿越
+            let file = raw.get("file").map(String::as_str).unwrap_or("");
+            if file.is_empty()
+                || file.len() > 128
+                || file.starts_with('.')
+                || !file
+                    .chars()
+                    .all(|c| c.is_ascii_alphanumeric() || matches!(c, '.' | '-' | '_'))
+                || file.contains("..")
+            {
+                return Err(AppError::validation("file 格式不合法"));
+            }
+            put(&mut out, "file", file.to_string());
         }
         _ => {}
     }
@@ -1510,8 +1525,19 @@ impl Ctx {
         let fingerprint = if server_id == "local" {
             local_fingerprint()
         } else {
-            self.stored_fingerprint(server_id)
-                .unwrap_or_else(local_fingerprint)
+            // 与 job.rs 同源修正：远程目标机指纹未知时必须失败，
+            // 不能静默拿控制机本地 OS 做组件操作。
+            match self.stored_fingerprint(server_id) {
+                Some(fp) => fp,
+                None => {
+                    self.fail_component_job(
+                        job_id,
+                        server_id,
+                        "target OS fingerprint unknown; run a connection test on the server first, then retry",
+                    );
+                    return;
+                }
+            }
         };
         let mut extra_env = HashMap::from([
             ("KSHOP_COMPONENT_KEY".to_string(), key.to_string()),
@@ -1816,6 +1842,7 @@ impl Ctx {
                         | ComponentAction::EnableSite
                         | ComponentAction::DisableSite
                         | ComponentAction::DeleteSite
+                        | ComponentAction::ImportSite
                 )
             {
                 if let Some(raw) = normalized_state_json(&result_json) {

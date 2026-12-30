@@ -174,9 +174,22 @@ PARAM_SITE="${KSHOP_PARAM_SITE:-}"
 OPT_DIR="${KSHOP_OPT_DIR:-/opt/knoshop}"
 STATE_DIR="${KSHOP_STATE_DIR:-/var/lib/knoshop}"
 BIN_DIR="${KSHOP_BIN_DIR:-/usr/local/bin}"
-NGINX_AVAILABLE_DIR="${KSHOP_NGINX_AVAILABLE_DIR:-/etc/nginx/sites-available}"
-NGINX_ENABLED_DIR="${KSHOP_NGINX_ENABLED_DIR:-/etc/nginx/sites-enabled}"
+NGINX_AVAILABLE_DIR="${KSHOP_NGINX_AVAILABLE_DIR:-}"
+NGINX_ENABLED_DIR="${KSHOP_NGINX_ENABLED_DIR:-}"
 NGINX_BIN="${KSHOP_NGINX_BIN:-nginx}"
+# 布局自动探测：Debian 系用 sites-available/sites-enabled；仅 conf.d 布局的发行版
+# （CentOS/Fedora 官方包等）统一落到 conf.d，保证组件配置与应用部署写同一位置。
+if [ -z "$NGINX_AVAILABLE_DIR" ]; then
+  if [ -d /etc/nginx/sites-available ]; then
+    NGINX_AVAILABLE_DIR="/etc/nginx/sites-available"
+    NGINX_ENABLED_DIR="${NGINX_ENABLED_DIR:-/etc/nginx/sites-enabled}"
+  else
+    NGINX_AVAILABLE_DIR="/etc/nginx/conf.d"
+    NGINX_ENABLED_DIR="${NGINX_ENABLED_DIR:-/etc/nginx/conf.d}"
+  fi
+fi
+NGINX_ENABLED_DIR="${NGINX_ENABLED_DIR:-$NGINX_AVAILABLE_DIR}"
+NGINX_CONF_D_DIR="${KSHOP_NGINX_CONF_D_DIR:-/etc/nginx/conf.d}"
 ARCH="$(uname -m)"
 case "$ARCH" in
   aarch64|arm64) DL_ARCH="arm64" ;;
@@ -844,27 +857,138 @@ PY
 }
 
 nginx_scan() {
-  python3 - "$NGINX_AVAILABLE_DIR" "$NGINX_ENABLED_DIR" "$NGINX_BIN" <<'PY'
+  # 全量站点扫描：knoshop- 托管文件 + 其余外部配置（含应用部署写入 conf.d 的站点、
+  # 手工配置、发行版默认站点），解析 server 块供组件页展示与"导入"接管。
+  python3 - "$NGINX_AVAILABLE_DIR" "$NGINX_ENABLED_DIR" "$NGINX_CONF_D_DIR" "$NGINX_BIN" <<'PY'
 import glob, hashlib, json, os, re, shutil, sys
-available, enabled, binary = sys.argv[1:4]
-sites = []
-for path in sorted(glob.glob(os.path.join(available, "knoshop-*"))):
-    name = os.path.basename(path)[len("knoshop-"):]
-    text = open(path, encoding="utf-8", errors="replace").read()
-    match = re.search(r"server_name\s+([^;]+);", text)
-    sites.append({
-        "name": name,
-        "domain": match.group(1).strip() if match else "",
-        "enabled": os.path.lexists(os.path.join(enabled, "knoshop-" + name)),
-        "configPath": path,
-        "checksum": hashlib.sha256(text.encode("utf-8")).hexdigest(),
-    })
+available, enabled, confd, binary = sys.argv[1:5]
+
+def parse_server_blocks(text):
+    out = []
+    for block in re.findall(r'(?ms)^\s*server\s*\{.*?^\s*\}', text):
+        def find(pat, default=''):
+            m = re.search(pat, block)
+            return m.group(1).strip() if m else default
+        ports = sorted({int(p) for p in re.findall(
+            r'(?m)^\s*listen\s+(?:\[[^\]]*\]:)?(\d+)', block) if 0 < int(p) < 65536})
+        names = find(r'\bserver_name\s+([^;]+);')
+        proxy = find(r'\bproxy_pass\s+([^;]+);')
+        out.append({
+            'domain': names,
+            'listen': ports or [443 if 'ssl_certificate' in block else 80],
+            'mode': 'proxy' if proxy else 'static',
+            'root': find(r'\broot\s+([^;]+);'),
+            'index': find(r'\bindex\s+([^;]+);'),
+            'upstreams': [proxy] if proxy else [],
+            'ssl': 'ssl_certificate' in block,
+        })
+    return out
+
+def included(path, base):
+    if path.startswith(confd + os.sep) or path == confd:
+        return True  # conf.d/*.conf 始终被 http 块 include
+    link = os.path.join(enabled, base)
+    return os.path.exists(link)  # sites-enabled 里的符号链接或拷贝
+
+entries, texts = [], []
+seen = set()
+dirs = [(available, True)]
+if os.path.realpath(confd) != os.path.realpath(available):
+    dirs.append((confd, False))
+for d, _ in dirs:
+    if not os.path.isdir(d):
+        continue
+    for path in sorted(glob.glob(os.path.join(d, '*'))):
+        if not os.path.isfile(path):
+            continue
+        base = os.path.basename(path)
+        if base.startswith('.') or base in seen:
+            continue
+        seen.add(base)
+        try:
+            text = open(path, encoding='utf-8', errors='replace').read()
+        except OSError:
+            continue
+        managed = base.startswith('knoshop-')
+        name = base[len('knoshop-'):] if managed else base
+        if name.endswith('.conf'):
+            name = name[:-4]
+        parsed = parse_server_blocks(text)
+        first = parsed[0] if parsed else {}
+        entries.append({
+            'name': name,
+            'file': base,
+            'domain': first.get('domain', ''),
+            'enabled': included(path, base),
+            'configPath': path,
+            'checksum': hashlib.sha256(text.encode('utf-8')).hexdigest(),
+            'origin': 'managed' if managed else 'external',
+            'mode': first.get('mode', 'static'),
+            'listen': first.get('listen', [80]),
+            'root': first.get('root', ''),
+            'index': first.get('index', ''),
+            'upstreams': first.get('upstreams', []),
+            'ssl': first.get('ssl', False),
+            'importable': not managed,
+        })
+        texts.append(text)
 print(json.dumps({
-    "installed": bool(shutil.which(binary) or os.path.exists(binary)),
-    "sites": sites,
-    "configText": "\n".join(open(s["configPath"], encoding="utf-8", errors="replace").read() for s in sites),
+    'installed': bool(shutil.which(binary) or os.path.exists(binary)),
+    'sites': entries,
+    'configText': '\n'.join(texts),
 }, ensure_ascii=False))
 PY
+}
+
+# 导入外部站点文件：解析为 v2 sites 配置草稿，前端预填后由"应用配置"接管原文件
+# （configure 时备份并移除 importSources，避免同一 server_name 重复定义）。
+nginx_import() {
+  _ni_base="${PARAM_FILE:-}"
+  [ -n "$_ni_base" ] || fail "缺少导入文件参数"
+  _ni_path=""
+  for _ni_dir in "$NGINX_AVAILABLE_DIR" "$NGINX_ENABLED_DIR" "$NGINX_CONF_D_DIR"; do
+    if [ -f "$_ni_dir/$_ni_base" ]; then
+      _ni_path="$_ni_dir/$_ni_base"
+      break
+    fi
+  done
+  [ -n "$_ni_path" ] || fail "站点文件不存在：$_ni_base"
+  _ni_json="$(python3 - "$_ni_path" <<'PY'
+import hashlib, json, os, re, sys
+path = sys.argv[1]
+base = os.path.basename(path)
+text = open(path, encoding='utf-8', errors='replace').read()
+m = re.search(r'(?ms)^\s*server\s*\{.*?^\s*\}', text)
+block = m.group(0) if m else ''
+def find(pat, default=''):
+    mm = re.search(pat, block)
+    return mm.group(1).strip() if mm else default
+ports = sorted({int(p) for p in re.findall(
+    r'(?m)^\s*listen\s+(?:\[[^\]]*\]:)?(\d+)', block) if 0 < int(p) < 65536})
+proxy = find(r'\bproxy_pass\s+([^;]+);')
+name = base[len('knoshop-'):] if base.startswith('knoshop-') else base
+if name.endswith('.conf'):
+    name = name[:-4]
+site = {
+    'name': name,
+    'domain': find(r'\bserver_name\s+([^;]+);') or '',
+    'listen': ports or [80],
+    'mode': 'proxy' if proxy else 'static',
+    'root': find(r'\broot\s+([^;]+);') or '/var/www/html',
+    'index': find(r'\bindex\s+([^;]+);') or 'index.html',
+    'upstreams': [proxy] if proxy else [],
+    'clientMaxBodySize': find(r'\bclient_max_body_size\s+([^;]+);') or '10m',
+    'sslOnly': 'return 301 https://' in text,
+    'enabled': True,
+    'importSource': path,
+}
+print(json.dumps({'installed': True, 'sites': [site], 'importSource': path,
+                  'configText': text}, ensure_ascii=False))
+PY
+)"
+  _ni_file="${KSHOP_PLAN_FILE:-/dev/null}.import.json"
+  printf '%s\n' "$_ni_json" > "$_ni_file"
+  nginx_emit true "" "" false "站点导入解析完成" "$_ni_file"
 }
 
 nginx_emit() {
@@ -948,6 +1072,11 @@ for name, text in (data.get("siteTexts") or {}).items():
 with open(sys.argv[1] + ".targets", "w", encoding="utf-8") as handle:
     for site in data.get("sites", []):
         handle.write("%s|%s|%s\n" % (site["name"], site["configPath"], "true" if site.get("enabled") else "false"))
+# 导入接管源：外部配置文件，应用配置时备份并移除，避免重复 server_name
+cfg = data.get("config") or {}
+with open(sys.argv[1] + ".imports", "w", encoding="utf-8") as handle:
+    for src in cfg.get("importSources") or []:
+        handle.write(str(src) + "\n")
 PY
 
   python3 - "$KSHOP_PLAN_FILE" > "$_prev_file" <<'PY'
@@ -999,6 +1128,30 @@ PY
     rm -f "$NGINX_ENABLED_DIR/knoshop-$_nc_name"
   done < "$_prev_file"
 
+  # 接管导入源：备份后移除原文件；备份路径记录到 files JSON，回滚时自动恢复。
+  : > "${_render_file}.imports-removed"
+  while IFS= read -r _nc_isrc; do
+    [ -n "$_nc_isrc" ] || continue
+    _nc_ibase="$(basename "$_nc_isrc")"
+    case "$_nc_ibase" in
+      '' | *[!A-Za-z0-9._-]*) continue ;;
+      knoshop-*) continue ;;
+    esac
+    _nc_ifound=""
+    for _nc_idir in "$NGINX_AVAILABLE_DIR" "$NGINX_ENABLED_DIR" "$NGINX_CONF_D_DIR"; do
+      if [ -f "$_nc_idir/$_nc_ibase" ]; then
+        _nc_ifound="$_nc_idir/$_nc_ibase"
+        break
+      fi
+    done
+    [ -n "$_nc_ifound" ] || continue
+    if grep -Fq "|$_nc_ifound|" "$_targets"; then continue; fi
+    _nc_iback="$_backup_root/import-$_nc_ibase"
+    cp "$_nc_ifound" "$_nc_iback"
+    rm -f "$_nc_ifound"
+    printf '%s|%s\n' "$_nc_ifound" "$_nc_iback" >> "${_render_file}.imports-removed"
+  done < "${_render_file}.imports"
+
   if ! "$NGINX_BIN" -t >/dev/null 2>&1; then
     nginx_restore
     rm -rf "$_staging"
@@ -1011,9 +1164,9 @@ PY
     fail "nginx reload 失败，已回滚"
   fi
 
-  _files_json="$(python3 - "$_targets" "$_backup_root" "$NGINX_ENABLED_DIR" <<'PY'
+  _files_json="$(python3 - "$_targets" "$_backup_root" "$NGINX_ENABLED_DIR" "${_render_file}.imports-removed" <<'PY'
 import hashlib, json, os, sys
-targets, backup_root, enabled_dir = sys.argv[1:4]
+targets, backup_root, enabled_dir, removed_file = sys.argv[1:5]
 files = []
 for line in open(targets, encoding="utf-8"):
     name, path, enabled = line.rstrip("\n").split("|")
@@ -1026,6 +1179,13 @@ for line in open(targets, encoding="utf-8"):
         "backupPath": backup if os.path.exists(backup) else "",
         "linkPath": os.path.join(enabled_dir, "knoshop-" + name),
         "enabled": enabled == "true",
+    })
+for line in open(removed_file, encoding="utf-8"):
+    path, backup = line.rstrip("\n").split("|")
+    files.append({
+        "path": path, "checksum": "",
+        "backupPath": backup if os.path.exists(backup) else "",
+        "linkPath": "", "enabled": False,
     })
 print(json.dumps(files, ensure_ascii=False))
 PY
@@ -1376,6 +1536,7 @@ case "$ACTION" in
     esac
     ;;
   enable-site|disable-site|delete-site) nginx_site_action ;;
+  import-site) nginx_import ;;
   select) probe_shell ;;
   versions|use|default|remove-version)
     case "$KEY" in
