@@ -200,13 +200,14 @@ pub struct CreateServerRequest {
     pub port: Option<i64>,
     #[serde(default)]
     pub username: Option<String>,
-    #[serde(default)]
+    // 前端发送 camelCase；alias 保证 authType/sudoMode/hostKeyFp 不被 serde 静默忽略
+    #[serde(default, alias = "authType")]
     pub auth_type: Option<String>,
     #[serde(default)]
     pub secret: Option<String>,
-    #[serde(default)]
+    #[serde(default, alias = "sudoMode")]
     pub sudo_mode: Option<String>,
-    #[serde(default)]
+    #[serde(default, alias = "hostKeyFp")]
     pub host_key_fp: Option<String>,
     #[serde(default)]
     pub tags: Option<Vec<String>>,
@@ -979,4 +980,24 @@ fn default_local_server() -> String {
 pub struct ProxyCheckRequest {
     pub host: String,
     pub port: u16,
+}
+
+#[cfg(test)]
+mod tests {
+    use super::CreateServerRequest;
+
+    #[test]
+    fn create_server_request_accepts_camel_case_fields() {
+        // 回归：前端发送 authType/sudoMode/hostKeyFp，曾被 serde 静默忽略，
+        // 导致选择「密码」认证仍按已保存的私钥类型校验。
+        let body: CreateServerRequest = serde_json::from_str(
+            r#"{"name":"n1","kind":"ssh","host":"10.0.0.5","port":22,
+                "username":"root","authType":"password","secret":"P@ssw0rd",
+                "sudoMode":"nopasswd","hostKeyFp":"SHA256:abc"}"#,
+        )
+        .unwrap();
+        assert_eq!(body.auth_type.as_deref(), Some("password"));
+        assert_eq!(body.sudo_mode.as_deref(), Some("nopasswd"));
+        assert_eq!(body.host_key_fp.as_deref(), Some("SHA256:abc"));
+    }
 }

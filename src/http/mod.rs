@@ -190,6 +190,7 @@ pub fn build_router(state: AppState) -> Router {
             axum::routing::patch(routes::update_server).delete(routes::delete_server),
         )
         .route("/api/servers/{id}/test", post(routes::test_server))
+        .route("/api/servers/test-draft", post(routes::test_server_draft))
         // packs
         .route("/api/packs", get(routes::list_packs))
         .route("/api/packs/{code}", get(routes::pack_detail))

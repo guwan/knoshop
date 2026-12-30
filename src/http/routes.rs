@@ -43,6 +43,21 @@ pub(crate) fn require_user(user: &Option<CurrentUser>) -> AppResult<CurrentUser>
         .ok_or_else(|| AppError::unauthorized("authentication required"))
 }
 
+/// 未显式指定认证方式时按凭据形态推断，避免默认把密码当成私钥。
+fn infer_auth_type(kind: &str, secret: &str) -> String {
+    if kind == "local" {
+        return "none".into();
+    }
+    if secret.is_empty() {
+        return "privateKey".into();
+    }
+    let key_like = secret.contains("-----BEGIN")
+        || secret.starts_with("PuTTY-User-Key-File-")
+        || secret.starts_with('/')
+        || secret.starts_with('~');
+    if key_like { "privateKey" } else { "password" }.into()
+}
+
 /// 校验服务器认证方式与凭据内容是否匹配，避免把密码存成私钥导致连接时 PEM 解析失败。
 fn validate_server_auth(auth_type: &str, secret: &str) -> AppResult<()> {
     let key_like = secret.contains("-----BEGIN")
@@ -426,20 +441,10 @@ pub async fn create_server(
         .as_deref()
         .map(crate::core::ssh::sanitize_secret)
         .unwrap_or_default();
-    let auth_type = body.auth_type.clone().unwrap_or_else(|| {
-        if kind == "local" {
-            "none".into()
-        } else if secret.is_empty() {
-            "privateKey".into()
-        } else {
-            // 未提供认证方式时按凭据形态推断，避免默认把密码当成私钥
-            let key_like = secret.contains("-----BEGIN")
-                || secret.starts_with("PuTTY-User-Key-File-")
-                || secret.starts_with('/')
-                || secret.starts_with('~');
-            if key_like { "privateKey" } else { "password" }.into()
-        }
-    });
+    let auth_type = body
+        .auth_type
+        .clone()
+        .unwrap_or_else(|| infer_auth_type(&kind, &secret));
     validate_server_auth(&auth_type, &secret)?;
     let secret_enc = if secret.is_empty() {
         None
@@ -591,6 +596,80 @@ pub async fn test_server(
         fingerprint_json.as_deref(),
     )?;
     Ok(Json(result))
+}
+
+#[derive(Debug, Deserialize)]
+pub struct TestServerDraftRequest {
+    #[serde(default)]
+    pub id: Option<String>,
+    #[serde(default)]
+    pub host: Option<String>,
+    #[serde(default)]
+    pub port: Option<i64>,
+    #[serde(default)]
+    pub username: Option<String>,
+    #[serde(default, alias = "authType")]
+    pub auth_type: Option<String>,
+    #[serde(default)]
+    pub secret: Option<String>,
+    #[serde(default, alias = "sudoMode")]
+    pub sudo_mode: Option<String>,
+    #[serde(default, alias = "hostKeyFp")]
+    pub host_key_fp: Option<String>,
+}
+
+/// 用表单当前值直接测试 SSH 连接，不落库；编辑已有服务器时 secret 留空回退已保存凭据。
+pub async fn test_server_draft(
+    State(state): State<AppState>,
+    Extension(user): Extension<Option<CurrentUser>>,
+    Json(body): Json<TestServerDraftRequest>,
+) -> AppResult<Json<TestServerResult>> {
+    require_user(&user)?;
+    let host = body.host.clone().unwrap_or_default();
+    if host.is_empty() {
+        return Err(AppError::validation("请先填写主机地址"));
+    }
+    let secret = body
+        .secret
+        .as_deref()
+        .map(crate::core::ssh::sanitize_secret)
+        .unwrap_or_default();
+    let existing = body
+        .id
+        .as_deref()
+        .map(|id| state.store.get_server(id))
+        .transpose()?
+        .flatten();
+    let auth_type = match body.auth_type.as_deref() {
+        Some("password" | "privateKey" | "none") => body.auth_type.clone().unwrap(),
+        _ => infer_auth_type("ssh", &secret),
+    };
+    if !secret.is_empty() {
+        validate_server_auth(&auth_type, &secret)?;
+    }
+    let secret_enc = if !secret.is_empty() {
+        Some(state.secret_box.encrypt(&secret)?)
+    } else {
+        existing.and_then(|row| row.secret_enc)
+    };
+    let row = crate::store::ServerRow {
+        id: body.id.clone().unwrap_or_else(|| "draft".into()),
+        name: "draft".into(),
+        kind: "ssh".into(),
+        host,
+        port: body.port.unwrap_or(22),
+        username: body.username.clone().unwrap_or_default(),
+        auth_type,
+        secret_enc,
+        sudo_mode: body.sudo_mode.clone().unwrap_or_else(|| "nopasswd".into()),
+        host_key_fp: body.host_key_fp.clone(),
+        status: "unknown".into(),
+        last_checked_at: None,
+        tags: "[]".into(),
+        fingerprint: None,
+        created_at: crate::store::now_iso(),
+    };
+    Ok(Json(ssh::test_connection(&row, &state.secret_box).await))
 }
 
 // ---------- packs ----------
