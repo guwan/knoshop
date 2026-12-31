@@ -648,6 +648,12 @@ fn nginx_schema_v2() -> crate::contracts::ComponentSchemaV2 {
             help: Some("从外部 nginx 配置文件导入时保留，应用配置后原文件将被备份接管".to_string()),
             ..Default::default()
         },
+        SchemaField {
+            key: "ssl".to_string(),
+            label: "是否启用 SSL（只读标记）".to_string(),
+            field_type: "boolean".to_string(),
+            ..Default::default()
+        },
     ];
     ComponentSchemaV2 {
         schema_version: 2,
@@ -2262,6 +2268,25 @@ mod tests {
         }));
         let mixed_result = validate_config_v2("nginx", &mixed);
         assert!(mixed_result.is_ok(), "{mixed_result:?}");
+
+        // 粘贴解析的真实草稿形态（无 server_name、gzip 进入 extra、location 内自定义头）
+        let pasted = config(serde_json::json!({
+            "workerProcesses": "auto",
+            "importSources": [],
+            "sites": [{
+                "name": "pasted", "domain": "_", "mode": "mixed", "listen": [8000],
+                "root": "/app/poffer-backend-web", "ssl": false, "enabled": true,
+                "clientMaxBodySize": "10m",
+                "extra": "gzip on;\ngzip_min_length 1k;\ngzip_types text/plain application/javascript;",
+                "locations": [
+                    {"path": "/", "type": "static", "tryFiles": "$uri $uri/index.html /index.html", "extra": ""},
+                    {"path": "/api", "type": "proxy", "proxyPass": "http://127.0.0.1:8030",
+                     "extra": "proxy_set_header X-Forward-For $remote_addr;"}
+                ]
+            }]
+        }));
+        let pasted_result = validate_config_v2("nginx", &pasted);
+        assert!(pasted_result.is_ok(), "{pasted_result:?}");
     }
 
     #[test]
