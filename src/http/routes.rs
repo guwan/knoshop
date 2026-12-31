@@ -1303,6 +1303,29 @@ pub async fn probe_repo(
     Ok(Json(result))
 }
 
+pub async fn probe_existing_deployment(
+    State(state): State<AppState>,
+    Extension(user): Extension<Option<CurrentUser>>,
+    Json(body): Json<crate::core::deploy_probe::ProbeExistingRequest>,
+) -> AppResult<Json<crate::core::deploy_probe::ExistingDeployment>> {
+    let actor = require_user(&user)?;
+    let result = crate::core::deploy_probe::probe_existing_deployment(&state, &body).await?;
+    state.store.audit(
+        &actor.username,
+        "probe-existing-deployment",
+        &body.git_repo,
+        Some(
+            &serde_json::json!({
+                "serverId": body.server_id,
+                "codePath": result.code_path,
+                "nginxSite": result.nginx_site,
+            })
+            .to_string(),
+        ),
+    )?;
+    Ok(Json(result))
+}
+
 /// 一键自动配置：SSE 实时进度 + 最终结果/错误。
 pub async fn probe_repo_stream(
     State(state): State<AppState>,

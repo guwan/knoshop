@@ -1,6 +1,7 @@
 pub mod capabilities;
 pub mod components;
 pub mod deploy;
+pub mod deploy_probe;
 pub mod fetcher;
 pub mod job;
 pub mod local_packs;
