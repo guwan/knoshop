@@ -497,6 +497,10 @@ fn nginx_schema_v2() -> crate::contracts::ComponentSchemaV2 {
                     value: "proxy".to_string(),
                     label: "反向代理".to_string(),
                 },
+                ConfigOption {
+                    value: "mixed".to_string(),
+                    label: "静态 + 代理混合".to_string(),
+                },
             ],
             ..Default::default()
         },
@@ -510,6 +514,88 @@ fn nginx_schema_v2() -> crate::contracts::ComponentSchemaV2 {
             }),
             item: Some(Box::new(SchemaField {
                 field_type: "string".to_string(),
+                ..Default::default()
+            })),
+            ..Default::default()
+        },
+        SchemaField {
+            key: "locations".to_string(),
+            label: "路由规则".to_string(),
+            field_type: "list".to_string(),
+            help: Some("同一 server 内混合部署：静态前台 + /api 等代理转发".to_string()),
+            item: Some(Box::new(SchemaField {
+                field_type: "struct".to_string(),
+                fields: vec![
+                    SchemaField {
+                        key: "path".to_string(),
+                        label: "匹配路径".to_string(),
+                        field_type: "string".to_string(),
+                        required: true,
+                        help: Some("如 / 或 /api".to_string()),
+                        ..Default::default()
+                    },
+                    SchemaField {
+                        key: "type".to_string(),
+                        label: "类型".to_string(),
+                        field_type: "select".to_string(),
+                        default: Some(serde_json::json!("proxy")),
+                        options: vec![
+                            ConfigOption {
+                                value: "static".to_string(),
+                                label: "静态资源".to_string(),
+                            },
+                            ConfigOption {
+                                value: "proxy".to_string(),
+                                label: "反向代理".to_string(),
+                            },
+                        ],
+                        ..Default::default()
+                    },
+                    SchemaField {
+                        key: "proxyPass".to_string(),
+                        label: "代理地址".to_string(),
+                        field_type: "string".to_string(),
+                        help: Some("如 http://127.0.0.1:8080，可带后缀路径".to_string()),
+                        ..Default::default()
+                    },
+                    SchemaField {
+                        key: "root".to_string(),
+                        label: "资源目录".to_string(),
+                        field_type: "string".to_string(),
+                        ..Default::default()
+                    },
+                    SchemaField {
+                        key: "alias".to_string(),
+                        label: "别名目录".to_string(),
+                        field_type: "string".to_string(),
+                        ..Default::default()
+                    },
+                    SchemaField {
+                        key: "index".to_string(),
+                        label: "首页".to_string(),
+                        field_type: "string".to_string(),
+                        ..Default::default()
+                    },
+                    SchemaField {
+                        key: "tryFiles".to_string(),
+                        label: "try_files".to_string(),
+                        field_type: "string".to_string(),
+                        help: Some("如 $uri $uri/index.html /index.html".to_string()),
+                        ..Default::default()
+                    },
+                    SchemaField {
+                        key: "headers".to_string(),
+                        label: "自定义 Header".to_string(),
+                        field_type: "keyvalue".to_string(),
+                        ..Default::default()
+                    },
+                    SchemaField {
+                        key: "extra".to_string(),
+                        label: "附加指令".to_string(),
+                        field_type: "textarea".to_string(),
+                        ..Default::default()
+                    },
+                ],
                 ..Default::default()
             })),
             ..Default::default()

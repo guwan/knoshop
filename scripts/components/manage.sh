@@ -820,7 +820,39 @@ for site in sites:
         cert_dir = f"/etc/nginx/ssl/{domain}"
         lines.append(f"    ssl_certificate {cert_dir}/fullchain.pem;")
         lines.append(f"    ssl_certificate_key {cert_dir}/privkey.pem;")
-    if mode == "proxy" and proxy_pass:
+    locations = [loc for loc in (site.get("locations") or []) if isinstance(loc, dict)]
+    if locations:
+        # 同一 server 内混合部署：静态前台 + 多个 location 代理（/api 等）。
+        if site.get("root"):
+            lines.append(f"    root {site['root']};")
+        if site.get("index"):
+            lines.append(f"    index {site['index']};")
+        for loc in locations:
+            lpath = str(loc.get("path") or "/")
+            lines.append(f"    location {lpath} {{")
+            if str(loc.get("type") or "proxy") == "proxy":
+                proxy_target = str(loc.get("proxyPass") or "")
+                if proxy_target:
+                    lines.append(f"        proxy_pass {proxy_target};")
+                lines.append("        proxy_set_header Host $host;")
+                lines.append("        proxy_set_header X-Real-IP $remote_addr;")
+                lines.append("        proxy_set_header X-Forwarded-For $proxy_add_x_forwarded_for;")
+                lines.append("        proxy_set_header X-Forwarded-Proto $scheme;")
+            else:
+                if loc.get("root"):
+                    lines.append(f"        root {loc['root']};")
+                if loc.get("alias"):
+                    lines.append(f"        alias {loc['alias']};")
+                if loc.get("index"):
+                    lines.append(f"        index {loc['index']};")
+                if loc.get("tryFiles"):
+                    lines.append(f"        try_files {loc['tryFiles']};")
+            for header, value in (loc.get("headers") or {}).items():
+                lines.append(f'        add_header {header} "{esc(value)}" always;')
+            for line in str(loc.get("extra") or "").splitlines():
+                lines.append("        " + line)
+            lines.append("    }")
+    elif mode == "proxy" and proxy_pass:
         lines.append("    location / {")
         lines.append(f"        proxy_pass {proxy_pass};")
         lines.append("        proxy_set_header Host $host;")
@@ -863,23 +895,73 @@ nginx_scan() {
 import glob, hashlib, json, os, re, shutil, sys
 available, enabled, confd, binary = sys.argv[1:5]
 
+def match_block(text, open_idx):
+    # 从 '{' 起做花括号配对，返回匹配 '}' 的下标（location/server 可正确嵌套）。
+    depth = 0
+    for i in range(open_idx, len(text)):
+        char = text[i]
+        if char == '{':
+            depth += 1
+        elif char == '}':
+            depth -= 1
+            if depth == 0:
+                return i
+    return len(text) - 1
+
+def parse_locations(block):
+    # 解析 server 内的 location 块：静态资源与 proxy_pass 混合部署（前台 + /api 等）。
+    locs = []
+    for m in re.finditer(r'(?m)^\s*location\s+(.+?)\s*\{', block):
+        open_idx = block.index('{', m.start())
+        body = block[m.end():match_block(block, open_idx)]
+        path = m.group(1).strip()
+        def lfind(pat, default=''):
+            mm = re.search(pat, body)
+            return mm.group(1).strip() if mm else default
+        proxy = lfind(r'\bproxy_pass\s+([^;]+);')
+        loc = {'path': path}
+        if proxy:
+            loc['type'] = 'proxy'
+            loc['proxyPass'] = proxy
+        else:
+            loc['type'] = 'static'
+            for key, pat in (('root', r'\broot\s+([^;]+);'), ('alias', r'\balias\s+([^;]+);'),
+                             ('index', r'\bindex\s+([^;]+);'), ('tryFiles', r'\btry_files\s+([^;]+);')):
+                value = lfind(pat)
+                if value:
+                    loc[key] = value
+        locs.append(loc)
+    return locs
+
 def parse_server_blocks(text):
     out = []
-    for block in re.findall(r'(?ms)^\s*server\s*\{.*?^\s*\}', text):
+    for m in re.finditer(r'(?m)^\s*server\s*\{', text):
+        open_idx = text.index('{', m.start())
+        block = text[m.start():match_block(text, open_idx) + 1]
         def find(pat, default=''):
-            m = re.search(pat, block)
-            return m.group(1).strip() if m else default
+            mm = re.search(pat, block)
+            return mm.group(1).strip() if mm else default
         ports = sorted({int(p) for p in re.findall(
             r'(?m)^\s*listen\s+(?:\[[^\]]*\]:)?(\d+)', block) if 0 < int(p) < 65536})
         names = find(r'\bserver_name\s+([^;]+);')
         proxy = find(r'\bproxy_pass\s+([^;]+);')
+        root = find(r'\broot\s+([^;]+);')
+        locations = parse_locations(block)
+        proxy_locs = [loc for loc in locations if loc.get('type') == 'proxy']
+        if locations and root and proxy_locs:
+            mode = 'mixed'
+        elif proxy or proxy_locs:
+            mode = 'proxy'
+        else:
+            mode = 'static'
         out.append({
             'domain': names,
             'listen': ports or [443 if 'ssl_certificate' in block else 80],
-            'mode': 'proxy' if proxy else 'static',
-            'root': find(r'\broot\s+([^;]+);'),
+            'mode': mode,
+            'root': root,
             'index': find(r'\bindex\s+([^;]+);'),
-            'upstreams': [proxy] if proxy else [],
+            'upstreams': [proxy] if proxy else [loc['proxyPass'] for loc in proxy_locs],
+            'locations': locations,
             'ssl': 'ssl_certificate' in block,
         })
     return out
@@ -928,6 +1010,7 @@ for d, _ in dirs:
             'root': first.get('root', ''),
             'index': first.get('index', ''),
             'upstreams': first.get('upstreams', []),
+            'locations': first.get('locations', []),
             'ssl': first.get('ssl', False),
             'importable': not managed,
         })
@@ -958,14 +1041,55 @@ import hashlib, json, os, re, sys
 path = sys.argv[1]
 base = os.path.basename(path)
 text = open(path, encoding='utf-8', errors='replace').read()
-m = re.search(r'(?ms)^\s*server\s*\{.*?^\s*\}', text)
-block = m.group(0) if m else ''
+def match_block(t, open_idx):
+    depth = 0
+    for i in range(open_idx, len(t)):
+        char = t[i]
+        if char == '{':
+            depth += 1
+        elif char == '}':
+            depth -= 1
+            if depth == 0:
+                return i
+    return len(t) - 1
+
+sm = re.search(r'(?m)^\s*server\s*\{', text)
+block = ''
+if sm:
+    sopen = text.index('{', sm.start())
+    block = text[sm.start():match_block(text, sopen) + 1]
 def find(pat, default=''):
     mm = re.search(pat, block)
     return mm.group(1).strip() if mm else default
 ports = sorted({int(p) for p in re.findall(
     r'(?m)^\s*listen\s+(?:\[[^\]]*\]:)?(\d+)', block) if 0 < int(p) < 65536})
 proxy = find(r'\bproxy_pass\s+([^;]+);')
+locations = []
+for lm in re.finditer(r'(?m)^\s*location\s+(.+?)\s*\{', block):
+    lopen = block.index('{', lm.start())
+    body = block[lm.end():match_block(block, lopen)]
+    lpath, = (lm.group(1).strip(),)
+    def lfind(pat, default=''):
+        mm = re.search(pat, body)
+        return mm.group(1).strip() if mm else default
+    lproxy = lfind(r'\bproxy_pass\s+([^;]+);')
+    loc = {'path': lpath}
+    if lproxy:
+        loc['type'] = 'proxy'
+        loc['proxyPass'] = lproxy
+        if not proxy:
+            proxy = lproxy
+    else:
+        loc['type'] = 'static'
+        for key, pat in (('root', r'\broot\s+([^;]+);'), ('alias', r'\balias\s+([^;]+);'),
+                         ('index', r'\bindex\s+([^;]+);'), ('tryFiles', r'\btry_files\s+([^;]+);')):
+            value = lfind(pat)
+            if value:
+                loc[key] = value
+    locations.append(loc)
+root = find(r'\broot\s+([^;]+);')
+mode = 'mixed' if root and any(loc.get('type') == 'proxy' for loc in locations) \
+    else ('proxy' if proxy else 'static')
 name = base[len('knoshop-'):] if base.startswith('knoshop-') else base
 if name.endswith('.conf'):
     name = name[:-4]
@@ -973,10 +1097,11 @@ site = {
     'name': name,
     'domain': find(r'\bserver_name\s+([^;]+);') or '',
     'listen': ports or [80],
-    'mode': 'proxy' if proxy else 'static',
-    'root': find(r'\broot\s+([^;]+);') or '/var/www/html',
+    'mode': mode,
+    'root': root or '/var/www/html',
     'index': find(r'\bindex\s+([^;]+);') or 'index.html',
     'upstreams': [proxy] if proxy else [],
+    'locations': locations,
     'clientMaxBodySize': find(r'\bclient_max_body_size\s+([^;]+);') or '10m',
     'sslOnly': 'return 301 https://' in text,
     'enabled': True,
