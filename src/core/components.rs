@@ -641,6 +641,13 @@ fn nginx_schema_v2() -> crate::contracts::ComponentSchemaV2 {
             default: Some(serde_json::json!(true)),
             ..Default::default()
         },
+        SchemaField {
+            key: "importSource".to_string(),
+            label: "导入来源文件".to_string(),
+            field_type: "string".to_string(),
+            help: Some("从外部 nginx 配置文件导入时保留，应用配置后原文件将被备份接管".to_string()),
+            ..Default::default()
+        },
     ];
     ComponentSchemaV2 {
         schema_version: 2,
@@ -678,6 +685,19 @@ fn nginx_schema_v2() -> crate::contracts::ComponentSchemaV2 {
                     kind: "unique".to_string(),
                     value: Some(serde_json::Value::String("name".to_string())),
                 }],
+                ..Default::default()
+            },
+            SchemaField {
+                key: "importSources".to_string(),
+                label: "待接管配置文件".to_string(),
+                field_type: "list".to_string(),
+                item: Some(Box::new(SchemaField {
+                    field_type: "string".to_string(),
+                    ..Default::default()
+                })),
+                help: Some(
+                    "导入外部站点时记录原始配置文件路径，应用配置后自动备份并移除".to_string(),
+                ),
                 ..Default::default()
             },
         ],
@@ -889,6 +909,10 @@ fn valid_slug(value: &str) -> bool {
 }
 
 fn valid_domain(value: &str) -> bool {
+    // nginx 默认 catch-all 站点与本机域名
+    if matches!(value, "_" | "*" | "localhost") {
+        return true;
+    }
     let labels: Vec<&str> = value.split('.').collect();
     labels.len() >= 2
         && labels.iter().all(|label| {
@@ -2222,6 +2246,22 @@ mod tests {
         }));
         let err = validate_config_v2("nginx", &bad_upstream).unwrap_err();
         assert!(err.to_string().contains("sites[0].upstreams[0]"), "{err}");
+
+        // 混合站点 + 外部配置导入接管字段
+        let mixed = config(serde_json::json!({
+            "workerProcesses": "auto",
+            "importSources": ["/etc/nginx/conf.d/old.conf"],
+            "sites": [{
+                "name": "repair-show", "domain": "_", "mode": "mixed", "listen": [8010],
+                "root": "/app/repair-show", "importSource": "/etc/nginx/conf.d/old.conf",
+                "locations": [
+                    {"path": "/", "type": "static", "tryFiles": "$uri $uri/index.html /index.html"},
+                    {"path": "/api", "type": "proxy", "proxyPass": "http://127.0.0.1:8080"}
+                ]
+            }]
+        }));
+        let mixed_result = validate_config_v2("nginx", &mixed);
+        assert!(mixed_result.is_ok(), "{mixed_result:?}");
     }
 
     #[test]
