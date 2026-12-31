@@ -440,7 +440,17 @@ pull_code() {
         git -C "$CODE_DIR" remote set-url origin "$KSHOP_DEPLOY_GIT_REPO"
     else
         log "拉取最新代码..."
-        git -C "$CODE_DIR" pull "$auth_url" "$branch"
+        local current_remote
+        current_remote="$(git -C "$CODE_DIR" remote get-url origin 2>/dev/null || true)"
+        if [ -n "$current_remote" ] && [ "$current_remote" != "$KSHOP_DEPLOY_GIT_REPO" ]; then
+            log "接管已有部署目录：origin ${current_remote} → ${KSHOP_DEPLOY_GIT_REPO}"
+            git -C "$CODE_DIR" remote set-url origin "$KSHOP_DEPLOY_GIT_REPO"
+        fi
+        git -C "$CODE_DIR" fetch "$auth_url" "$branch"
+        if ! git -C "$CODE_DIR" pull --ff-only "$auth_url" "$branch" 2>/dev/null; then
+            log "本地分支与远端不一致，切换到远端 ${branch}"
+            git -C "$CODE_DIR" checkout -B "$branch" FETCH_HEAD
+        fi
     fi
     step_ok "pull"
 }
@@ -711,6 +721,42 @@ do_nginx() {
     else
         conf="/etc/nginx/conf.d/${site_name}.conf"
     fi
+
+    # 已有 knoshop 托管站点（例如从手工部署导入接管的 8000 端口、gzip、/api 代理配置）：
+    # 后续自动部署直接沿用，不覆盖，避免丢失原有的定制化 nginx 配置。
+    local existing=""
+    for candidate in /etc/nginx/sites-available/knoshop-* /etc/nginx/conf.d/knoshop-*.conf; do
+        [ -f "$candidate" ] || continue
+        if [ "$candidate" = "$conf" ] \
+            || grep -Fq "root ${APP_HOME}" "$candidate" \
+            || grep -Fq "site=${APP}" "$candidate" \
+            || grep -Fq "knoshop-${APP}" "$candidate" \
+            || { [ "${KSHOP_DEPLOY_APP_PORT:-0}" != "0" ] && grep -Fq "127.0.0.1:${KSHOP_DEPLOY_APP_PORT}" "$candidate"; }; then
+            existing="$candidate"
+            break
+        fi
+    done
+    if [ -n "$existing" ]; then
+        if [ -d /etc/nginx/sites-available ] && [ -d /etc/nginx/sites-enabled ]; then
+            run_root ln -sfn "$existing" "/etc/nginx/sites-enabled/$(basename "$existing")" || true
+        fi
+        log "沿用已有托管站点配置: ${existing}（保留自定义端口/location/代理，不覆盖）"
+        if ! run_root nginx -t; then
+            step_fail "nginx"
+            err "nginx 配置校验失败（nginx -t），请检查 ${existing}"
+            return 1
+        fi
+        if run_root systemctl reload nginx 2>/dev/null || run_root nginx -s reload 2>/dev/null; then
+            log "nginx 已重载"
+            step_ok "nginx"
+            log "✅ nginx 配置完成（沿用已有配置）"
+            return 0
+        fi
+        step_fail "nginx"
+        err "nginx 重载失败，请手动执行: systemctl reload nginx"
+        return 1
+    fi
+
     KSHOP_NGINX_TMP="$(mktemp)"
     local tmp="$KSHOP_NGINX_TMP"
     trap 'rm -f -- "$KSHOP_NGINX_TMP"' RETURN
