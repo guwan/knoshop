@@ -448,11 +448,80 @@ pull_code() {
         fi
         git -C "$CODE_DIR" fetch "$auth_url" "$branch"
         if ! git -C "$CODE_DIR" pull --ff-only "$auth_url" "$branch" 2>/dev/null; then
-            log "本地分支与远端不一致，切换到远端 ${branch}"
-            git -C "$CODE_DIR" checkout -B "$branch" FETCH_HEAD
+            log "本地分支与远端不一致，暂存本地差异并切换到远端 ${branch}"
+            git -C "$CODE_DIR" stash push -u -m "knoshop-pre-deploy-$(date -u +%Y%m%dT%H%M%SZ)" >/dev/null 2>&1 || true
+            git -C "$CODE_DIR" reset --hard FETCH_HEAD
         fi
     fi
     step_ok "pull"
+}
+
+# 用 curl 预取 Gradle 发行包到 wrapper 缓存目录：
+# 腾讯云 EdgeOne 等对 Java HttpURLConnection 会返回反爬 JS 挑战页（被 wrapper
+# 当成 zip 缓存，导致 "zip END header not found"）；curl 可拿到真实 zip。
+# 缓存目录名与 Gradle PathAssembler 一致：<dist 名>/<MD5(url) 的 base36>/<zip>。
+gradle_prefetch_distribution() {
+    command -v curl >/dev/null 2>&1 || return 0
+    command -v python3 >/dev/null 2>&1 || return 0
+    local props="$CODE_DIR/gradle/wrapper/gradle-wrapper.properties"
+    [ -f "$props" ] || return 0
+    local url zip_name dist_name hash root target tmp
+    url="$(grep -E '^distributionUrl=' "$props" | tail -1 | sed 's/^distributionUrl=//; s/\\:/:/g' | tr -d '\r')"
+    [ -n "$url" ] || return 0
+    zip_name="${url##*/}"
+    dist_name="${zip_name%.zip}"
+    hash="$(python3 - "$url" <<'PY'
+import hashlib, sys
+n = int.from_bytes(hashlib.md5(sys.argv[1].encode()).digest(), "big")
+digits = "0123456789abcdefghijklmnopqrstuvwxyz"
+out = ""
+while n:
+    n, r = divmod(n, 36)
+    out = digits[r] + out
+print(out or "0")
+PY
+)" || return 0
+    root="${GRADLE_USER_HOME:-${HOME}/.gradle}/wrapper/dists"
+    target="$root/$dist_name/$hash/$zip_name"
+    if [ -f "$target" ] && python3 -c 'import sys, zipfile; z=zipfile.ZipFile(sys.argv[1]); assert z.testzip() is None' "$target" >/dev/null 2>&1; then
+        return 0
+    fi
+    tmp="$(mktemp)"
+    log "预取 Gradle 发行包: ${url}"
+    if curl -fsSL --retry 3 --max-time 600 "$url" -o "$tmp" \
+        && python3 -c 'import sys, zipfile; z=zipfile.ZipFile(sys.argv[1]); assert z.testzip() is None' "$tmp" >/dev/null 2>&1; then
+        mkdir -p "$(dirname "$target")"
+        rm -f "$target" "$target.part" "$target.lck"
+        mv -f "$tmp" "$target"
+        log "Gradle 发行包已就绪: ${target}"
+    else
+        rm -f "$tmp"
+        log "预取失败，交由 Gradle Wrapper 自行下载"
+    fi
+}
+
+# 清理损坏的 Gradle wrapper 发行包：镜像偶发返回的 HTML/截断响应会被 wrapper
+# 缓存成 .zip，后续每次都报 "zip END header not found" 且不会自动重下。
+gradle_clean_corrupt_cache() {
+    local root="${GRADLE_USER_HOME:-${HOME}/.gradle}/wrapper/dists"
+    [ -d "$root" ] || return 0
+    local zip size bad
+    while IFS= read -r zip; do
+        [ -n "$zip" ] || continue
+        size="$(wc -c < "$zip" 2>/dev/null || echo 0)"
+        bad=0
+        if [ "$size" -lt 1048576 ]; then
+            bad=1
+        elif command -v python3 >/dev/null 2>&1; then
+            python3 -c 'import sys, zipfile; z = zipfile.ZipFile(sys.argv[1]); assert z.testzip() is None' "$zip" >/dev/null 2>&1 || bad=1
+        elif command -v unzip >/dev/null 2>&1; then
+            unzip -tq "$zip" >/dev/null 2>&1 || bad=1
+        fi
+        if [ "$bad" -eq 1 ]; then
+            log "清理损坏的 Gradle 发行包缓存: ${zip} (${size} bytes)"
+            rm -f "$zip" "$zip.part" "$zip.lck"
+        fi
+    done < <(find "$root" -mindepth 2 -maxdepth 2 -type f -name '*.zip' 2>/dev/null)
 }
 
 build_backend_jar() {
@@ -467,8 +536,23 @@ build_backend_jar() {
     if [ -f "./gradlew" ]; then
         step_begin "build" "Gradle Wrapper 编译"
         [ ! -x ./gradlew ] && chmod +x ./gradlew
+        gradle_prefetch_distribution
+        gradle_clean_corrupt_cache
+        local build_log
+        build_log="$(mktemp)"
         # shellcheck disable=SC2086
-        ./gradlew clean build --no-daemon -x test $gradle_init
+        if ! ./gradlew clean build --no-daemon -x test $gradle_init 2>&1 | tee "$build_log"; then
+            if grep -qE 'ZipException|zip END header not found|Could not unzip' "$build_log"; then
+                log "Gradle 发行包下载损坏，清理缓存后重试一次..."
+                gradle_clean_corrupt_cache
+                # shellcheck disable=SC2086
+                ./gradlew clean build --no-daemon -x test $gradle_init
+            else
+                rm -f "$build_log"
+                return 1
+            fi
+        fi
+        rm -f "$build_log"
         jar_name="$(ls build/libs/*.jar 2>/dev/null | grep -v plain | head -1 || true)"
     elif [ -f "./mvnw" ]; then
         step_begin "build" "Maven Wrapper 编译"
