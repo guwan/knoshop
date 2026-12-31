@@ -53,9 +53,10 @@ impl Ctx {
                 "unknown deploy action: {action}"
             )));
         }
-        if app.project_type == "frontend" && action != "deploy" {
+        // frontend 无守护进程，仅支持 deploy 与 nginx（配置/沿用静态站点）动作
+        if app.project_type == "frontend" && !matches!(action, "deploy" | "nginx") {
             return Err(AppError::validation(
-                "frontend project only supports the deploy action",
+                "frontend project only supports the deploy and nginx actions",
             ));
         }
         server_row_for(self.store.as_ref(), &app.server_id)?;
