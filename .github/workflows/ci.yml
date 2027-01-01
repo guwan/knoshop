@@ -18,14 +18,20 @@ jobs:
         with:
           components: clippy, rustfmt
       - uses: Swatinem/rust-cache@v2
-      - run: cargo fmt --check
-      - run: cargo clippy
+      - name: Install musl cross toolchain
+        run: sudo apt-get update && sudo apt-get install -y musl-tools
+      - run: cargo fmt --all --check
+      - run: cargo clippy --workspace
       - run: cargo build --release
-      - run: cargo test
+      - run: cargo test --workspace
+      - name: Build static knoshop-agent (musl x86_64 + aarch64)
+        run: bash scripts/build-agent.sh
       - name: Capability library consistency and shell syntax
         run: |
           sh scripts/lib/sync.sh --check
           bash -n scripts/bootstrap/install.sh
+          sh -n scripts/bootstrap/agent.sh
+          bash -n scripts/build-agent.sh
           bash -n scripts/packs/standard/install.sh
           sh -n scripts/components/manage.sh
           sh -n scripts/lib/capabilities.sh

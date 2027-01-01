@@ -95,10 +95,53 @@ pub struct StateEvent {
 }
 
 #[derive(Debug, Clone, Serialize, Deserialize)]
+pub struct ProgressEvent {
+    pub percent: u8,
+    #[serde(skip_serializing_if = "Option::is_none")]
+    pub current: Option<u64>,
+    #[serde(skip_serializing_if = "Option::is_none")]
+    pub total: Option<u64>,
+    pub label: String,
+}
+
+#[derive(Debug, Clone, Serialize, Deserialize)]
+pub struct InstallEvent {
+    pub package: String,
+    pub manager: String,
+    #[serde(skip_serializing_if = "Option::is_none")]
+    pub version: Option<String>,
+    pub status: String,
+    #[serde(skip_serializing_if = "Option::is_none")]
+    pub detail: Option<String>,
+}
+
+#[derive(Debug, Clone, Serialize, Deserialize)]
+pub struct ConfigureEvent {
+    pub component: String,
+    pub target: String,
+    pub path: String,
+    pub status: String,
+    #[serde(skip_serializing_if = "Option::is_none")]
+    pub checksum: Option<String>,
+    #[serde(skip_serializing_if = "Option::is_none")]
+    pub detail: Option<String>,
+}
+
+#[derive(Debug, Clone, Serialize, Deserialize)]
+pub struct AgentErrorEvent {
+    pub code: String,
+    pub message: String,
+}
+
+#[derive(Debug, Clone, Serialize, Deserialize)]
 #[serde(tag = "type", content = "data", rename_all = "lowercase")]
 pub enum JobEvent {
     Log(LogEvent),
     State(StateEvent),
+    Progress(ProgressEvent),
+    Install(InstallEvent),
+    Configure(ConfigureEvent),
+    Error(AgentErrorEvent),
 }
 
 #[derive(Debug, Clone, Serialize, Deserialize)]

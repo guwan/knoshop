@@ -1,5 +1,6 @@
 //! 输出协议解析与本地 bash 执行（手册 §10.2 / §10.3）。
 
+use crate::agent::protocol::{AgentEvent, EVENT_PREFIX};
 use std::path::Path;
 use tokio::io::{AsyncBufReadExt, BufReader};
 
@@ -24,6 +25,58 @@ pub trait RunSink: Send + Sync {
     fn result_json(&self, _job_id: &str, _json: &str) {}
     /// `::knoshop:rollback:<record>` 原子回滚日志记录；默认忽略。
     fn rollback_record(&self, _job_id: &str, _record: &str) {}
+    /// 统一进度事件（percent 0..=100），默认忽略；旧脚本不发射。
+    fn progress(
+        &self,
+        _job_id: &str,
+        _percent: u8,
+        _current: Option<u64>,
+        _total: Option<u64>,
+        _label: &str,
+    ) {
+    }
+    /// 统一安装事件，默认降级为日志。
+    fn install(
+        &self,
+        job_id: &str,
+        package: &str,
+        manager: &str,
+        version: Option<&str>,
+        status: &str,
+        detail: Option<&str>,
+    ) {
+        let message = format!(
+            "install {package} ({manager}{}): {status}{}",
+            version.map(|v| format!(" {v}")).unwrap_or_default(),
+            detail.map(|d| format!(" - {d}")).unwrap_or_default()
+        );
+        self.log_line(job_id, "stdout", &message, Some("info"));
+    }
+    /// 统一配置事件，默认降级为日志。
+    fn configure(
+        &self,
+        job_id: &str,
+        component: &str,
+        target: &str,
+        path: &str,
+        status: &str,
+        detail: Option<&str>,
+    ) {
+        let message = format!(
+            "configure {component}/{target} ({path}): {status}{}",
+            detail.map(|d| format!(" - {d}")).unwrap_or_default()
+        );
+        self.log_line(job_id, "stdout", &message, Some("info"));
+    }
+    /// 结构化错误事件，默认降级为 error 日志。
+    fn structured_error(&self, job_id: &str, code: &str, message: &str) {
+        self.log_line(
+            job_id,
+            "stderr",
+            &format!("[{code}] {message}"),
+            Some("error"),
+        );
+    }
 }
 
 /// 每服务器 Shell 白名单；fish 与 POSIX 作业脚本不兼容，回退 sh 并由调用方告警。
@@ -41,6 +94,10 @@ pub fn handle_line(job_id: &str, raw: &str, stream: &str, sink: &dyn RunSink) {
     let line = strip_ansi(raw);
     let line = line.trim_end();
     if line.is_empty() {
+        return;
+    }
+    if line.starts_with(EVENT_PREFIX) {
+        dispatch_event(job_id, line, stream, sink);
         return;
     }
     if let Some(rest) = line.strip_prefix("::knoshop:step:begin:") {
@@ -71,6 +128,74 @@ pub fn handle_line(job_id: &str, raw: &str, stream: &str, sink: &dyn RunSink) {
         return;
     }
     sink.log_line(job_id, stream, line, None);
+}
+
+/// 把 Agent 统一事件映射到 RunSink，保证同步/异步日志、进度、安装、配置一致展示。
+fn dispatch_event(job_id: &str, line: &str, stream: &str, sink: &dyn RunSink) {
+    let Some(event) = AgentEvent::parse_line(line) else {
+        sink.log_line(job_id, stream, line, Some("warn"));
+        return;
+    };
+    match event {
+        AgentEvent::Log {
+            level,
+            stream: event_stream,
+            message,
+        } => sink.log_line(
+            job_id,
+            if event_stream.is_empty() {
+                stream
+            } else {
+                &event_stream
+            },
+            &message,
+            Some(&level),
+        ),
+        AgentEvent::StepBegin { key, label } => sink.step_begin(job_id, &key, &label),
+        AgentEvent::StepEnd { key, status } => sink.step_end(job_id, &key, &status),
+        AgentEvent::Progress {
+            percent,
+            current,
+            total,
+            label,
+        } => sink.progress(job_id, percent, current, total, &label),
+        AgentEvent::Install {
+            package,
+            manager,
+            version,
+            status,
+            detail,
+        } => sink.install(
+            job_id,
+            &package,
+            &manager,
+            version.as_deref(),
+            &status,
+            detail.as_deref(),
+        ),
+        AgentEvent::Configure {
+            component,
+            target,
+            path,
+            status,
+            checksum: _,
+            detail,
+        } => sink.configure(
+            job_id,
+            &component,
+            &target,
+            &path,
+            &status,
+            detail.as_deref(),
+        ),
+        AgentEvent::Result { data } => {
+            if let Ok(json) = serde_json::to_string(&data) {
+                sink.result_json(job_id, &json);
+            }
+        }
+        AgentEvent::Error { code, message, .. } => sink.structured_error(job_id, &code, &message),
+        AgentEvent::Rollback { record } => sink.rollback_record(job_id, &record),
+    }
 }
 
 fn split_once_colon(rest: &str) -> (&str, &str) {
@@ -276,6 +401,42 @@ mod tests {
         let collector = sink.lock().unwrap();
         assert_eq!(collector.results, vec!["{\"installed\":true}"]);
         assert!(collector.logs.is_empty());
+    }
+
+    #[test]
+    fn parses_unified_agent_events() {
+        let sink: Mutex<Collector> = Mutex::new(Collector::default());
+        handle_line(
+            "j",
+            &AgentEvent::info("agent hello").to_line(),
+            "stdout",
+            &sink,
+        );
+        handle_line(
+            "j",
+            &AgentEvent::Progress {
+                percent: 65,
+                current: Some(13),
+                total: Some(20),
+                label: "扫描站点".into(),
+            }
+            .to_line(),
+            "stdout",
+            &sink,
+        );
+        handle_line(
+            "j",
+            &AgentEvent::Result {
+                data: serde_json::json!({"installed": true}),
+            }
+            .to_line(),
+            "stdout",
+            &sink,
+        );
+        let collector = sink.lock().unwrap();
+        assert_eq!(collector.logs.len(), 1);
+        assert_eq!(collector.logs[0].1, "stdout:agent hello");
+        assert_eq!(collector.results, vec!["{\"installed\":true}"]);
     }
 
     #[test]

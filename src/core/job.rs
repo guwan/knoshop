@@ -1,7 +1,8 @@
 //! 作业状态机与执行编排：queued → running → succeeded | failed | cancelled（不可回退）。
 
 use crate::contracts::{
-    CreateJobRequest, JobEvent, JobInfo, JobStatus, LogEvent, OsFingerprint, StateEvent,
+    AgentErrorEvent, ConfigureEvent, CreateJobRequest, InstallEvent, JobEvent, JobInfo, JobStatus,
+    LogEvent, OsFingerprint, ProgressEvent, StateEvent,
 };
 use crate::core::capabilities;
 use crate::core::fetcher;
@@ -776,6 +777,80 @@ impl RunSink for CtxSink {
     }
     fn rollback_record(&self, job_id: &str, record: &str) {
         self.0.append_rollback_record(job_id, record);
+    }
+    fn progress(
+        &self,
+        job_id: &str,
+        percent: u8,
+        current: Option<u64>,
+        total: Option<u64>,
+        label: &str,
+    ) {
+        self.0.emit(
+            job_id,
+            JobEvent::Progress(ProgressEvent {
+                percent,
+                current,
+                total,
+                label: label.to_string(),
+            }),
+        );
+    }
+    fn install(
+        &self,
+        job_id: &str,
+        package: &str,
+        manager: &str,
+        version: Option<&str>,
+        status: &str,
+        detail: Option<&str>,
+    ) {
+        self.0.emit(
+            job_id,
+            JobEvent::Install(InstallEvent {
+                package: package.to_string(),
+                manager: manager.to_string(),
+                version: version.map(str::to_string),
+                status: status.to_string(),
+                detail: detail.map(str::to_string),
+            }),
+        );
+    }
+    fn configure(
+        &self,
+        job_id: &str,
+        component: &str,
+        target: &str,
+        path: &str,
+        status: &str,
+        detail: Option<&str>,
+    ) {
+        self.0.emit(
+            job_id,
+            JobEvent::Configure(ConfigureEvent {
+                component: component.to_string(),
+                target: target.to_string(),
+                path: path.to_string(),
+                status: status.to_string(),
+                checksum: None,
+                detail: detail.map(str::to_string),
+            }),
+        );
+    }
+    fn structured_error(&self, job_id: &str, code: &str, message: &str) {
+        self.0.emit(
+            job_id,
+            JobEvent::Error(AgentErrorEvent {
+                code: code.to_string(),
+                message: message.to_string(),
+            }),
+        );
+        self.0.append_log(
+            job_id,
+            "stderr",
+            &format!("[{code}] {message}"),
+            Some("error"),
+        );
     }
 }
 

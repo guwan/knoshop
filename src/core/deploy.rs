@@ -284,6 +284,26 @@ impl Ctx {
         let sink: Arc<dyn RunSink> = Arc::new(CtxSink(self.clone()));
 
         let server = server_row_for(self.store.as_ref(), &app.server_id);
+        // 首次连接下发并保持 knoshop-agent 版本同步；app.sh 通过它执行 Gradle 预取与校验。
+        if let Ok(server) = &server {
+            if server.kind != "local" {
+                if let Err(error) = crate::core::agent::ensure_agent(
+                    server,
+                    &self.secret_box,
+                    sink.as_ref(),
+                    job_id,
+                )
+                .await
+                {
+                    sink.log_line(
+                        job_id,
+                        "stderr",
+                        &format!("knoshop-agent 下发失败（将使用兼容路径）: {error}"),
+                        Some("warn"),
+                    );
+                }
+            }
+        }
         let result = match server {
             Ok(server) if server.kind == "local" => {
                 run_local(&dir.join("app.sh"), &env, job_id, sink, cancel).await

@@ -8,6 +8,7 @@ use crate::contracts::{
     ComponentAction, ComponentCategory, ComponentConfigField, ComponentState, ComponentUpdateCheck,
     ConfigOption, JobEvent, JobInfo, JobStatus, ManagedComponent, ServerOverview, StateEvent,
 };
+use crate::core::agent::{run_agent_local, run_agent_remote};
 use crate::core::deploy::server_row_for;
 use crate::core::fetcher;
 use crate::core::job::{local_fingerprint, CtxSink};
@@ -21,6 +22,60 @@ use std::sync::Arc;
 
 pub(crate) const COMPONENT_SCRIPT: &str = include_str!("../../scripts/components/manage.sh");
 pub const COMPONENT_PACK_PREFIX: &str = "component:";
+
+/// 组件配置与 nginx 动作全部交由 knoshop-agent 执行（纯 Rust，无 Python heredoc）。
+fn component_agent_args(
+    key: &str,
+    action: ComponentAction,
+    params: &HashMap<String, String>,
+) -> Option<Vec<String>> {
+    if key == "nginx" {
+        let args = match action {
+            ComponentAction::Probe => vec!["nginx".into(), "probe".into()],
+            ComponentAction::Render => vec!["nginx".into(), "render".into()],
+            ComponentAction::Configure => vec!["nginx".into(), "configure".into()],
+            ComponentAction::Rollback => vec!["nginx".into(), "rollback".into()],
+            ComponentAction::ImportSite => vec![
+                "nginx".into(),
+                "import".into(),
+                params.get("KSHOP_PARAM_FILE")?.clone(),
+            ],
+            ComponentAction::EnableSite => vec![
+                "nginx".into(),
+                "enable-site".into(),
+                params.get("KSHOP_PARAM_SITE")?.clone(),
+            ],
+            ComponentAction::DisableSite => vec![
+                "nginx".into(),
+                "disable-site".into(),
+                params.get("KSHOP_PARAM_SITE")?.clone(),
+            ],
+            ComponentAction::DeleteSite => vec![
+                "nginx".into(),
+                "delete-site".into(),
+                params.get("KSHOP_PARAM_SITE")?.clone(),
+            ],
+            _ => return None,
+        };
+        return Some(args);
+    }
+    match action {
+        ComponentAction::Render | ComponentAction::Configure | ComponentAction::Rollback => {
+            let verb = match action {
+                ComponentAction::Render => "render",
+                ComponentAction::Configure => "configure",
+                _ => "rollback",
+            };
+            Some(vec![
+                "config".into(),
+                verb.into(),
+                "--key".into(),
+                key.into(),
+            ])
+        }
+        _ => None,
+    }
+}
 
 struct ComponentDef {
     key: &'static str,
@@ -1689,6 +1744,7 @@ impl Ctx {
         for (name, value) in params {
             extra_env.insert(format!("KSHOP_PARAM_{}", name.to_ascii_uppercase()), value);
         }
+        let agent_args = component_agent_args(key, action, &extra_env);
         let env = RunEnv {
             job_id: job_id.to_string(),
             pack_code: format!("{COMPONENT_PACK_PREFIX}{key}"),
@@ -1701,11 +1757,35 @@ impl Ctx {
         };
         let sink: Arc<dyn RunSink> = Arc::new(CtxSink(self.clone()));
         let server = server_row_for(self.store.as_ref(), server_id);
-        let result = match server {
-            Ok(server) if server.kind == "local" => {
+        let result = match (agent_args, server) {
+            (Some(args), Ok(server)) if server.kind == "local" => {
+                run_agent_local(
+                    &args,
+                    Some(&env.plan_path),
+                    &env.extra_env,
+                    sink,
+                    job_id,
+                    cancel,
+                )
+                .await
+            }
+            (Some(args), Ok(server)) => {
+                run_agent_remote(
+                    &server,
+                    &self.secret_box,
+                    &args,
+                    Some(params_json),
+                    &env.extra_env,
+                    sink,
+                    job_id,
+                    cancel,
+                )
+                .await
+            }
+            (None, Ok(server)) if server.kind == "local" => {
                 run_local(&dir.join("component.sh"), &env, job_id, sink, cancel).await
             }
-            Ok(server) => {
+            (None, Ok(server)) => {
                 ssh::run_remote(
                     &server,
                     &self.secret_box,
@@ -1719,7 +1799,7 @@ impl Ctx {
                 )
                 .await
             }
-            Err(error) => Err(error),
+            (_, Err(error)) => Err(error),
         };
         self.per_server.lock().unwrap().remove(server_id);
         if self.is_cancelled(job_id) {

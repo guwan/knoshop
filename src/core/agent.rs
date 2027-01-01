@@ -1,0 +1,381 @@
+//! 控制端 Agent 分发与执行：版本探测、SFTP 下发、sha256 校验、原子升级。
+//!
+//! 同步探测与异步作业统一通过 `AgentEvent` 输出；目标机只需一个静态二进制，
+//! 不再需要 Python heredoc 或厚 shell 脚本。
+
+use crate::agent::protocol::{AgentVersionInfo, AGENT_VERSION, PROTOCOL_VERSION};
+use crate::core::runner::{handle_line, RunSink};
+use crate::core::ssh;
+use crate::error::{AppError, AppResult};
+use crate::security::SecretBox;
+use crate::store::ServerRow;
+use sha2::{Digest, Sha256};
+use std::collections::HashMap;
+use std::path::{Path, PathBuf};
+use std::sync::Arc;
+use tokio::sync::Notify;
+
+pub const AGENT_BIN_NAME: &str = "knoshop-agent";
+pub const REMOTE_AGENT_PATH: &str = "/usr/local/bin/knoshop-agent";
+
+pub fn sha256_hex(data: &[u8]) -> String {
+    let mut hasher = Sha256::new();
+    hasher.update(data);
+    hex::encode(hasher.finalize())
+}
+
+/// 解析本地 agent 二进制路径（优先环境变量，其次可执行文件同目录，再次 dist/agent）。
+pub fn local_agent_binary(arch: Option<&str>) -> Option<PathBuf> {
+    if let Ok(path) = std::env::var("KNOSHOP_AGENT_BIN") {
+        let path = PathBuf::from(path);
+        if path.is_file() {
+            return Some(path);
+        }
+    }
+    let bin_name = format!("{AGENT_BIN_NAME}{}", std::env::consts::EXE_SUFFIX);
+    if let Ok(exe) = std::env::current_exe() {
+        let sibling = exe.parent().map(|dir| dir.join(&bin_name));
+        if sibling.as_ref().is_some_and(|p| p.is_file()) {
+            return sibling;
+        }
+    }
+    let arch = arch.unwrap_or(std::env::consts::ARCH);
+    for root in [Path::new("dist/agent"), Path::new("agent")] {
+        for suffix in ["musl", "gnu", ""] {
+            let name = if suffix.is_empty() {
+                bin_name.clone()
+            } else {
+                format!(
+                    "{AGENT_BIN_NAME}-{arch}-unknown-linux-{suffix}{}",
+                    std::env::consts::EXE_SUFFIX
+                )
+            };
+            let candidate = root.join(name);
+            if candidate.is_file() {
+                return Some(candidate);
+            }
+        }
+    }
+    None
+}
+
+fn sh_quote(value: &str) -> String {
+    format!("'{}'", value.replace('\'', "'\\''"))
+}
+
+/// 查询目标机 agent 版本（同步命令，统一 JSON 输出）。
+pub async fn remote_agent_version(
+    server: &ServerRow,
+    secret_box: &SecretBox,
+) -> Option<AgentVersionInfo> {
+    let (stdout, _, code) = ssh::exec_command(
+        server,
+        secret_box,
+        "knoshop-agent version --json 2>/dev/null || /usr/local/bin/knoshop-agent version --json 2>/dev/null || true",
+    )
+    .await
+    .ok()?;
+    if code != 0 {
+        return None;
+    }
+    stdout
+        .lines()
+        .rev()
+        .find(|line| line.trim_start().starts_with('{'))
+        .and_then(|line| serde_json::from_str::<AgentVersionInfo>(line).ok())
+}
+
+pub struct RemoteAgent {
+    pub path: String,
+}
+
+/// 确保目标机已安装匹配版本的 agent；首次连接下发、版本不一致自动升级。
+pub async fn ensure_agent(
+    server: &ServerRow,
+    secret_box: &SecretBox,
+    sink: &dyn RunSink,
+    job_id: &str,
+) -> AppResult<RemoteAgent> {
+    let existing = remote_agent_version(server, secret_box).await;
+    if let Some(info) = &existing {
+        if info.version == AGENT_VERSION && info.protocol == PROTOCOL_VERSION {
+            sink.install(
+                job_id,
+                AGENT_BIN_NAME,
+                "distribution",
+                Some(info.version.as_str()),
+                "up-to-date",
+                Some("目标机 agent 版本一致"),
+            );
+            let path = ssh::exec_command(
+                server,
+                secret_box,
+                "command -v knoshop-agent || echo /usr/local/bin/knoshop-agent",
+            )
+            .await
+            .map(|(out, _, _)| {
+                out.lines()
+                    .next()
+                    .unwrap_or(REMOTE_AGENT_PATH)
+                    .trim()
+                    .to_string()
+            })
+            .unwrap_or_else(|_| REMOTE_AGENT_PATH.to_string());
+            return Ok(RemoteAgent { path });
+        }
+    }
+
+    let arch = existing.as_ref().map(|i| i.arch.as_str());
+    let local_path = local_agent_binary(arch).ok_or_else(|| {
+        AppError::internal(format!(
+            "knoshop-agent binary not found; build it with scripts/build-agent.sh or set KNOSHOP_AGENT_BIN"
+        ))
+    })?;
+    let bytes = tokio::fs::read(&local_path)
+        .await
+        .map_err(|e| AppError::internal(format!("read local agent failed: {e}")))?;
+    let checksum = sha256_hex(&bytes);
+    sink.install(
+        job_id,
+        AGENT_BIN_NAME,
+        "sftp",
+        Some(AGENT_VERSION),
+        "uploading",
+        Some(&format!("sha256={checksum}")),
+    );
+
+    let staged = format!(
+        "/tmp/knoshop-agent-{}-{}",
+        checksum[..12].to_string(),
+        std::process::id()
+    );
+    ssh::upload_file(server, secret_box, &staged, &bytes).await?;
+    let verify = format!("sha256sum {}", sh_quote(&staged));
+    let (out, _, code) = ssh::exec_command(server, secret_box, &verify).await?;
+    if code != 0 || !out.starts_with(&checksum) {
+        return Err(AppError::internal("agent upload checksum mismatch"));
+    }
+
+    // 优先安装到 /usr/local/bin；无提权条件时回退 ~/.local/bin，保证非 root 也能自动升级。
+    let install_cmd = format!(
+        "set -e\nif [ \"$(id -u)\" -eq 0 ] || sudo -n true 2>/dev/null; then \
+           target={bin}; esc=''; \
+         else \
+           target=\"$HOME/.local/bin/{bin}\"; esc='1'; \
+         fi\n\
+         if [ -n \"$esc\" ]; then \
+           mkdir -p \"$(dirname \"$target\")\"; \
+           if [ \"$target\" -nt {staged} ] && [ -x \"$target\" ]; then :; else cp {staged} \"$target.tmp\" && chmod 0755 \"$target.tmp\" && mv -f \"$target.tmp\" \"$target\"; fi; \
+         else \
+           if [ -x {bin} ] && [ \"$(sha256sum {bin} | cut -d' ' -f1)\" = {checksum} ]; then :; else \
+             install -m 0755 {staged} \"$target.tmp\" && mv -f \"$target.tmp\" {bin}; \
+           fi; \
+         fi\n\
+         printf 'AGENT_PATH=%s\\n' \"$target\"",
+        bin = sh_quote(REMOTE_AGENT_PATH),
+        staged = sh_quote(&staged),
+        checksum = sh_quote(&checksum),
+    );
+    let (out, err, code) = ssh::exec_command(server, secret_box, &install_cmd).await?;
+    let _ = ssh::exec_command(server, secret_box, &format!("rm -f {}", sh_quote(&staged))).await;
+    if code != 0 {
+        return Err(AppError::internal(format!(
+            "install knoshop-agent failed: {}",
+            err.trim()
+        )));
+    }
+    let path = out
+        .lines()
+        .find_map(|line| line.strip_prefix("AGENT_PATH="))
+        .unwrap_or(REMOTE_AGENT_PATH)
+        .trim()
+        .to_string();
+    sink.install(
+        job_id,
+        AGENT_BIN_NAME,
+        "sftp",
+        Some(AGENT_VERSION),
+        if existing.is_some() {
+            "upgraded"
+        } else {
+            "installed"
+        },
+        Some(&path),
+    );
+    Ok(RemoteAgent { path })
+}
+
+fn env_exports(extra_env: &HashMap<String, String>) -> String {
+    let mut out = String::new();
+    for (key, value) in extra_env {
+        out.push_str(&format!("export {}={}\n", key, sh_quote(value)));
+    }
+    out
+}
+
+/// 执行远程 agent 子命令；plan_json 上传到作业临时目录，统一事件经 handle_line 投递。
+pub async fn run_agent_remote(
+    server: &ServerRow,
+    secret_box: &SecretBox,
+    args: &[String],
+    plan_json: Option<&str>,
+    extra_env: &HashMap<String, String>,
+    sink: Arc<dyn RunSink>,
+    job_id: &str,
+    cancel: Arc<Notify>,
+) -> AppResult<i64> {
+    let agent = ensure_agent(server, secret_box, sink.as_ref(), job_id).await?;
+    let remote_dir = format!("/tmp/knoshop-{job_id}");
+    ssh::upload_file(server, secret_box, &format!("{remote_dir}/.keep"), b"").await?;
+    let mut command = format!("cd {}\n{}", sh_quote(&remote_dir), env_exports(extra_env));
+    if let Some(plan) = plan_json {
+        let plan_path = format!("{remote_dir}/plan.json");
+        ssh::upload_file(server, secret_box, &plan_path, plan.as_bytes()).await?;
+        command.push_str(&format!(
+            "export KSHOP_PLAN_FILE={}\n",
+            sh_quote(&plan_path)
+        ));
+    }
+    let args_str = args
+        .iter()
+        .map(|a| sh_quote(a))
+        .collect::<Vec<_>>()
+        .join(" ");
+    let sudo = if server.sudo_mode == "password" {
+        "sudo -S -H"
+    } else {
+        "sudo -n -H"
+    };
+    command.push_str(&format!(
+        "if [ \"$(id -u)\" -eq 0 ]; then exec {} {}; else exec {} {} {}; fi",
+        sh_quote(&agent.path),
+        args_str,
+        sudo,
+        sh_quote(&agent.path),
+        args_str
+    ));
+
+    let secret = ssh::load_secret(server, secret_box)?;
+    let (handle, _fp) = ssh::connect(server, secret.as_deref()).await?;
+    let mut channel = handle
+        .channel_open_session()
+        .await
+        .map_err(|e| AppError::internal(format!("channel open failed: {e}")))?;
+    channel
+        .exec(false, command)
+        .await
+        .map_err(|e| AppError::internal(format!("exec agent failed: {e}")))?;
+
+    let mut code = 1i64;
+    loop {
+        let message = tokio::select! {
+            _ = cancel.notified() => {
+                let _ = handle.disconnect(russh::Disconnect::ByApplication, "cancelled", "english");
+                return Ok(-1);
+            }
+            message = channel.wait() => message,
+        };
+        match message {
+            Some(russh::ChannelMsg::Data { ref data }) => {
+                for line in String::from_utf8_lossy(data).lines() {
+                    handle_line(job_id, line, "stdout", sink.as_ref());
+                }
+            }
+            Some(russh::ChannelMsg::ExtendedData { ref data, .. }) => {
+                for line in String::from_utf8_lossy(data).lines() {
+                    handle_line(job_id, line, "stderr", sink.as_ref());
+                }
+            }
+            Some(russh::ChannelMsg::ExitStatus { exit_status }) => code = exit_status as i64,
+            Some(russh::ChannelMsg::Close) | None => break,
+            _ => {}
+        }
+    }
+    let _ = handle
+        .disconnect(russh::Disconnect::ByApplication, "done", "english")
+        .await;
+    Ok(code)
+}
+
+/// 本地执行 agent 子命令（控制端管理本机时使用同一套协议）。
+pub async fn run_agent_local(
+    args: &[String],
+    plan_path: Option<&str>,
+    extra_env: &HashMap<String, String>,
+    sink: Arc<dyn RunSink>,
+    job_id: &str,
+    cancel: Arc<Notify>,
+) -> AppResult<i64> {
+    let binary = local_agent_binary(None)
+        .ok_or_else(|| AppError::internal("knoshop-agent binary not found locally"))?;
+    let mut command = tokio::process::Command::new(binary);
+    command.args(args);
+    if let Some(plan) = plan_path {
+        command.env("KSHOP_PLAN_FILE", plan);
+    }
+    for (key, value) in extra_env {
+        command.env(key, value);
+    }
+    command
+        .stdin(std::process::Stdio::null())
+        .stdout(std::process::Stdio::piped())
+        .stderr(std::process::Stdio::piped())
+        .kill_on_drop(true);
+    let mut child = command
+        .spawn()
+        .map_err(|e| AppError::internal(format!("spawn knoshop-agent failed: {e}")))?;
+    let stdout = child.stdout.take().expect("stdout piped");
+    let stderr = child.stderr.take().expect("stderr piped");
+    let out_sink = sink.clone();
+    let out_job = job_id.to_string();
+    let out_task = tokio::spawn(async move {
+        use tokio::io::{AsyncBufReadExt, BufReader};
+        let mut lines = BufReader::new(stdout).lines();
+        while let Ok(Some(line)) = lines.next_line().await {
+            handle_line(&out_job, &line, "stdout", out_sink.as_ref());
+        }
+    });
+    let err_sink = sink.clone();
+    let err_job = job_id.to_string();
+    let err_task = tokio::spawn(async move {
+        use tokio::io::{AsyncBufReadExt, BufReader};
+        let mut lines = BufReader::new(stderr).lines();
+        while let Ok(Some(line)) = lines.next_line().await {
+            handle_line(&err_job, &line, "stderr", err_sink.as_ref());
+        }
+    });
+    let code = tokio::select! {
+        _ = cancel.notified() => {
+            let _ = child.kill().await;
+            let _ = out_task.await;
+            let _ = err_task.await;
+            return Ok(-1);
+        }
+        status = child.wait() => match status {
+            Ok(status) => status.code().unwrap_or(1) as i64,
+            Err(e) => return Err(AppError::internal(format!("wait agent failed: {e}"))),
+        }
+    };
+    let _ = out_task.await;
+    let _ = err_task.await;
+    Ok(code)
+}
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+
+    #[test]
+    fn sha256_matches_known_vector() {
+        assert_eq!(
+            sha256_hex(b"abc"),
+            "ba7816bf8f01cfea414140de5dae2223b00361a396177a9cb410ff61f20015ad"
+        );
+    }
+
+    #[test]
+    fn version_constants_aligned() {
+        assert_eq!(PROTOCOL_VERSION, 2);
+        assert!(!AGENT_VERSION.is_empty());
+    }
+}

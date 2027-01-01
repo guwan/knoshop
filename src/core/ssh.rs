@@ -512,6 +512,33 @@ pub async fn open_shell_channel(
     Ok((handle, channel))
 }
 
+/// 通过 SFTP 上传单个文件（用于下发 knoshop-agent 静态二进制）。
+pub async fn upload_file(
+    row: &ServerRow,
+    secret_box: &SecretBox,
+    remote_path: &str,
+    data: &[u8],
+) -> AppResult<()> {
+    let secret = load_secret(row, secret_box)?;
+    let (handle, _fp) = connect(row, secret.as_deref()).await?;
+    let upload = async {
+        let channel = handle.channel_open_session().await?;
+        channel.request_subsystem(true, "sftp").await?;
+        let sftp = russh_sftp::client::SftpSession::new(channel.into_stream()).await?;
+        if let Some(parent) = remote_path.rsplit_once('/').map(|(p, _)| p) {
+            sftp.create_dir(parent).await.ok();
+        }
+        write_remote(&sftp, remote_path, data).await?;
+        sftp.close().await.ok();
+        Ok::<(), AppError>(())
+    };
+    let result = upload.await;
+    let _ = handle
+        .disconnect(russh::Disconnect::ByApplication, "done", "english")
+        .await;
+    result
+}
+
 /// 单次远程命令（用于部署状态查询等轻量探针），返回 (stdout, stderr, exit_code)。
 pub async fn exec_command(
     row: &ServerRow,

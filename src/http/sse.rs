@@ -50,6 +50,10 @@ pub async fn job_stream(
         Ok(match event {
             JobEvent::Log(log) => log_event(&job_id, log),
             JobEvent::State(state) => state_event(&job_id, state),
+            JobEvent::Progress(progress) => data_event(&job_id, "progress", progress),
+            JobEvent::Install(install) => data_event(&job_id, "install", install),
+            JobEvent::Configure(configure) => data_event(&job_id, "configure", configure),
+            JobEvent::Error(error) => data_event(&job_id, "error", error),
         })
     });
 
@@ -68,4 +72,11 @@ fn state_event(job_id: &str, state: StateEvent) -> Event {
         .event("state")
         .id(format!("{}:state:{}", job_id, uuid::Uuid::now_v7()))
         .data(serde_json::to_string(&state).unwrap_or_default())
+}
+
+fn data_event<T: serde::Serialize>(job_id: &str, name: &str, value: T) -> Event {
+    Event::default()
+        .event(name)
+        .id(format!("{}:{}:{}", job_id, name, uuid::Uuid::now_v7()))
+        .data(serde_json::to_string(&value).unwrap_or_default())
 }

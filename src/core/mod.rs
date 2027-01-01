@@ -1,3 +1,4 @@
+pub mod agent;
 pub mod capabilities;
 pub mod components;
 pub mod deploy;

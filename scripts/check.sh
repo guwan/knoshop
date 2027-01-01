@@ -17,6 +17,8 @@ sh scripts/lib/sync.sh --check
 
 echo "[check] shell syntax"
 bash -n scripts/bootstrap/install.sh
+sh -n scripts/bootstrap/agent.sh
+bash -n scripts/build-agent.sh
 bash -n scripts/packs/standard/install.sh
 sh -n scripts/components/manage.sh
 sh -n scripts/lib/capabilities.sh
@@ -27,9 +29,9 @@ sh -n scripts/check.sh
 
 if [ "$MODE" = "full" ]; then
   echo "[check] cargo clippy"
-  cargo clippy
+  cargo clippy --workspace
   echo "[check] cargo test"
-  cargo test
+  cargo test --workspace
   echo "[check] all passed (full)"
 else
   echo "[check] all passed (fast); run 'scripts/check.sh full' before pushing"

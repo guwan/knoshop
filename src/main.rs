@@ -1,5 +1,7 @@
 //! knoshop CLI：serve / install / doctor / reset-password / version。
 
+#[path = "agent/mod.rs"]
+pub mod agent;
 mod config;
 mod contracts;
 mod core;
