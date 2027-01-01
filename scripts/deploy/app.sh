@@ -19,6 +19,42 @@
 # ============================================================
 set -Eeuo pipefail
 
+# BEGIN knoshop-agent-client
+# ---------- knoshop-agent 薄客户端（POSIX sh，由 scripts/lib/sync.sh 同步嵌入） ----------
+# 仅负责定位静态 agent 二进制并转发调用；不含任何业务逻辑。
+# ksh_agent_call：输出统一协议（--text-protocol），用于作业流；
+# ksh_agent_query：输出纯数据（无事件前缀），用于 shell 变量捕获。
+
+ksh_agent_bin() {
+  for _ka_candidate in \
+    "$(command -v knoshop-agent 2>/dev/null || true)" \
+    /usr/local/bin/knoshop-agent \
+    "$HOME/.local/bin/knoshop-agent" \
+    "${KSHOP_AGENT_BIN:-}"
+  do
+    if [ -n "$_ka_candidate" ] && [ -x "$_ka_candidate" ]; then
+      printf '%s\n' "$_ka_candidate"
+      return 0
+    fi
+  done
+  return 1
+}
+
+ksh_agent_call() {
+  _ka_bin="$(ksh_agent_bin)" || { printf 'knoshop-agent 未安装，请由控制端下发\n' >&2; return 2; }
+  if [ -n "${KSHOP_PLAN_FILE:-}" ]; then
+    "$_ka_bin" --text-protocol --plan "$KSHOP_PLAN_FILE" "$@"
+  else
+    "$_ka_bin" --text-protocol "$@"
+  fi
+}
+
+ksh_agent_query() {
+  _ka_bin="$(ksh_agent_bin)" || return 2
+  "$_ka_bin" "$@"
+}
+# END knoshop-agent-client
+
 ACTION="${KSHOP_DEPLOY_ACTION:?KSHOP_DEPLOY_ACTION required}"
 APP="${KSHOP_DEPLOY_APP_NAME:?KSHOP_DEPLOY_APP_NAME required}"
 PROJECT_TYPE="${KSHOP_DEPLOY_PROJECT_TYPE:?KSHOP_DEPLOY_PROJECT_TYPE required}"
@@ -460,17 +496,20 @@ pull_code() {
 # 腾讯云 EdgeOne 等对 Java HttpURLConnection 返回反爬 JS 页，agent 用 curl 预取真实 zip，
 # 并校验 EOCD/中央目录/本地头，绕开 "zip END header not found"。
 gradle_prefetch_distribution() {
-    local bin
-    bin="$(command -v knoshop-agent 2>/dev/null || true)"
-    [ -n "$bin" ] || { log "knoshop-agent 不可用，跳过 Gradle 发行包预取"; return 0; }
-    "$bin" --text-protocol deploy gradle-prepare --code-dir "$CODE_DIR" || return 0
+    ksh_agent_call deploy gradle-prepare --code-dir "$CODE_DIR" || return 0
 }
 
 gradle_clean_corrupt_cache() {
-    local bin
-    bin="$(command -v knoshop-agent 2>/dev/null || true)"
-    [ -n "$bin" ] || return 0
-    "$bin" --text-protocol deploy gradle-clean-cache || return 0
+    ksh_agent_call deploy gradle-clean-cache || return 0
+}
+
+# 依赖安装与构建决策统一由 knoshop-agent 输出（shell 变量赋值，安全引用）。
+agent_build_prepare() {
+    local project_type="${1:-frontend}"
+    local exports
+    exports="$(ksh_agent_query deploy build-prepare --code-dir "$CODE_DIR" --project-type "$project_type" --format shell)" || return 0
+    # shellcheck disable=SC2086
+    eval "$exports"
 }
 
 build_backend_jar() {
@@ -594,13 +633,20 @@ npm_registry_url() {
 #   - pnpm ≥10 默认拦截依赖的构建脚本，pnpm 12 更是直接报 ERR_PNPM_IGNORED_BUILDS
 #     非零退出；应用部署无法预知构建脚本白名单，统一 --dangerously-allow-all-builds 放行。
 pm_install_deps() {
-    local pm="${KSHOP_DEPLOY_PKG_MANAGER:-pnpm}"
+    # 包管理器与安装参数由 knoshop-agent 依据锁文件统一决策
+    agent_build_prepare frontend || true
+    local pm="${KSHOP_DEPLOY_PKG_MANAGER:-${KSHOP_BUILD_MANAGER:-pnpm}}"
     local reg
     reg="$(npm_registry_url)"
     local args=()
     [ -n "$reg" ] && args+=(--registry="$reg")
     [ "$pm" = "pnpm" ] && args+=(--dangerously-allow-all-builds)
+    [ "$pm" = "npm" ] && args+=(--allow-scripts=pnpm,@pnpm/exe)
+    ksh_agent_call util install-event --package "${KSHOP_DEPLOY_APP_NAME:-app}" --manager "$pm" --status running --detail "install dependencies" || true
     "$pm" install "${args[@]}"
+    ksh_agent_call util install-event --package "${KSHOP_DEPLOY_APP_NAME:-app}" --manager "$pm" --status done --detail "install dependencies" || true
+    ksh_agent_call util configure-event --component deploy --target deps --path "$CODE_DIR" --status applied || true
+    ksh_agent_call util progress-event --percent 50 --label "依赖安装完成" || true
 }
 
 # Node 解析顺序：显式 nodeHome > 指定版本（缺失自动装，PATH 前置引用）> 目标机 PATH

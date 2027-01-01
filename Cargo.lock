@@ -1592,7 +1592,7 @@ dependencies = [
  "http-body-util",
  "hyper",
  "hyper-util",
- "md5 0.7.0",
+ "knoshop-protocol",
  "rand 0.8.8",
  "rcgen",
  "reqwest",
@@ -1624,6 +1624,14 @@ name = "knoshop-agent"
 version = "0.2.4"
 dependencies = [
  "clap",
+ "knoshop-protocol",
+ "serde_json",
+]
+
+[[package]]
+name = "knoshop-protocol"
+version = "0.2.4"
+dependencies = [
  "hex",
  "md5 0.7.0",
  "serde",

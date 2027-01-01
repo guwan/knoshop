@@ -28,6 +28,15 @@ check = len(sys.argv) > 2 and sys.argv[2] == "--check"
 libs = [
     ("scripts/lib/capabilities.sh", "knoshop-capabilities", ["scripts/bootstrap/install.sh", "scripts/components/manage.sh", "scripts/packs/standard/install.sh"]),
     ("scripts/lib/rollback.sh", "knoshop-rollback", ["scripts/packs/standard/install.sh"]),
+    ("scripts/lib/agent_client.sh", "knoshop-agent-client", [
+        "scripts/bootstrap/install.sh",
+        "scripts/components/manage.sh",
+        "scripts/deploy/app.sh",
+        "scripts/packs/standard/install.sh",
+        "scripts/packs/standard/verify.sh",
+        "scripts/proxy/proxy.sh",
+        "scripts/ssl/cert.sh",
+    ]),
 ]
 
 def block_bounds(text, begin, end):

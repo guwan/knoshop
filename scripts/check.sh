@@ -24,6 +24,10 @@ sh -n scripts/components/manage.sh
 sh -n scripts/lib/capabilities.sh
 sh -n scripts/lib/sync.sh
 sh -n scripts/lib/rollback.sh
+sh -n scripts/lib/agent_client.sh
+bash -n scripts/proxy/proxy.sh
+bash -n scripts/ssl/cert.sh
+bash -n scripts/deploy/app.sh
 sh -n scripts/tests/compatibility.sh
 sh -n scripts/check.sh
 

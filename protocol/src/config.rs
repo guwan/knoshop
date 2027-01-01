@@ -1,7 +1,7 @@
 //! 通用配置与 journald 策略适配器（纯 Rust，替代 manage.sh 剩余 Python heredoc）。
 
-use crate::agent::nginx::{backup_timestamp, load_plan, sha256_file};
-use crate::agent::protocol::{AgentError, AgentResult, Emitter};
+use crate::nginx::{backup_timestamp, load_plan, sha256_file};
+use crate::protocol::{AgentError, AgentResult, Emitter};
 use serde_json::{json, Value};
 use std::fs;
 use std::io::Write;
@@ -281,7 +281,7 @@ mod tests {
         assert!(text.contains("ForwardToSyslog=no"));
         assert!(text.contains("SystemMaxUse=500M"));
         assert!(text.contains("MaxRetentionSec=30day"));
-        assert_eq!(crate::agent::nginx::sha256_bytes(b"abc").len(), 64);
+        assert_eq!(crate::nginx::sha256_bytes(b"abc").len(), 64);
     }
 
     #[test]

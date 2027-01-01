@@ -344,6 +344,18 @@ pub async fn run_remote_script(
     use_sudo: bool,
 ) -> AppResult<i64> {
     let secret = load_secret(row, secret_box)?;
+    // 所有远程脚本作业统一确保目标机已下发匹配版本的 knoshop-agent，
+    // 使 install/verify/proxy/ssl/app 脚本可通过薄客户端调用纯 Rust 逻辑。
+    if let Err(error) =
+        crate::core::agent::ensure_agent(row, secret_box, sink.as_ref(), job_id).await
+    {
+        sink.log_line(
+            job_id,
+            "stderr",
+            &format!("knoshop-agent 下发失败（脚本将回退兼容路径）: {error}"),
+            Some("warn"),
+        );
+    }
     let (handle, _fp) = connect(row, secret.as_deref()).await?;
     let remote_dir = format!("/tmp/knoshop-{}", env.job_id);
 

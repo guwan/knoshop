@@ -1,6 +1,42 @@
 #!/usr/bin/env bash
 set -Eeuo pipefail
 
+# BEGIN knoshop-agent-client
+# ---------- knoshop-agent 薄客户端（POSIX sh，由 scripts/lib/sync.sh 同步嵌入） ----------
+# 仅负责定位静态 agent 二进制并转发调用；不含任何业务逻辑。
+# ksh_agent_call：输出统一协议（--text-protocol），用于作业流；
+# ksh_agent_query：输出纯数据（无事件前缀），用于 shell 变量捕获。
+
+ksh_agent_bin() {
+  for _ka_candidate in \
+    "$(command -v knoshop-agent 2>/dev/null || true)" \
+    /usr/local/bin/knoshop-agent \
+    "$HOME/.local/bin/knoshop-agent" \
+    "${KSHOP_AGENT_BIN:-}"
+  do
+    if [ -n "$_ka_candidate" ] && [ -x "$_ka_candidate" ]; then
+      printf '%s\n' "$_ka_candidate"
+      return 0
+    fi
+  done
+  return 1
+}
+
+ksh_agent_call() {
+  _ka_bin="$(ksh_agent_bin)" || { printf 'knoshop-agent 未安装，请由控制端下发\n' >&2; return 2; }
+  if [ -n "${KSHOP_PLAN_FILE:-}" ]; then
+    "$_ka_bin" --text-protocol --plan "$KSHOP_PLAN_FILE" "$@"
+  else
+    "$_ka_bin" --text-protocol "$@"
+  fi
+}
+
+ksh_agent_query() {
+  _ka_bin="$(ksh_agent_bin)" || return 2
+  "$_ka_bin" "$@"
+}
+# END knoshop-agent-client
+
 # BEGIN knoshop-rollback (managed by scripts/lib/sync.sh; do not edit inline)
 # ---------- knoshop install transaction rollback journal (POSIX-compatible bash) ----------
 # 依赖调用方定义：ROLLBACK_JOURNAL / DRY_RUN / log_info / log_warn / ksh_cap_pkg_remove。
@@ -264,27 +300,12 @@ die_step() {
 }
 
 plan_item() {
-  python3 - "$KSHOP_PLAN_FILE" "$1" "$2" <<'PY'
-import json, sys
-plan = json.load(open(sys.argv[1], encoding="utf-8"))
-key, field = sys.argv[2], sys.argv[3]
-item = next((i for i in plan.get("items", []) if i.get("key") == key), {})
-value = item.get(field, "")
-if isinstance(value, list):
-    print(",".join(str(v) for v in value))
-else:
-    print(value)
-PY
+  ksh_agent_query pack get --plan "$KSHOP_PLAN_FILE" --key "$1" --field "$2"
 }
 
 # 安装计划中的全部条目键：单组件包/自定义包只装计划内条目，不再逐项兜底扫描
 plan_keys() {
-  python3 - "$KSHOP_PLAN_FILE" <<'PY'
-import json, sys
-plan = json.load(open(sys.argv[1], encoding="utf-8"))
-for item in plan.get("items", []):
-    print(item.get("key", ""))
-PY
+  ksh_agent_query pack keys --plan "$KSHOP_PLAN_FILE"
 }
 
 require_root() {
@@ -357,7 +378,7 @@ do_check_os() {
   ksh_cap_detect_pkg || die_step s0 "no supported package manager detected (apt-get/dnf/yum/zypper/apk)" 10
   [ -d /etc/systemd/system ] && command -v systemctl >/dev/null 2>&1 \
     || die_step s0 "systemd is required (systemctl + /etc/systemd/system)" 10
-  command -v python3 >/dev/null 2>&1 || die_step s0 "python3 is required to read the install plan" 14
+  ksh_agent_bin >/dev/null 2>&1 || die_step s0 "knoshop-agent is required to read the install plan" 14
   command -v curl >/dev/null 2>&1 || die_step s0 "curl is required to download artifacts" 14
   command -v tar >/dev/null 2>&1 || die_step s0 "tar is required to unpack tarballs" 14
   require_root s0

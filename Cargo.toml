@@ -1,18 +1,24 @@
-[package]
-name = "knoshop"
+[workspace]
+members = ["agent", "protocol"]
+
+[workspace.package]
 version = "0.2.4"
 edition = "2021"
-description = "Self-hosted server software installer: executor daemon with web console"
 license = "Apache-2.0"
+
+[package]
+name = "knoshop"
+version.workspace = true
+edition.workspace = true
+license.workspace = true
+description = "Self-hosted server software installer: executor daemon with web console"
 
 [[bin]]
 name = "knoshop"
 path = "src/main.rs"
 
-[workspace]
-members = ["agent"]
-
 [dependencies]
+knoshop-protocol = { path = "protocol" }
 aes-gcm = "0.10"
 argon2 = "0.5"
 axum = { version = "0.8", features = ["ws"] }
@@ -24,7 +30,6 @@ hex = "0.4"
 http-body-util = "0.1"
 hyper = "1"
 hyper-util = { version = "0.1", features = ["service", "tokio", "server-auto", "http1", "http2"] }
-md5 = "0.7"
 rand = "0.8"
 reqwest = { version = "0.12", default-features = false, features = ["json", "rustls-tls"] }
 rusqlite = { version = "0.43", features = ["bundled", "backup"] }

@@ -1,0 +1,13 @@
+[package]
+name = "knoshop-protocol"
+version.workspace = true
+edition.workspace = true
+license.workspace = true
+description = "knoshop 控制端与 agent 共享的事件协议与纯逻辑"
+
+[dependencies]
+hex = "0.4"
+md5 = "0.7"
+serde = { version = "1", features = ["derive"] }
+serde_json = "1"
+sha2 = "0.10"

@@ -3,16 +3,15 @@
 //! 同步命令与异步作业共用统一 `AgentEvent` NDJSON 输出（见 src/agent/protocol.rs），
 //! 不依赖 shell 脚本方言或 Python。
 
-#[path = "../../src/agent/mod.rs"]
-mod agent;
+use knoshop_protocol as agent;
 
 use agent::protocol::{
     AgentError, AgentEvent, AgentResult, AgentVersionInfo, Emitter, AGENT_VERSION, PROTOCOL_VERSION,
 };
 use clap::{Parser, Subcommand};
-use serde_json::json;
+use serde_json::{json, Value};
 use std::io::{self, Write};
-use std::path::PathBuf;
+use std::path::{Path, PathBuf};
 
 #[derive(Parser)]
 #[command(name = "knoshop-agent", version = AGENT_VERSION, about = "knoshop 目标机执行代理")]
@@ -48,6 +47,16 @@ enum Command {
     Deploy {
         #[command(subcommand)]
         action: DeployAction,
+    },
+    /// 安装计划查询与系统状态核实（纯数据输出，供 shell 捕获）
+    Pack {
+        #[command(subcommand)]
+        action: PackAction,
+    },
+    /// JSON / 日期 / Docker 配置等通用工具（消除 shell 中的 Python）
+    Util {
+        #[command(subcommand)]
+        action: UtilAction,
     },
     /// 探测目标机基础环境
     Doctor,
@@ -98,6 +107,97 @@ enum DeployAction {
         code_dir: Option<String>,
         #[arg(long)]
         project_type: String,
+        /// json（默认，统一事件）或 shell（输出可直接 eval 的安全变量赋值）
+        #[arg(long, default_value = "json")]
+        format: String,
+    },
+}
+
+#[derive(Subcommand)]
+enum PackAction {
+    Get {
+        #[arg(long)]
+        plan: Option<String>,
+        #[arg(long)]
+        key: String,
+        #[arg(long)]
+        field: String,
+    },
+    Keys {
+        #[arg(long)]
+        plan: Option<String>,
+    },
+    Verify {
+        #[arg(long)]
+        checks: String,
+    },
+}
+
+#[derive(Subcommand)]
+enum UtilAction {
+    JsonString {
+        text: String,
+    },
+    ErrorResult {
+        message: String,
+    },
+    CertResult {
+        #[arg(long, default_value = "")]
+        expires: String,
+        #[arg(long, default_value = "")]
+        issuer: String,
+        #[arg(long, default_value = "")]
+        subject: String,
+        #[arg(long, default_value = "")]
+        path: String,
+    },
+    CertExpiry {
+        raw: String,
+    },
+    DockerProxySet {
+        #[arg(long)]
+        path: String,
+        #[arg(long)]
+        http: String,
+        #[arg(long, default_value = "localhost,127.0.0.1")]
+        no_proxy: String,
+    },
+    DockerProxyOff {
+        #[arg(long)]
+        path: String,
+    },
+    /// 供薄 sh 层发射统一 install 事件
+    InstallEvent {
+        #[arg(long)]
+        package: String,
+        #[arg(long)]
+        manager: String,
+        #[arg(long, default_value = "")]
+        version: String,
+        #[arg(long, default_value = "running")]
+        status: String,
+        #[arg(long, default_value = "")]
+        detail: String,
+    },
+    /// 供薄 sh 层发射统一 configure 事件
+    ConfigureEvent {
+        #[arg(long)]
+        component: String,
+        #[arg(long)]
+        target: String,
+        #[arg(long)]
+        path: String,
+        #[arg(long, default_value = "applied")]
+        status: String,
+        #[arg(long, default_value = "")]
+        detail: String,
+    },
+    /// 供薄 sh 层发射统一 progress 事件
+    ProgressEvent {
+        #[arg(long)]
+        percent: u8,
+        #[arg(long, default_value = "")]
+        label: String,
     },
 }
 
@@ -252,14 +352,129 @@ fn run(cli: Cli, out: impl Write) -> AgentResult<()> {
             DeployAction::BuildPrepare {
                 code_dir,
                 project_type,
+                format,
             } => {
                 let dir = code_dir
                     .or_else(|| std::env::var("KSHOP_DEPLOY_CODE_DIR").ok())
                     .unwrap_or_else(|| ".".to_string());
-                emitter.result(agent::deploy::build_prepare(
-                    PathBuf::from(dir).as_path(),
-                    &project_type,
-                )?)?;
+                let value =
+                    agent::deploy::build_prepare(PathBuf::from(dir).as_path(), &project_type)?;
+                if format == "shell" {
+                    let sh_quote = |v: &str| format!("'{}'", v.replace('\'', "'\\''"));
+                    println!(
+                        "KSHOP_BUILD_MANAGER={}\nKSHOP_BUILD_INSTALL_CMD={}\nKSHOP_BUILD_CMD={}\nKSHOP_BUILD_NEEDS_INSTALL={}",
+                        sh_quote(value["manager"].as_str().unwrap_or("")),
+                        sh_quote(&format!(
+                            "{} {}",
+                            value["installCmd"].as_str().unwrap_or(""),
+                            value["installArgs"]
+                                .as_array()
+                                .map(|args| args
+                                    .iter()
+                                    .filter_map(Value::as_str)
+                                    .collect::<Vec<_>>()
+                                    .join(" "))
+                                .unwrap_or_default()
+                        ).trim()),
+                        sh_quote(value["buildCmd"].as_str().unwrap_or("")),
+                        if value["needsInstall"].as_bool().unwrap_or(false) { "1" } else { "0" },
+                    );
+                } else {
+                    emitter.result(value)?;
+                }
+            }
+        },
+        Command::Pack { action } => match action {
+            PackAction::Get {
+                plan: plan_file,
+                key,
+                field,
+            } => {
+                let path = plan_file.unwrap_or(plan);
+                if path.is_empty() {
+                    return Err(AgentError::new(
+                        "missing_plan",
+                        "缺少 --plan 或 KSHOP_PLAN_FILE",
+                    ));
+                }
+                println!("{}", agent::pack::plan_get(&path, &key, &field)?);
+            }
+            PackAction::Keys { plan: plan_file } => {
+                let path = plan_file.unwrap_or(plan);
+                if path.is_empty() {
+                    return Err(AgentError::new(
+                        "missing_plan",
+                        "缺少 --plan 或 KSHOP_PLAN_FILE",
+                    ));
+                }
+                for key in agent::pack::plan_keys(&path)? {
+                    println!("{key}");
+                }
+            }
+            PackAction::Verify { checks } => {
+                emitter.result(agent::pack::plan_verify(&checks)?)?;
+            }
+        },
+        Command::Util { action } => match action {
+            UtilAction::JsonString { text } => println!("{}", agent::pack::json_string(&text)?),
+            UtilAction::ErrorResult { message } => {
+                println!("{}", agent::pack::error_result(&message)?)
+            }
+            UtilAction::CertResult {
+                expires,
+                issuer,
+                subject,
+                path,
+            } => {
+                println!(
+                    "{}",
+                    agent::pack::cert_result(&expires, &issuer, &subject, &path)?
+                )
+            }
+            UtilAction::CertExpiry { raw } => println!("{}", agent::pack::cert_expiry(&raw)),
+            UtilAction::DockerProxySet {
+                path,
+                http,
+                no_proxy,
+            } => {
+                agent::pack::docker_proxy_set(Path::new(&path), &http, &no_proxy)?;
+            }
+            UtilAction::DockerProxyOff { path } => {
+                agent::pack::docker_proxy_off(Path::new(&path))?;
+            }
+            UtilAction::InstallEvent {
+                package,
+                manager,
+                version,
+                status,
+                detail,
+            } => {
+                emitter.install(
+                    &package,
+                    &manager,
+                    (!version.is_empty()).then_some(version),
+                    &status,
+                    (!detail.is_empty()).then_some(detail),
+                )?;
+            }
+            UtilAction::ConfigureEvent {
+                component,
+                target,
+                path,
+                status,
+                detail,
+            } => {
+                emitter.configure(
+                    &component,
+                    &target,
+                    &path,
+                    &status,
+                    None,
+                    (!detail.is_empty()).then_some(detail),
+                )?;
+            }
+            UtilAction::ProgressEvent { percent, label } => {
+                emitter.progress(percent, label, None, None)?;
             }
         },
     }

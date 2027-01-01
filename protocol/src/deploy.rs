@@ -3,8 +3,8 @@
 //! 全部用 Rust 实现，替代 deploy_probe.rs 的 Python heredoc 与 app.sh 中的
 //! Python zip/md5 片段；统一输出 AgentEvent 与结构化 JSON。
 
-use crate::agent::nginx::{parse_server_blocks, site_name_from_file};
-use crate::agent::protocol::{AgentError, AgentResult, Emitter};
+use crate::nginx::{parse_server_blocks, site_name_from_file};
+use crate::protocol::{AgentError, AgentResult, Emitter};
 use serde_json::{json, Value};
 use std::fs;
 use std::io::Write;

@@ -1,6 +1,42 @@
 #!/usr/bin/env bash
 set -Eeuo pipefail
 
+# BEGIN knoshop-agent-client
+# ---------- knoshop-agent 薄客户端（POSIX sh，由 scripts/lib/sync.sh 同步嵌入） ----------
+# 仅负责定位静态 agent 二进制并转发调用；不含任何业务逻辑。
+# ksh_agent_call：输出统一协议（--text-protocol），用于作业流；
+# ksh_agent_query：输出纯数据（无事件前缀），用于 shell 变量捕获。
+
+ksh_agent_bin() {
+  for _ka_candidate in \
+    "$(command -v knoshop-agent 2>/dev/null || true)" \
+    /usr/local/bin/knoshop-agent \
+    "$HOME/.local/bin/knoshop-agent" \
+    "${KSHOP_AGENT_BIN:-}"
+  do
+    if [ -n "$_ka_candidate" ] && [ -x "$_ka_candidate" ]; then
+      printf '%s\n' "$_ka_candidate"
+      return 0
+    fi
+  done
+  return 1
+}
+
+ksh_agent_call() {
+  _ka_bin="$(ksh_agent_bin)" || { printf 'knoshop-agent 未安装，请由控制端下发\n' >&2; return 2; }
+  if [ -n "${KSHOP_PLAN_FILE:-}" ]; then
+    "$_ka_bin" --text-protocol --plan "$KSHOP_PLAN_FILE" "$@"
+  else
+    "$_ka_bin" --text-protocol "$@"
+  fi
+}
+
+ksh_agent_query() {
+  _ka_bin="$(ksh_agent_bin)" || return 2
+  "$_ka_bin" "$@"
+}
+# END knoshop-agent-client
+
 # SSL 证书管理脚本（服务端执行）：基于 acme.sh 支持 Let's Encrypt / ZeroSSL。
 # 输入：KSHOP_SSL_ACTION(probe|issue|renew|nginx-config) / KSHOP_SSL_DOMAIN /
 #       KSHOP_SSL_CA(letsencrypt|zerossl) / KSHOP_SSL_EMAIL / KSHOP_SSL_EAB_KID /
@@ -29,7 +65,7 @@ log_error()  { printf '::knoshop:log:error:%s\n' "$1" >&2; }
 
 die() {
   log_error "$1"
-  printf '::knoshop:result:%s\n' "{\"installed\":false,\"detail\":$(printf '%s' "$1" | python3 -c 'import json,sys; print(json.dumps(sys.stdin.read()))')}"
+  printf '::knoshop:result:%s\n' "$(ksh_agent_query util error-result --message "$1")"
   exit 14
 }
 
@@ -44,17 +80,8 @@ check_cert() {
   issuer="$(openssl x509 -in "$FULLCHAIN" -noout -issuer 2>/dev/null | sed 's/^issuer=//' || true)"
   subject="$(openssl x509 -in "$FULLCHAIN" -noout -subject 2>/dev/null | sed 's/^subject=//' || true)"
   local iso
-  iso="$(python3 - "$enddate" <<'PY'
-import sys, datetime
-raw = sys.argv[1].strip()
-try:
-    dt = datetime.datetime.strptime(raw, "%b %d %H:%M:%S %Y %Z")
-    print(dt.replace(tzinfo=datetime.timezone.utc).isoformat())
-except Exception:
-    print(raw)
-PY
-)"
-  printf '::knoshop:result:%s\n' "{\"installed\":true,\"expiresAt\":\"$iso\",\"issuer\":\"$issuer\",\"subject\":\"$subject\",\"certPath\":\"$FULLCHAIN\"}"
+  iso="$(ksh_agent_query util cert-expiry "$enddate")"
+  printf '::knoshop:result:%s\n' "$(ksh_agent_query util cert-result --expires "$iso" --issuer "$issuer" --subject "$subject" --path "$FULLCHAIN")"
 }
 
 ensure_acme() {

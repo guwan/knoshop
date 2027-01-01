@@ -3,7 +3,7 @@
 //! 全部用 Rust 实现，替代 manage.sh 中的 Python heredoc；结果 JSON 与旧版
 //! 组件契约保持字段兼容（camelCase），并输出统一 AgentEvent。
 
-use crate::agent::protocol::{AgentError, AgentResult, Emitter};
+use crate::protocol::{AgentError, AgentResult, Emitter};
 use serde::{Deserialize, Serialize};
 use serde_json::{json, Value};
 use sha2::{Digest, Sha256};

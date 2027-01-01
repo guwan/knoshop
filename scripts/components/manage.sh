@@ -3,6 +3,42 @@
 # 结构化结果通过 ::knoshop:result:<json> 回传，由 runner.rs 解析并写入作业结果缓存。
 set -eu
 
+# BEGIN knoshop-agent-client
+# ---------- knoshop-agent 薄客户端（POSIX sh，由 scripts/lib/sync.sh 同步嵌入） ----------
+# 仅负责定位静态 agent 二进制并转发调用；不含任何业务逻辑。
+# ksh_agent_call：输出统一协议（--text-protocol），用于作业流；
+# ksh_agent_query：输出纯数据（无事件前缀），用于 shell 变量捕获。
+
+ksh_agent_bin() {
+  for _ka_candidate in \
+    "$(command -v knoshop-agent 2>/dev/null || true)" \
+    /usr/local/bin/knoshop-agent \
+    "$HOME/.local/bin/knoshop-agent" \
+    "${KSHOP_AGENT_BIN:-}"
+  do
+    if [ -n "$_ka_candidate" ] && [ -x "$_ka_candidate" ]; then
+      printf '%s\n' "$_ka_candidate"
+      return 0
+    fi
+  done
+  return 1
+}
+
+ksh_agent_call() {
+  _ka_bin="$(ksh_agent_bin)" || { printf 'knoshop-agent 未安装，请由控制端下发\n' >&2; return 2; }
+  if [ -n "${KSHOP_PLAN_FILE:-}" ]; then
+    "$_ka_bin" --text-protocol --plan "$KSHOP_PLAN_FILE" "$@"
+  else
+    "$_ka_bin" --text-protocol "$@"
+  fi
+}
+
+ksh_agent_query() {
+  _ka_bin="$(ksh_agent_bin)" || return 2
+  "$_ka_bin" "$@"
+}
+# END knoshop-agent-client
+
 # BEGIN knoshop-capabilities (managed by scripts/lib/sync.sh; do not edit inline)
 # ---------- knoshop OS capability probe & unified package manager adapter (POSIX sh) ----------
 # 设计原则：按实际能力（可执行文件/目录）探测，而不是按发行版名称堆叠分支。
@@ -777,48 +813,25 @@ probe_overview() {
 # nginx 扫描/导入/渲染/配置/回滚全部由 knoshop-agent 使用纯 Rust 实现；
 # 此处仅定位并转发 agent，不再承载任何 Python heredoc 或配置业务逻辑。
 
-nginx_agent_bin() {
-  for _na_candidate in \
-    "$(command -v knoshop-agent 2>/dev/null || true)" \
-    /usr/local/bin/knoshop-agent \
-    "$HOME/.local/bin/knoshop-agent"
-  do
-    if [ -n "$_na_candidate" ] && [ -x "$_na_candidate" ]; then
-      printf '%s\n' "$_na_candidate"
-      return 0
-    fi
-  done
-  return 1
-}
-
-nginx_agent_call() {
-  _na_bin="$(nginx_agent_bin)" || fail "knoshop-agent 未安装，请由控制端下发并重试"
-  if [ -n "${KSHOP_PLAN_FILE:-}" ]; then
-    "$_na_bin" --text-protocol --plan "$KSHOP_PLAN_FILE" "$@"
-  else
-    "$_na_bin" --text-protocol "$@"
-  fi
-}
-
-nginx_render() { nginx_agent_call nginx render; }
-nginx_scan() { nginx_agent_call nginx scan; }
+nginx_render() { ksh_agent_call nginx render; }
+nginx_scan() { ksh_agent_call nginx scan; }
 nginx_import() {
   [ -n "${PARAM_FILE:-}" ] || fail "缺少导入文件参数"
-  nginx_agent_call nginx import "$PARAM_FILE"
+  ksh_agent_call nginx import "$PARAM_FILE"
 }
 nginx_emit() { :; }
-nginx_configure() { need_root; nginx_agent_call nginx configure; }
-nginx_rollback() { need_root; nginx_agent_call nginx rollback; }
-nginx_render_action() { nginx_agent_call nginx render; }
+nginx_configure() { need_root; ksh_agent_call nginx configure; }
+nginx_rollback() { need_root; ksh_agent_call nginx rollback; }
+nginx_render_action() { ksh_agent_call nginx render; }
 nginx_site_action() {
   need_root
   need_param site "$PARAM_SITE"
   case "$ACTION" in
-    enable-site|disable-site|delete-site) nginx_agent_call nginx "$ACTION" "$PARAM_SITE" ;;
+    enable-site|disable-site|delete-site) ksh_agent_call nginx "$ACTION" "$PARAM_SITE" ;;
     *) fail "不支持的站点动作：$ACTION" ;;
   esac
 }
-probe_nginx() { nginx_agent_call nginx probe; }
+probe_nginx() { ksh_agent_call nginx probe; }
 
 # 组件契约 v2：通用配置与 journald 策略（薄引导层 → knoshop-agent）
 config_action() {

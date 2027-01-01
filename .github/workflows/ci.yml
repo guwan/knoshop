@@ -29,6 +29,10 @@ jobs:
       - name: Capability library consistency and shell syntax
         run: |
           sh scripts/lib/sync.sh --check
+          sh -n scripts/lib/agent_client.sh
+          bash -n scripts/proxy/proxy.sh
+          bash -n scripts/ssl/cert.sh
+          bash -n scripts/deploy/app.sh
           bash -n scripts/bootstrap/install.sh
           sh -n scripts/bootstrap/agent.sh
           bash -n scripts/build-agent.sh

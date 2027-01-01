@@ -174,31 +174,12 @@ for _node_bin in /usr/local/node-*/bin; do
   [ -d "$_node_bin" ] && PATH="$PATH:$_node_bin"
 done
 CHECKS='{checks_json}'
-python3 - "$CHECKS" <<'PY'
-import json, shutil, subprocess, sys
-checks = json.loads(sys.argv[1])
-items = []
-for c in checks:
-    binary = c["binary"]
-    path = shutil.which(binary) or ""
-    version = ""
-    if path:
-        try:
-            out = subprocess.check_output([path, "--version"], stderr=subprocess.STDOUT, text=True, timeout=5)
-            version = out.strip().splitlines()[0][:200] if out.strip() else ""
-        except Exception:
-            version = ""
-    items.append({{
-        "key": c["key"], "binary": binary, "path": path,
-        "installed": bool(path), "version": version,
-    }})
-missing = [i["binary"] for i in items if not i["installed"]]
-print("::knoshop:result:" + json.dumps({{
-    "ok": not missing,
-    "items": items,
-    "reason": ("missing binaries: " + ", ".join(missing)) if missing else "",
-}}, ensure_ascii=False))
-PY
+_ag=""
+for _cand in "$(command -v knoshop-agent 2>/dev/null || true)" /usr/local/bin/knoshop-agent "$HOME/.local/bin/knoshop-agent"; do
+  if [ -n "$_cand" ] && [ -x "$_cand" ]; then _ag="$_cand"; break; fi
+done
+[ -n "$_ag" ] || {{ printf '::knoshop:result:{{"ok":false,"reason":"knoshop-agent missing"}}\n'; exit 1; }}
+"$_ag" --text-protocol pack verify --checks "$CHECKS"
 "#
     )
 }
