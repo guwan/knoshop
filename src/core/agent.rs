@@ -27,7 +27,9 @@ pub fn sha256_hex(data: &[u8]) -> String {
     hex::encode(hasher.finalize())
 }
 
-/// 解析本地 agent 二进制路径（优先环境变量，其次可执行文件同目录，再次 dist/agent）。
+/// 解析本地 agent 二进制路径：环境变量 → 可执行文件同目录/安装目录 → 工作目录。
+/// systemd 下 WorkingDirectory 可能是 /var/lib/knoshop，而 agent 安装在
+/// /opt/knoshop/dist/agent，因此必须以 current_exe 所在目录为基准查找。
 pub fn local_agent_binary(arch: Option<&str>) -> Option<PathBuf> {
     if let Ok(path) = std::env::var("KNOSHOP_AGENT_BIN") {
         let path = PathBuf::from(path);
@@ -36,14 +38,22 @@ pub fn local_agent_binary(arch: Option<&str>) -> Option<PathBuf> {
         }
     }
     let bin_name = format!("{AGENT_BIN_NAME}{}", std::env::consts::EXE_SUFFIX);
+    let mut roots: Vec<PathBuf> = Vec::new();
     if let Ok(exe) = std::env::current_exe() {
-        let sibling = exe.parent().map(|dir| dir.join(&bin_name));
-        if sibling.as_ref().is_some_and(|p| p.is_file()) {
-            return sibling;
+        if let Some(dir) = exe.parent() {
+            roots.push(dir.join("dist/agent"));
+            roots.push(dir.to_path_buf());
+            if let Some(parent) = dir.parent() {
+                roots.push(parent.join("dist/agent"));
+            }
         }
     }
+    roots.push(Path::new("/opt/knoshop/dist/agent").to_path_buf());
+    roots.push(Path::new("dist/agent").to_path_buf());
+    roots.push(Path::new("agent").to_path_buf());
+
     let arch = arch.unwrap_or(std::env::consts::ARCH);
-    for root in [Path::new("dist/agent"), Path::new("agent")] {
+    for root in roots {
         for suffix in ["musl", "gnu", ""] {
             let name = if suffix.is_empty() {
                 bin_name.clone()
