@@ -97,7 +97,9 @@ pub fn plan_verify(checks_json: &str) -> AgentResult<Value> {
         let binary = check.get("binary").and_then(Value::as_str).unwrap_or("");
         let path = resolve_binary(binary);
         let version = path.as_ref().and_then(|p| {
-            Command::new(p).arg("--version").output().ok().map(|out| {
+            // nginx 仅支持 -v（输出到 stderr），其余工具统一 --version
+            let arg = if binary == "nginx" { "-v" } else { "--version" };
+            Command::new(p).arg(arg).output().ok().map(|out| {
                 let text = if out.stdout.is_empty() {
                     String::from_utf8_lossy(&out.stderr).into_owned()
                 } else {

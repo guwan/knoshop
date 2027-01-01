@@ -139,6 +139,7 @@ enum UtilAction {
         text: String,
     },
     ErrorResult {
+        #[arg(long)]
         message: String,
     },
     CertResult {
