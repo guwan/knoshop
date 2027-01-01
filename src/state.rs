@@ -3,7 +3,7 @@
 use crate::config::AppConfig;
 use crate::security::{RateLimiter, SecretBox};
 use crate::store::Store;
-use std::collections::HashMap;
+use std::collections::{HashMap, HashSet};
 use std::sync::{Arc, Mutex, RwLock};
 use std::time::Instant;
 use tokio::sync::{broadcast, Semaphore};
@@ -23,6 +23,8 @@ pub struct Ctx {
     pub senders: Mutex<HashMap<String, broadcast::Sender<crate::contracts::JobEvent>>>,
     /// jobId → 取消通知
     pub cancels: Mutex<HashMap<String, Arc<tokio::sync::Notify>>>,
+    /// 被看门狗判定超时的作业；执行收尾据此给出明确超时错误并执行状态核实/回滚
+    pub job_timeouts: Mutex<HashSet<String>>,
 }
 
 pub type AppState = Arc<Ctx>;

@@ -106,6 +106,7 @@ fn build_ctx(config: Arc<AppConfig>) -> error::AppResult<Arc<Ctx>> {
         global_slots: Arc::new(tokio::sync::Semaphore::new(4)),
         senders: std::sync::Mutex::new(Default::default()),
         cancels: std::sync::Mutex::new(Default::default()),
+        job_timeouts: std::sync::Mutex::new(Default::default()),
     }))
 }
 

@@ -672,6 +672,46 @@ pub async fn test_server_draft(
     Ok(Json(ssh::test_connection(&row, &state.secret_box).await))
 }
 
+/// 目标机 Agent 健康状态（版本/协议/doctor 结果），与修复作业共用同一 doctor 输出。
+pub async fn get_agent_status(
+    State(state): State<AppState>,
+    Extension(user): Extension<Option<CurrentUser>>,
+    Path(id): Path<String>,
+) -> AppResult<Json<crate::core::agent::AgentStatusInfo>> {
+    require_user(&user)?;
+    let row = state
+        .store
+        .get_server(&id)?
+        .ok_or_else(|| AppError::not_found("server not found"))?;
+    Ok(Json(
+        crate::core::agent::agent_status(&row, &state.secret_box).await?,
+    ))
+}
+
+#[derive(Debug, Deserialize)]
+pub struct RepairAgentRequest {
+    #[serde(default)]
+    pub force: bool,
+}
+
+/// 创建 Agent 修复/升级作业，统一通过作业日志 SSE 输出 install/progress/error 事件。
+pub async fn repair_agent(
+    State(state): State<AppState>,
+    Extension(user): Extension<Option<CurrentUser>>,
+    Path(id): Path<String>,
+    body: Option<Json<RepairAgentRequest>>,
+) -> AppResult<Json<JobInfo>> {
+    let actor = require_user(&user)?;
+    let force = body.map(|Json(request)| request.force).unwrap_or(false);
+    state.store.audit(
+        &actor.username,
+        "repair-agent",
+        &id,
+        Some(&serde_json::json!({ "force": force }).to_string()),
+    )?;
+    Ok(Json(state.create_agent_job(&actor.id, &id, force).await?))
+}
+
 // ---------- packs ----------
 
 fn fingerprint_for(state: &AppState, server_id: &str) -> AppResult<OsFingerprint> {

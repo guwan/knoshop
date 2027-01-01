@@ -3,12 +3,14 @@
 //! 同步探测与异步作业统一通过 `AgentEvent` 输出；目标机只需一个静态二进制，
 //! 不再需要 Python heredoc 或厚 shell 脚本。
 
-use crate::agent::protocol::{AgentVersionInfo, AGENT_VERSION, PROTOCOL_VERSION};
+use crate::agent::protocol::{AgentEvent, AgentVersionInfo, AGENT_VERSION, PROTOCOL_VERSION};
 use crate::core::runner::{handle_line, RunSink};
 use crate::core::ssh;
 use crate::error::{AppError, AppResult};
 use crate::security::SecretBox;
 use crate::store::ServerRow;
+use serde::{Deserialize, Serialize};
+use serde_json::Value;
 use sha2::{Digest, Sha256};
 use std::collections::HashMap;
 use std::path::{Path, PathBuf};
@@ -17,6 +19,7 @@ use tokio::sync::Notify;
 
 pub const AGENT_BIN_NAME: &str = "knoshop-agent";
 pub const REMOTE_AGENT_PATH: &str = "/usr/local/bin/knoshop-agent";
+pub const AGENT_REPAIR_PACK: &str = "__agent_repair";
 
 pub fn sha256_hex(data: &[u8]) -> String {
     let mut hasher = Sha256::new();
@@ -85,6 +88,158 @@ pub async fn remote_agent_version(
         .and_then(|line| serde_json::from_str::<AgentVersionInfo>(line).ok())
 }
 
+/// 从统一事件流或纯 JSON 输出中提取最后一个结构化结果。
+pub fn parse_agent_result(stdout: &str) -> Option<Value> {
+    for line in stdout.lines().rev() {
+        let line = line.trim();
+        if let Some(event) = AgentEvent::parse_line(line) {
+            if let AgentEvent::Result { data } = event {
+                return Some(data);
+            }
+        } else if line.starts_with('{') {
+            if let Ok(value) = serde_json::from_str::<Value>(line) {
+                return Some(value);
+            }
+        }
+    }
+    None
+}
+
+#[derive(Debug, Clone, Serialize, Deserialize)]
+pub struct AgentStatusInfo {
+    #[serde(rename = "serverId")]
+    pub server_id: String,
+    #[serde(rename = "expectedVersion")]
+    pub expected_version: String,
+    #[serde(rename = "expectedProtocol")]
+    pub expected_protocol: u32,
+    pub status: String,
+    pub version: Option<String>,
+    pub protocol: Option<u32>,
+    pub arch: Option<String>,
+    pub path: Option<String>,
+    #[serde(rename = "nginxVersion")]
+    pub nginx_version: Option<String>,
+    #[serde(rename = "nginxAvailableDir")]
+    pub nginx_available_dir: Option<String>,
+    pub detail: Option<String>,
+}
+
+impl AgentStatusInfo {
+    fn base(server: &ServerRow) -> Self {
+        Self {
+            server_id: server.id.clone(),
+            expected_version: AGENT_VERSION.to_string(),
+            expected_protocol: PROTOCOL_VERSION,
+            status: "missing".into(),
+            version: None,
+            protocol: None,
+            arch: None,
+            path: None,
+            nginx_version: None,
+            nginx_available_dir: None,
+            detail: None,
+        }
+    }
+}
+
+/// 探测目标机 agent 健康状态：版本、协议、路径与 doctor 结果。
+/// 同步诊断与修复作业共用同一套 doctor 事件输出。
+pub async fn agent_status(
+    server: &ServerRow,
+    secret_box: &SecretBox,
+) -> AppResult<AgentStatusInfo> {
+    let mut info = AgentStatusInfo::base(server);
+    let (stdout, stderr, code) = if server.kind == "local" {
+        let binary = local_agent_binary(None).ok_or_else(|| {
+            AppError::internal(
+                "knoshop-agent binary not found locally; build with scripts/build-agent.sh",
+            )
+        })?;
+        let output = tokio::process::Command::new(binary)
+            .arg("doctor")
+            .stdin(std::process::Stdio::null())
+            .output()
+            .await
+            .map_err(|e| AppError::internal(format!("run local agent doctor failed: {e}")))?;
+        (
+            String::from_utf8_lossy(&output.stdout).to_string(),
+            String::from_utf8_lossy(&output.stderr).to_string(),
+            output.status.code().unwrap_or(1) as i64,
+        )
+    } else {
+        ssh::exec_command(
+            server,
+            secret_box,
+            "knoshop-agent doctor 2>&1 || /usr/local/bin/knoshop-agent doctor 2>&1 || true",
+        )
+        .await?
+    };
+    let result = parse_agent_result(&stdout);
+    let version_info = result
+        .as_ref()
+        .and_then(|v| serde_json::from_value::<AgentVersionInfo>(v.clone()).ok());
+    info.version = result
+        .as_ref()
+        .and_then(|v| v.get("version").and_then(Value::as_str))
+        .map(str::to_string)
+        .or_else(|| version_info.as_ref().map(|v| v.version.clone()));
+    info.protocol = result
+        .as_ref()
+        .and_then(|v| v.get("protocol").and_then(Value::as_u64))
+        .map(|v| v as u32)
+        .or_else(|| version_info.as_ref().map(|v| v.protocol));
+    info.arch = result
+        .as_ref()
+        .and_then(|v| v.get("arch").and_then(Value::as_str))
+        .map(str::to_string)
+        .or_else(|| version_info.as_ref().map(|v| v.arch.clone()));
+    info.nginx_version = result
+        .as_ref()
+        .and_then(|v| v.get("nginxVersion").and_then(Value::as_str))
+        .filter(|s| !s.is_empty())
+        .map(str::to_string);
+    info.nginx_available_dir = result
+        .as_ref()
+        .and_then(|v| v.get("nginxAvailableDir").and_then(Value::as_str))
+        .map(str::to_string);
+
+    if result.is_some() && code == 0 {
+        if info.version.as_deref() == Some(AGENT_VERSION) && info.protocol == Some(PROTOCOL_VERSION)
+        {
+            info.status = "healthy".into();
+            info.detail = Some("agent 版本与协议一致，doctor 通过".into());
+        } else {
+            info.status = "outdated".into();
+            info.detail = Some(format!(
+                "目标机 agent {} (协议 {:?}) 与控制端 {} (协议 {}) 不一致",
+                info.version.as_deref().unwrap_or("unknown"),
+                info.protocol,
+                AGENT_VERSION,
+                PROTOCOL_VERSION
+            ));
+        }
+    } else if result.is_some() {
+        info.status = "unhealthy".into();
+        info.detail = Some(format!("agent doctor 退出码 {code}: {}", stderr.trim()));
+    } else {
+        info.status = "missing".into();
+        info.detail = Some("未找到可执行的 knoshop-agent；请点击「修复 Agent」下发".into());
+    }
+    if server.kind == "ssh" && info.path.is_none() && info.status == "healthy" {
+        if let Ok((out, _, _)) = ssh::exec_command(
+            server,
+            secret_box,
+            "command -v knoshop-agent || echo /usr/local/bin/knoshop-agent",
+        )
+        .await
+        {
+            info.path = out.lines().next().map(|s| s.trim().to_string());
+        }
+    }
+    Ok(info)
+}
+
 pub struct RemoteAgent {
     pub path: String,
 }
@@ -96,32 +251,45 @@ pub async fn ensure_agent(
     sink: &dyn RunSink,
     job_id: &str,
 ) -> AppResult<RemoteAgent> {
+    ensure_agent_with_options(server, secret_box, sink, job_id, false).await
+}
+
+/// `force=true` 时忽略本地版本缓存比较，仍按 sha256 判断是否真的需要替换。
+pub async fn ensure_agent_with_options(
+    server: &ServerRow,
+    secret_box: &SecretBox,
+    sink: &dyn RunSink,
+    job_id: &str,
+    force: bool,
+) -> AppResult<RemoteAgent> {
     let existing = remote_agent_version(server, secret_box).await;
-    if let Some(info) = &existing {
-        if info.version == AGENT_VERSION && info.protocol == PROTOCOL_VERSION {
-            sink.install(
-                job_id,
-                AGENT_BIN_NAME,
-                "distribution",
-                Some(info.version.as_str()),
-                "up-to-date",
-                Some("目标机 agent 版本一致"),
-            );
-            let path = ssh::exec_command(
-                server,
-                secret_box,
-                "command -v knoshop-agent || echo /usr/local/bin/knoshop-agent",
-            )
-            .await
-            .map(|(out, _, _)| {
-                out.lines()
-                    .next()
-                    .unwrap_or(REMOTE_AGENT_PATH)
-                    .trim()
-                    .to_string()
-            })
-            .unwrap_or_else(|_| REMOTE_AGENT_PATH.to_string());
-            return Ok(RemoteAgent { path });
+    if !force {
+        if let Some(info) = &existing {
+            if info.version == AGENT_VERSION && info.protocol == PROTOCOL_VERSION {
+                sink.install(
+                    job_id,
+                    AGENT_BIN_NAME,
+                    "distribution",
+                    Some(info.version.as_str()),
+                    "up-to-date",
+                    Some("目标机 agent 版本一致"),
+                );
+                let path = ssh::exec_command(
+                    server,
+                    secret_box,
+                    "command -v knoshop-agent || echo /usr/local/bin/knoshop-agent",
+                )
+                .await
+                .map(|(out, _, _)| {
+                    out.lines()
+                        .next()
+                        .unwrap_or(REMOTE_AGENT_PATH)
+                        .trim()
+                        .to_string()
+                })
+                .unwrap_or_else(|_| REMOTE_AGENT_PATH.to_string());
+                return Ok(RemoteAgent { path });
+            }
         }
     }
 
@@ -157,28 +325,22 @@ pub async fn ensure_agent(
     }
 
     // 优先安装到 /usr/local/bin；无提权条件时回退 ~/.local/bin，保证非 root 也能自动升级。
-    let install_cmd = format!(
-        "set -e\nif [ \"$(id -u)\" -eq 0 ] || sudo -n true 2>/dev/null; then \
-           target={bin}; esc=''; \
-         else \
-           target=\"$HOME/.local/bin/{bin}\"; esc='1'; \
-         fi\n\
-         if [ -n \"$esc\" ]; then \
-           mkdir -p \"$(dirname \"$target\")\"; \
-           if [ \"$target\" -nt {staged} ] && [ -x \"$target\" ]; then :; else cp {staged} \"$target.tmp\" && chmod 0755 \"$target.tmp\" && mv -f \"$target.tmp\" \"$target\"; fi; \
-         else \
-           if [ -x {bin} ] && [ \"$(sha256sum {bin} | cut -d' ' -f1)\" = {checksum} ]; then :; else \
-             install -m 0755 {staged} \"$target.tmp\" && mv -f \"$target.tmp\" {bin}; \
-           fi; \
-         fi\n\
-         printf 'AGENT_PATH=%s\\n' \"$target\"",
-        bin = sh_quote(REMOTE_AGENT_PATH),
-        staged = sh_quote(&staged),
-        checksum = sh_quote(&checksum),
-    );
+    // 升级前备份旧二进制，替换后立即执行 version --json 冒烟校验；失败自动恢复备份。
+    let install_cmd =
+        build_agent_install_script(&staged, &checksum, AGENT_VERSION, std::process::id());
     let (out, err, code) = ssh::exec_command(server, secret_box, &install_cmd).await?;
     let _ = ssh::exec_command(server, secret_box, &format!("rm -f {}", sh_quote(&staged))).await;
-    if code != 0 {
+    if code != 0 || out.contains("AGENT_SMOKE_FAILED=1") {
+        if out.contains("AGENT_SMOKE_FAILED=1") {
+            sink.install(
+                job_id,
+                AGENT_BIN_NAME,
+                "sftp",
+                Some(AGENT_VERSION),
+                "rollback",
+                Some("冒烟校验失败，已恢复升级前二进制"),
+            );
+        }
         return Err(AppError::internal(format!(
             "install knoshop-agent failed: {}",
             err.trim()
@@ -203,6 +365,42 @@ pub async fn ensure_agent(
         Some(&path),
     );
     Ok(RemoteAgent { path })
+}
+
+/// 原子安装脚本：先备份旧二进制，sha256 一致时跳过替换，替换后立即做 version 冒烟校验，
+/// 失败恢复备份并返回 AGENT_SMOKE_FAILED=1，避免坏二进制导致后续所有作业不可用。
+pub fn build_agent_install_script(staged: &str, checksum: &str, version: &str, pid: u32) -> String {
+    format!(
+        "set -e\n\
+         if [ \"$(id -u)\" -eq 0 ] || sudo -n true 2>/dev/null; then \
+           target={bin}; root_install=1; \
+         else \
+           target=\"$HOME/.local/bin/knoshop-agent\"; root_install=0; \
+         fi\n\
+         backup=\"$target.bak.{pid}\"\n\
+         had_backup=0\n\
+         if [ -x \"$target\" ]; then cp -p \"$target\" \"$backup\" && had_backup=1; fi\n\
+         if [ \"$root_install\" -eq 1 ]; then \
+           if [ ! -x \"$target\" ] || [ \"$(sha256sum \"$target\" | cut -d' ' -f1)\" != {checksum} ]; then \
+             install -m 0755 {staged} \"$target.tmp\" && mv -f \"$target.tmp\" \"$target\"; \
+           fi; \
+         else \
+           mkdir -p \"$(dirname \"$target\")\"; \
+           if [ ! -x \"$target\" ] || [ \"$(sha256sum \"$target\" | cut -d' ' -f1)\" != {checksum} ]; then \
+             cp {staged} \"$target.tmp\" && chmod 0755 \"$target.tmp\" && mv -f \"$target.tmp\" \"$target\"; \
+           fi; \
+         fi\n\
+         if ! \"$target\" version --json 2>/dev/null | grep -q '\"version\":\"{version}\"'; then \
+           if [ \"$had_backup\" -eq 1 ]; then mv -f \"$backup\" \"$target\"; else rm -f \"$target\"; fi; \
+           printf 'AGENT_SMOKE_FAILED=1\\n'; exit 1; \
+         fi\n\
+         if [ \"$had_backup\" -eq 1 ]; then rm -f \"$backup\"; fi\n\
+         printf 'AGENT_PATH=%s\\n' \"$target\"",
+        bin = sh_quote(REMOTE_AGENT_PATH),
+        staged = sh_quote(staged),
+        checksum = sh_quote(checksum),
+        version = version,
+    )
 }
 
 fn env_exports(extra_env: &HashMap<String, String>) -> String {
@@ -377,5 +575,35 @@ mod tests {
     fn version_constants_aligned() {
         assert_eq!(PROTOCOL_VERSION, 2);
         assert!(!AGENT_VERSION.is_empty());
+    }
+
+    #[test]
+    fn parses_agent_result_from_event_stream() {
+        let output = format!(
+            "{}\n{}\n",
+            AgentEvent::info("doctor started").to_line(),
+            AgentEvent::Result {
+                data: serde_json::json!({"version": AGENT_VERSION, "protocol": PROTOCOL_VERSION}),
+            }
+            .to_line()
+        );
+        let value = parse_agent_result(&output).expect("result event");
+        assert_eq!(value["version"], AGENT_VERSION);
+        assert_eq!(value["protocol"], PROTOCOL_VERSION);
+        assert_eq!(
+            parse_agent_result("{\"version\":\"0.0.0\"}\n").unwrap()["version"],
+            "0.0.0"
+        );
+        assert!(parse_agent_result("no result here").is_none());
+    }
+
+    #[test]
+    fn install_script_backs_up_and_rolls_back_on_smoke_failure() {
+        let script = build_agent_install_script("/tmp/staged", "deadbeef", AGENT_VERSION, 4242);
+        assert!(script.contains("cp -p \"$target\" \"$backup\""));
+        assert!(script.contains("sha256sum \"$target\""));
+        assert!(script.contains("version --json"));
+        assert!(script.contains("mv -f \"$backup\" \"$target\""));
+        assert!(script.contains("AGENT_SMOKE_FAILED=1"));
     }
 }

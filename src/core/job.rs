@@ -4,6 +4,7 @@ use crate::contracts::{
     AgentErrorEvent, ConfigureEvent, CreateJobRequest, InstallEvent, JobEvent, JobInfo, JobStatus,
     LogEvent, OsFingerprint, ProgressEvent, StateEvent,
 };
+use crate::core::agent;
 use crate::core::capabilities;
 use crate::core::fetcher;
 use crate::core::runner::{run_local, RunEnv, RunSink};
@@ -128,36 +129,20 @@ impl Ctx {
 
     // ---------- create / cancel ----------
 
-    pub async fn create_job(
-        self: Arc<Ctx>,
+    /// 统一作业准入：服务器锁、并发许可、幂等落库、取消句柄。
+    async fn reserve_job_slot(
+        &self,
         actor_user_id: &str,
-        request: &CreateJobRequest,
-    ) -> AppResult<JobInfo> {
-        let server = self
-            .store
-            .get_server(&request.server_id)?
+        server_id: &str,
+        pack_code: &str,
+        params_json: &str,
+        idempotency_key: Option<&str>,
+    ) -> AppResult<(String, Arc<tokio::sync::Notify>, OwnedSemaphorePermit)> {
+        self.store
+            .get_server(server_id)?
             .ok_or_else(|| AppError::not_found("server not found"))?;
-        let idempotency_key = request
-            .idempotency_key
-            .as_deref()
-            .map(str::trim)
-            .filter(|value| !value.is_empty());
 
-        // 重复操作控制：同一 idempotencyKey 重放直接返回原作业，避免重复安装。
-        if let Some(key) = idempotency_key {
-            if let Some(existing) = self.store.find_job_by_idempotency_key(key)? {
-                if existing.server_id == request.server_id
-                    && existing.pack_code == request.pack_code
-                {
-                    return Ok(existing);
-                }
-                return Err(AppError::conflict(
-                    "idempotency key already used for a different job",
-                ));
-            }
-        }
-
-        if let Some(active) = self.per_server.lock().unwrap().get(&request.server_id) {
+        if let Some(active) = self.per_server.lock().unwrap().get(server_id) {
             let active_status = self
                 .store
                 .get_job(active)
@@ -189,17 +174,12 @@ impl Ctx {
         };
 
         let job_id = uuid::Uuid::now_v7().to_string();
-        let params_json = serde_json::json!({
-            "overrides": request.overrides,
-            "idempotencyKey": idempotency_key,
-        })
-        .to_string();
         // SQLite 局部唯一索引作为并发竞态的最终兜底（同 server 仅 1 个 queued/running）。
         if let Err(error) = self.store.insert_job(
             &job_id,
-            &request.server_id,
-            &request.pack_code,
-            &params_json,
+            server_id,
+            pack_code,
+            params_json,
             actor_user_id,
             &now_iso(),
             idempotency_key,
@@ -208,26 +188,72 @@ impl Ctx {
             if let Some(existing) = idempotency_key
                 .and_then(|key| self.store.find_job_by_idempotency_key(key).ok().flatten())
             {
-                if existing.server_id == request.server_id
-                    && existing.pack_code == request.pack_code
-                {
-                    return Ok(existing);
+                if existing.server_id == server_id && existing.pack_code == pack_code {
+                    return Err(AppError::conflict(
+                        "idempotency key already used by a completed job; this is a replay",
+                    ));
                 }
             }
             return Err(error);
         }
         self.store
-            .audit(actor_user_id, "create-job", &job_id, Some(&params_json))?;
+            .audit(actor_user_id, "create-job", &job_id, Some(params_json))?;
         self.per_server
             .lock()
             .unwrap()
-            .insert(request.server_id.clone(), job_id.clone());
+            .insert(server_id.to_string(), job_id.clone());
 
         let cancel = Arc::new(tokio::sync::Notify::new());
         self.cancels
             .lock()
             .unwrap()
             .insert(job_id.clone(), cancel.clone());
+        Ok((job_id, cancel, permit))
+    }
+
+    pub async fn create_job(
+        self: Arc<Ctx>,
+        actor_user_id: &str,
+        request: &CreateJobRequest,
+    ) -> AppResult<JobInfo> {
+        let server = self
+            .store
+            .get_server(&request.server_id)?
+            .ok_or_else(|| AppError::not_found("server not found"))?;
+        let idempotency_key = request
+            .idempotency_key
+            .as_deref()
+            .map(str::trim)
+            .filter(|value| !value.is_empty());
+
+        // 重复操作控制：同一 idempotencyKey 重放直接返回原作业，避免重复安装。
+        if let Some(key) = idempotency_key {
+            if let Some(existing) = self.store.find_job_by_idempotency_key(key)? {
+                if existing.server_id == request.server_id
+                    && existing.pack_code == request.pack_code
+                {
+                    return Ok(existing);
+                }
+                return Err(AppError::conflict(
+                    "idempotency key already used for a different job",
+                ));
+            }
+        }
+
+        let params_json = serde_json::json!({
+            "overrides": request.overrides,
+            "idempotencyKey": idempotency_key,
+        })
+        .to_string();
+        let (job_id, cancel, permit) = self
+            .reserve_job_slot(
+                actor_user_id,
+                &request.server_id,
+                &request.pack_code,
+                &params_json,
+                idempotency_key,
+            )
+            .await?;
 
         let ctx = self.clone();
         let req_clone = request.clone();
@@ -238,6 +264,40 @@ impl Ctx {
                 .await;
         });
 
+        self.store
+            .get_job(&job_id)?
+            .ok_or_else(|| AppError::internal("job vanished right after insert"))
+    }
+
+    /// Agent 健康修复/升级作业：与安装作业共用同一套状态机、锁、事件与日志流。
+    pub async fn create_agent_job(
+        self: Arc<Ctx>,
+        actor_user_id: &str,
+        server_id: &str,
+        force: bool,
+    ) -> AppResult<JobInfo> {
+        let _ = self
+            .store
+            .get_server(server_id)?
+            .ok_or_else(|| AppError::not_found("server not found"))?;
+        let params_json =
+            serde_json::json!({ "action": "agent-repair", "force": force }).to_string();
+        let (job_id, cancel, permit) = self
+            .reserve_job_slot(
+                actor_user_id,
+                server_id,
+                agent::AGENT_REPAIR_PACK,
+                &params_json,
+                None,
+            )
+            .await?;
+        let ctx = self.clone();
+        let job_id_clone = job_id.clone();
+        let server_id_owned = server_id.to_string();
+        tokio::spawn(async move {
+            ctx.execute_agent_job(&job_id_clone, &server_id_owned, force, permit, cancel)
+                .await;
+        });
         self.store
             .get_job(&job_id)?
             .ok_or_else(|| AppError::internal("job vanished right after insert"))
@@ -306,6 +366,72 @@ impl Ctx {
                 .map(|job| job.status),
             Some(JobStatus::Cancelled)
         )
+    }
+
+    pub(crate) fn take_job_timeout(&self, job_id: &str) -> Option<String> {
+        let timed_out = self.job_timeouts.lock().unwrap().remove(job_id);
+        if timed_out {
+            Some(format!(
+                "job exceeded timeout of {}s; execution interrupted, verifying target state",
+                job_timeout_secs()
+            ))
+        } else {
+            None
+        }
+    }
+
+    /// 作业看门狗：定期输出心跳日志；超过硬上限时发结构化错误并通知取消执行通道。
+    fn spawn_job_watchdog(self: &Arc<Ctx>, job_id: &str, cancel: Arc<tokio::sync::Notify>) {
+        let ctx = Arc::clone(self);
+        let job_id = job_id.to_string();
+        tokio::spawn(async move {
+            let mut ticker = tokio::time::interval(heartbeat_interval());
+            ticker.set_missed_tick_behavior(tokio::time::MissedTickBehavior::Skip);
+            let limit = job_timeout_secs();
+            loop {
+                ticker.tick().await;
+                let job = match ctx.store.get_job(&job_id).ok().flatten() {
+                    Some(job) => job,
+                    None => return,
+                };
+                if !matches!(job.status, JobStatus::Queued | JobStatus::Running) {
+                    return;
+                }
+                let elapsed = job
+                    .started_at
+                    .as_deref()
+                    .and_then(|ts| chrono::DateTime::parse_from_rfc3339(ts).ok())
+                    .map(|ts| {
+                        chrono::Utc::now()
+                            .signed_duration_since(ts)
+                            .num_seconds()
+                            .max(0)
+                    })
+                    .unwrap_or(0);
+                if elapsed >= limit as i64 {
+                    let message = format!(
+                        "作业已运行 {elapsed}s，超过上限 {limit}s，正在中止并核实目标系统状态"
+                    );
+                    ctx.append_log(&job_id, "stderr", &message, Some("warn"));
+                    ctx.emit(
+                        &job_id,
+                        JobEvent::Error(AgentErrorEvent {
+                            code: "job-timeout".into(),
+                            message: message.clone(),
+                        }),
+                    );
+                    ctx.job_timeouts.lock().unwrap().insert(job_id.clone());
+                    cancel.notify_waiters();
+                    return;
+                }
+                ctx.append_log(
+                    &job_id,
+                    "stdout",
+                    &format!("作业心跳：已运行 {elapsed}s / 上限 {limit}s"),
+                    Some("info"),
+                );
+            }
+        });
     }
 
     async fn fail_job(&self, job_id: &str, server_id: &str, message: &str) {
@@ -509,6 +635,7 @@ impl Ctx {
                 label: None,
             }),
         );
+        self.spawn_job_watchdog(job_id, cancel.clone());
 
         let fingerprint = if server.kind == "local" {
             local_fingerprint()
@@ -664,6 +791,11 @@ impl Ctx {
             self.cleanup_job(job_id);
             return;
         }
+        let timeout_reason = self.take_job_timeout(job_id);
+        let result = match timeout_reason {
+            Some(reason) => Err(crate::error::AppError::internal(reason)),
+            None => result,
+        };
 
         let cancel_for_checks = cancel.clone();
         match result {
@@ -753,6 +885,163 @@ impl Ctx {
                     ),
                 )
                 .await;
+            }
+        }
+        self.cleanup_job(job_id);
+    }
+
+    /// Agent 修复/升级作业：复用作业状态机、锁与统一事件通道。
+    async fn execute_agent_job(
+        self: Arc<Ctx>,
+        job_id: &str,
+        server_id: &str,
+        force: bool,
+        _permit: OwnedSemaphorePermit,
+        cancel: Arc<tokio::sync::Notify>,
+    ) {
+        let server = match self.store.get_server(server_id).ok().flatten() {
+            Some(server) => server,
+            None => {
+                self.fail_job(job_id, server_id, "server not found").await;
+                self.cleanup_job(job_id);
+                return;
+            }
+        };
+        let _ = self
+            .store
+            .set_job_status(job_id, "running", Some(&now_iso()), None, None, None);
+        self.emit(
+            job_id,
+            JobEvent::State(StateEvent {
+                status: JobStatus::Running,
+                step: None,
+                label: None,
+            }),
+        );
+        self.spawn_job_watchdog(job_id, cancel.clone());
+        let sink: Arc<dyn RunSink> = Arc::new(CtxSink(self.clone()));
+        let outcome: Result<(), String> = async {
+            self.step_begin(job_id, "agent-repair", "探测并修复 Agent");
+            sink.progress(job_id, 10, None, None, "校验 Agent 版本");
+            if server.kind == "ssh" {
+                agent::ensure_agent_with_options(
+                    &server,
+                    &self.secret_box,
+                    sink.as_ref(),
+                    job_id,
+                    force,
+                )
+                .await
+                .map_err(|e| e.to_string())?;
+            } else {
+                let binary = agent::local_agent_binary(None).ok_or_else(|| {
+                    "本地未找到 knoshop-agent 二进制；请运行 scripts/build-agent.sh".to_string()
+                })?;
+                sink.install(
+                    job_id,
+                    agent::AGENT_BIN_NAME,
+                    "local",
+                    Some(crate::agent::protocol::AGENT_VERSION),
+                    "up-to-date",
+                    Some(&binary.display().to_string()),
+                );
+            }
+            sink.progress(job_id, 55, None, None, "执行 Agent doctor 自检");
+            let empty = std::collections::HashMap::new();
+            let code = if server.kind == "ssh" {
+                agent::run_agent_remote(
+                    &server,
+                    &self.secret_box,
+                    &["doctor".to_string()],
+                    None,
+                    &empty,
+                    sink.clone(),
+                    job_id,
+                    cancel.clone(),
+                )
+                .await
+            } else {
+                agent::run_agent_local(
+                    &["doctor".to_string()],
+                    None,
+                    &empty,
+                    sink.clone(),
+                    job_id,
+                    cancel.clone(),
+                )
+                .await
+            }
+            .map_err(|e| e.to_string())?;
+            sink.progress(job_id, 90, None, None, "核实 doctor 结果");
+            let result = self
+                .store
+                .get_job(job_id)
+                .ok()
+                .flatten()
+                .and_then(|job| job.result)
+                .ok_or_else(|| "agent doctor 未返回结构化结果".to_string())?;
+            let version = result
+                .get("version")
+                .and_then(serde_json::Value::as_str)
+                .unwrap_or("");
+            let protocol = result
+                .get("protocol")
+                .and_then(serde_json::Value::as_u64)
+                .unwrap_or(0);
+            if code != 0
+                || version != crate::agent::protocol::AGENT_VERSION
+                || protocol != crate::agent::protocol::PROTOCOL_VERSION as u64
+            {
+                return Err(format!(
+                    "agent doctor 校验失败: exit={code}, version={version}, protocol={protocol}"
+                ));
+            }
+            self.step_end(job_id, "agent-repair", "ok");
+            sink.progress(job_id, 100, None, None, "Agent 就绪");
+            Ok(())
+        }
+        .await;
+        self.release_server_lock(server_id, job_id);
+        if self.is_cancelled(job_id) {
+            self.cleanup_job(job_id);
+            return;
+        }
+        if self.take_job_timeout(job_id).is_some() {
+            sink.structured_error(job_id, "job-timeout", "Agent 修复作业超时中止");
+            self.fail_job(
+                job_id,
+                server_id,
+                &format!(
+                    "agent repair job exceeded timeout of {}s",
+                    job_timeout_secs()
+                ),
+            )
+            .await;
+            self.cleanup_job(job_id);
+            return;
+        }
+        match outcome {
+            Ok(()) => {
+                let _ = self.store.set_job_status(
+                    job_id,
+                    "succeeded",
+                    None,
+                    Some(&now_iso()),
+                    Some(0),
+                    None,
+                );
+                self.emit(
+                    job_id,
+                    JobEvent::State(StateEvent {
+                        status: JobStatus::Succeeded,
+                        step: None,
+                        label: None,
+                    }),
+                );
+            }
+            Err(message) => {
+                sink.structured_error(job_id, "agent-repair-failed", &message);
+                self.fail_job(job_id, server_id, &message).await;
             }
         }
         self.cleanup_job(job_id);
@@ -851,6 +1140,33 @@ impl RunSink for CtxSink {
             &format!("[{code}] {message}"),
             Some("error"),
         );
+    }
+}
+
+fn env_secs(key: &str, default: u64, min: u64, max: u64) -> u64 {
+    std::env::var(key)
+        .ok()
+        .and_then(|raw| raw.parse::<u64>().ok())
+        .unwrap_or(default)
+        .clamp(min, max)
+}
+
+fn heartbeat_interval() -> std::time::Duration {
+    std::time::Duration::from_secs(env_secs("KSHOP_JOB_HEARTBEAT_SECS", 30, 1, 600))
+}
+
+fn job_timeout_secs() -> u64 {
+    env_secs("KSHOP_JOB_TIMEOUT_SECS", 1800, 10, 86400)
+}
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+
+    #[test]
+    fn watchdog_limits_are_bounded() {
+        assert!((1..=600).contains(&heartbeat_interval().as_secs()));
+        assert!((10..=86400).contains(&job_timeout_secs()));
     }
 }
 
